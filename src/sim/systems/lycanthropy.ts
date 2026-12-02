@@ -150,10 +150,23 @@ export function moonRise(ctx: SimContext): void {
     );
     if (restrained) continue;
     c.form = { creature: 'werewolf', until: nextDawn(now) };
-    if (c.locationId) curse.lastSeenAt = c.locationId;
-    const here = c.locationId ? world.locations.get(c.locationId) : undefined;
+    const here = prowlingGround(ctx, c);
+    if (here) curse.lastSeenAt = here.id;
     if (here && rng.chance(PROWL)) prowl(ctx, c, here);
   }
+}
+
+/**
+ * Where the beast runs: where they are, or, caught on the road, off it to
+ * the nearer end of the way.
+ */
+function prowlingGround(ctx: SimContext, c: Character): Location | undefined {
+  const world = ctx.world;
+  if (c.locationId) return world.locations.get(c.locationId);
+  if (c.activity.kind !== 'traveling') return undefined;
+  const { from, to, departedAt, arrivesAt } = c.activity.leg;
+  const halfway = (departedAt + arrivesAt) / 2;
+  return world.locations.get(world.time >= halfway ? to : from);
 }
 
 /** The beast falls on someone where it is, if anyone is about. */
