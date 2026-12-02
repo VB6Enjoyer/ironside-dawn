@@ -139,6 +139,8 @@ interface WorldReport {
     afflictedDied: number;
     livingAtEnd: number;
   };
+  /** Local weather (0.4.1): spells of it by kind and source, and hours under each kind. */
+  readonly localWeather: { spells: Tally<string>; hours: Tally<string> };
   /** Fights adventurers were in, how they ended, and how many died in them. */
   readonly fights: { started: number; won: number; escaped: number; deaths: number };
   /** Delves begun, fled, and deaths in dungeons. */
@@ -223,6 +225,7 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
     keptAtEnd: {},
   };
   const withAllies = new Set<CharacterId>();
+  const localWeather: WorldReport['localWeather'] = { spells: {}, hours: {} };
   const beasts: WorldReport['beasts'] = {
     met: 0,
     afflicted: 0,
@@ -255,6 +258,18 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
         if (e.data.foes.some((f) => f.kind === 'creature' && f.ref.species === 'werewolf')) {
           beasts.met++;
         }
+        break;
+      case 'weather.local':
+        add(
+          localWeather.spells,
+          `${e.data.weather}${e.data.source === 'squall' ? '' : ` (${e.data.source})`}`,
+        );
+        // A lair's gloom is renewed daily: count its hours once a day.
+        add(
+          localWeather.hours,
+          e.data.weather,
+          e.data.source === 'lair' ? 0 : e.data.duration / HOUR,
+        );
         break;
       case 'beast.afflicted':
         beasts.afflicted++;
@@ -459,6 +474,7 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
     regionWeather,
     allies,
     beasts,
+    localWeather,
     fights,
     delves,
     eras,
@@ -669,6 +685,14 @@ function report(reports: readonly WorldReport[], adventurers: number, years: num
     )} fights; hawks spotted ${listed(merge(al.map((a) => a.scouted)))}`,
   );
   console.log(`  allies kept at the end: ${listed(merge(al.map((a) => a.keptAtEnd)))}`);
+  const lw = reports.map((x) => x.localWeather);
+  console.log(
+    `  local weather: ${listed(merge(lw.map((w) => w.spells)))}; hours under it (lairs aside): ${Object.entries(
+      merge(lw.map((w) => w.hours)),
+    )
+      .map(([k, n]) => `${k} ${Math.round(n as number)}`)
+      .join(', ')}`,
+  );
   const be = reports.map((x) => x.beasts);
   const bsum = (k: Exclude<keyof WorldReport['beasts'], 'cured'>) => sum(be.map((b) => b[k]));
   console.log(
