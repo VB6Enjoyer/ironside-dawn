@@ -27,11 +27,11 @@ import { charactersAt } from './whereabouts';
 /** Chance a wounding bite passes the curse, before hardship. */
 const BITE = 0.2;
 /** Daily chance a werewolf comes to a wild place of forest or hills with none, and moves on. */
-const ARRIVES = 0.0004;
+const ARRIVES = 0.0008;
 const LEAVES = 0.01;
 const LAIRS: ReadonlySet<string> = new Set(['forest', 'hills']);
 /** Chance the beast, loose, falls on someone where it is. */
-const PROWL = 0.5;
+const PROWL = 0.6;
 /** Heat a known killing brings in the nearest town: the first leaves them suspected, the second unwelcome. */
 const KILLING_HEAT = 1.5;
 /** The bounty each known killing after the first adds, and its cap. */
@@ -43,7 +43,7 @@ const WISE_FEE = 3;
 const WISE_VISIT = 0.03;
 const WISE_SUCCESS = 0.08;
 /** A day's chance one who knows goes to a priest, while they are in a town with one. */
-const SEEK_PRIEST = 0.05;
+const SEEK_PRIEST = 0.02;
 /** Curable easily for three moons, hardly after, not at all after a year. */
 const EARLY = 90 * DAY;
 const LATE_ODDS = 0.3;
@@ -279,7 +279,7 @@ export function seekCure(ctx: SimContext, c: Character, townId: LocationId): voi
   const odds = curable(c, ctx.world.time);
   if (odds === 0 || c.gold < PRIEST_FEE * 2) return;
   payHouse(market, c, PRIEST_FEE);
-  if (ctx.rng.people.chance((0.3 + 0.5 * c.faith) * odds)) cure(ctx, c, 'priest', townId);
+  if (ctx.rng.people.chance((0.1 + 0.4 * c.faith) * odds)) cure(ctx, c, 'priest', townId);
 }
 
 /**
