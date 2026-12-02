@@ -1537,7 +1537,14 @@ same history event for event).
    holds them suspected, a second puts a bounty on them; they are hunted, but
    are not outlaws. Priests (by the afflicted's faith) and rare wise folk can
    cure it, harder after three moons, never after a year. The same mechanism
-   carries 0.5.0's druid beast forms.
+   carries 0.5.0's druid beast forms. _Done_ (`src/sim/core/moon.ts`,
+   `src/sim/systems/lycanthropy.ts`): werewolves come now and then to wild
+   places of forest and hills; a beast caught on the road runs to the nearer
+   end of it to find prey. In the audit, four large worlds over half a
+   century had 24 afflicted, 167 nights as the beast (40 more locked away), 5
+   killings, each learned by a town, and one bounty; four small worlds over a
+   century had 3 afflicted. Deaths by night rose to 32% in large worlds
+   (27% before) and 14% in small (9%). Step 3 costs no measurable time.
 
 4. **Local weather.** Weather at one place overriding its region's for a
    while: fog, downpour, calm, and the dread's gloom; a natural squall can
