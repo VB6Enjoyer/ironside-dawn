@@ -99,6 +99,22 @@ describe('save files from earlier releases', () => {
     }
   });
 
+  it('carry a 0.4.0 world on with nobody keeping allies or cursed to turn, and clear skies', () => {
+    const game = open('save-0.4.0.json.gz');
+    expect(game.madeWith).toBe('0.4.0');
+    const sim = createSimulation({ seed: game.seed, restore: game.world, watch: 'none' });
+    const everyone = [...sim.world.characters.values()];
+    for (const c of everyone) {
+      expect(c.allies).toEqual([]);
+      expect(c.lycanthropy).toBeNull();
+      expect(c.form).toBeNull();
+    }
+    for (const place of sim.world.locations.values()) expect(place.localWeather).toBeNull();
+    // What 0.4.0 carried comes along: the save was made with people sick and cursed.
+    expect(everyone.some((c) => c.illness !== null)).toBe(true);
+    expect(everyone.some((c) => c.effects.some((e) => e.kind === 'ill-luck'))).toBe(true);
+  });
+
   it('refuse, saying why, what this version cannot load', () => {
     const game = open('save-0.1.0.json.gz');
     const file = (world: object) =>
