@@ -4,6 +4,7 @@ import type {
   CultureId,
   DungeonDef,
   EconomyDef,
+  LocalWeatherId,
   LocationKind,
   SpeciesId,
   WeatherId,
@@ -35,6 +36,20 @@ export interface Location {
   readonly haunt: { readonly creature: CreatureId; readonly max: number } | null;
   /** Fortresses: who holds it, the lands it guards, and its garrison. */
   readonly fortress: Fortress | null;
+  /** Weather here, over the region's, for a while (0.4.1), or null. */
+  localWeather: LocalWeather | null;
+}
+
+/**
+ * Weather over one place for a while (0.4.1): a squall's storm or downpour,
+ * fog or a calm; or the gloom the dread draw over a lair while they live
+ * there, and over a town while their horde raids it.
+ */
+export interface LocalWeather {
+  readonly kind: LocalWeatherId;
+  readonly since: number;
+  readonly until: number;
+  readonly source: 'squall' | 'lair' | 'raid';
 }
 
 export interface Fortress {

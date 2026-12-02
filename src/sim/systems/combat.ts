@@ -33,6 +33,7 @@ import {
 } from './allies';
 import { adventurerFighter } from './condition';
 import { isNight } from '../core/moon';
+import { localWeatherAt, stormAt } from './weather';
 import { afflictBitten, beastKilled, inForm, isWerewolf } from './lycanthropy';
 import { die } from './death';
 import { dreadFell, dreadKilled } from './dread';
@@ -87,6 +88,8 @@ const AFFIX_DEPTH_BONUS = 0.15;
 const POTION_BELOW = 0.35;
 /** A draught restores this share of health. */
 const POTION_HEALS = 0.35;
+/** How much easier fog makes an escape (0.4.1). */
+const FOG_COVER = 3;
 
 export function startDelveFight(
   ctx: SimContext,
@@ -139,6 +142,7 @@ export function startCreatureFight(
 ): void {
   const rng = ctx.rng.combat;
   const affixChance = options.affixChance ?? AFFIX_CHANCE;
+  const gloom = localWeatherAt(ctx.world, location) === 'gloom';
   const rolled = hordes.flatMap(({ species, count }) => {
     const def = creatureDef(species);
     return Array.from({ length: count }, () => {
@@ -146,13 +150,14 @@ export function startCreatureFight(
         ? rng.weighted(AFFIXES.map((a) => [a, a.weight] as const))
         : null;
       const hp = Math.max(1, Math.round(rng.roll(def.hp) * (affix?.hpMultiplier ?? 1)));
-      // Some are stronger by night (0.4.1).
+      // Some are stronger by night, and the undead in the dread's gloom (0.4.1).
       const night = def.nocturnal && isNight(ctx.world.time) ? def.nocturnal : null;
+      const gloomy = gloom && def.family === 'undead' ? 1 : 0;
       const fighter: FighterState = {
         side: 1,
-        attack: def.attack + (affix?.attack ?? 0) + (night?.attack ?? 0),
+        attack: def.attack + (affix?.attack ?? 0) + (night?.attack ?? 0) + gloomy,
         damage: def.damage,
-        damageBonus: (affix?.damageBonus ?? 0) + (night?.damageBonus ?? 0),
+        damageBonus: (affix?.damageBonus ?? 0) + (night?.damageBonus ?? 0) + gloomy,
         defense: def.defense + (affix?.defense ?? 0),
         agility: def.agility + (affix?.agility ?? 0),
         fleeBelow: def.fleeBelow,
@@ -331,6 +336,14 @@ export function runRound(ctx: SimContext, encounter: Encounter): void {
     );
   }
 
+  // The weather over the fight (0.4.1): storms make it harder going for people,
+  // the dread's gloom shakes their nerve, and fog covers an escape.
+  const place = world.locations.get(encounter.locationId)!;
+  const sky = localWeatherAt(world, place);
+  // Storms and fog stay outside; the gloom reaches into a lair.
+  const open = place.kind !== 'dungeon';
+  const storm = open && stormAt(world, place) ? 1 : 0;
+  const shaken = sky === 'gloom' ? 0.05 : 0;
   // Then everyone still standing fights.
   const slots: Slot[] = [];
   const fighters: FighterState[] = [];
@@ -342,8 +355,21 @@ export function runRound(ctx: SimContext, encounter: Encounter): void {
       if (!isIn(id)) continue;
       if (casters.has(id)) idle.add(fighters.length);
       slots.push({ kind: 'character', id, side: sideIndex });
+      const fighter = adventurerFighter(
+        characterOf(id),
+        world.time,
+        encounter,
+        sideIndex,
+        enemiesStanding,
+      );
       fighters.push(
-        adventurerFighter(characterOf(id), world.time, encounter, sideIndex, enemiesStanding),
+        storm || shaken
+          ? {
+              ...fighter,
+              attack: fighter.attack - storm,
+              fleeBelow: fighter.fleeBelow > 0 ? fighter.fleeBelow + shaken : 0,
+            }
+          : fighter,
       );
     }
     side.creatures.forEach((creature, index) => {
@@ -360,6 +386,7 @@ export function runRound(ctx: SimContext, encounter: Encounter): void {
           idle,
           // Hunted outlaws are cornered.
           cornered: encounter.kind === 'hunt' ? 1 : null,
+          cover: open && sky === 'fog' ? FOG_COVER : 0,
         })
       : [];
 

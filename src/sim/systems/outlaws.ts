@@ -4,6 +4,7 @@ import type { SimContext } from '../context';
 import { createCharacter } from '../gen/people';
 import type { Character, CharacterId, Location, OutlawReason, World } from '../model';
 import { hawkSpots, soldiersFor } from './allies';
+import { localWeatherAt } from './weather';
 import { anyCurse, layCurse } from './curses';
 import { curseOdds } from './hardship';
 import { startBrawl } from './combat';
@@ -56,6 +57,8 @@ const YEAR = 360 * 86_400;
 const ROBBERY_TAKE = 0.6;
 /** Outlaws try their luck against parties up to this much stronger than theirs. */
 const NERVE = 0.7;
+/** In fog, outlaws need this much less of an edge to strike (0.4.1). */
+const FOG_NERVE = 0.8;
 /** Compassion below which an outlaw may attack without a demand, more often the crueler. */
 const CRUELTY = 0.25;
 const DAY = 86_400;
@@ -229,7 +232,9 @@ export function ambush(ctx: SimContext, traveler: Character, location: Location)
 
   // Strike only if the odds look good, and not at people they like.
   const strength = (group: readonly Character[]) => group.reduce((s, c) => s + 2 + c.level, 0);
-  const nerve = NERVE + 0.5 * leader.traits.bravery;
+  // Fog hides them until they strike, and emboldens them (0.4.1).
+  const fog = localWeatherAt(ctx.world, location) === 'fog';
+  const nerve = (NERVE + 0.5 * leader.traits.bravery) * (fog ? FOG_NERVE : 1);
   if (strength(lurkers) < strength(victims) * nerve) return false;
   if (hostility(leader, traveler) < 0) return false;
   // A hawk circling ahead may give them away (0.4.1).

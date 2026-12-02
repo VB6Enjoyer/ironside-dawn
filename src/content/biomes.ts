@@ -140,3 +140,20 @@ export const WEATHERS = {
 } as const satisfies Record<string, { readonly name: string; readonly travel: number }>;
 
 export type WeatherId = keyof typeof WEATHERS;
+
+/**
+ * Weather at one place, over its region's for a while (0.4.1): a squall's
+ * storm or downpour, fog, a calm that clears whatever the region has, and
+ * the dread's unnatural gloom. How much longer a road into it takes (calm
+ * takes the region's weather away, so a road is as quick as in fair).
+ */
+// prettier-ignore
+export const LOCAL_WEATHERS = {
+  storm: { name: 'a storm', travel: 1.35 },
+  downpour: { name: 'a downpour', travel: 1.25 },
+  fog: { name: 'fog', travel: 1.1 },
+  calm: { name: 'a calm', travel: 1 },
+  gloom: { name: 'an unnatural gloom', travel: 1.1 },
+} as const satisfies Record<string, { readonly name: string; readonly travel: number }>;
+
+export type LocalWeatherId = keyof typeof LOCAL_WEATHERS;

@@ -6,6 +6,7 @@ import type {
   EffectSource,
   Goods,
   LanguageId,
+  LocalWeatherId,
   PastimeId,
   ShockId,
   SicknessId,
@@ -596,6 +597,17 @@ export type EventBody =
       'weather.turn',
       { readonly regionId: RegionId; readonly region: string; readonly weather: WeatherId }
     >
+  /** Weather sets in over one place for a while (0.4.1): a squall, fog, a calm, or the dread's gloom. */
+  | Body<
+      'weather.local',
+      {
+        readonly locationId: LocationId;
+        readonly weather: LocalWeatherId;
+        readonly source: 'squall' | 'lair' | 'raid';
+        /** How long it will last, in seconds. */
+        readonly duration: number;
+      }
+    >
   /** Creatures crowded out of `locationId` move to `toId`: into another dungeon, or loose on the roads. */
   | Body<
       'creature.migrate',
@@ -809,6 +821,7 @@ export const EVENT_IMPORTANCE: Record<EventType, Importance> = {
   'character.avenger': Importance.Notable,
   'market.shock': Importance.Notable,
   'weather.turn': Importance.Normal,
+  'weather.local': Importance.Normal,
   'creature.migrate': Importance.Normal,
   'raid.sack': Importance.Notable,
   'raid.repelled': Importance.Notable,

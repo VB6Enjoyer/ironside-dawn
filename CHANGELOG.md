@@ -17,9 +17,11 @@ The public notes players see under "What's new" are kept in `src/ui/releases.ts`
 - The moon (`src/sim/core/moon.ts`): one 30-day cycle for the whole world, twelve moons a year, full on the nights of the 14th to the 16th.
 - Werewolves and lycanthropy (`src/sim/systems/lycanthropy.ts`): now and then a werewolf comes to a wild place in the forests or hills, stronger by night. A bite that wounds can pass its curse, about one time in five (more in a harsh world). Under the full moon the afflicted take the werewolf's shape until dawn and may fall on whoever is about; once they know what they are, the compassionate and the faithful often lock themselves away instead. A killing is the beast's, not a murder: the nearest town, if it learns whose the beast was, holds them suspected, and a second brings a bounty and hunters, though they are no outlaw. A priest may cure them, likelier the more faith they have, or now and then the wise folk; it grows harder after three moons, and after a year nothing helps. The log tells of each, and of deaths by the beast (`src/text/describe.ts`). Characters can now fight in another shape (`src/sim/systems/condition.ts`), which the druids of 0.5.0 will use.
 
+- Local weather (`src/sim/systems/weather.ts`, `src/content/biomes.ts`): weather over one place for a while, over its region's. A few times a year in each region a squall brings a storm or a downpour, fog rolls in, or a calm clears foul weather, for hours to two days. The dread keep an unnatural gloom over their lairs while they live, and their hordes bring it over the towns they raid. Storms and downpours slow the roads into a place and a calm speeds them; fog emboldens outlaws lying in wait, blinds hawks and makes escapes easier; storms make fights out in the open a little harder; downpours help the harvest while crops grow and hurt it otherwise; and the gloom shakes nerve and strengthens the undead. The log tells of each (`src/text/describe.ts`).
+
 ### Changed
 
-- Saves move to version 9 for allies and lycanthropy (`src/sim/save.ts`); saves from every earlier release still load.
+- Saves move to version 9 for allies, lycanthropy and local weather (`src/sim/save.ts`); saves from every earlier release still load.
 - Worlds turn out differently from their seed than in 0.4.0 (`src/host/version.ts`), so links from 0.4.0 open with a note that history differs.
 - A harsh world brings curses 1.4 times as often as a normal one, where before only sickness and plague grew (`src/sim/systems/hardship.ts`); a gentle one still halves them.
 

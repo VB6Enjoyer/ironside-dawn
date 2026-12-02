@@ -187,7 +187,8 @@ function toLastingEffects(save: SaveData): Record<string, unknown> {
 
 /**
  * 0.4.1: characters can keep allies, a hound or beast and a hawk, and carry
- * the werewolf's curse, turning into another shape. Nobody has either yet.
+ * the werewolf's curse, turning into another shape; nobody has either yet.
+ * Places can have weather of their own.
  */
 function toBeastsAndStorms(save: SaveData): Record<string, unknown> {
   const world = save.world as Encoded;
@@ -197,6 +198,9 @@ function toBeastsAndStorms(save: SaveData): Record<string, unknown> {
     c.lycanthropy = null;
     c.form = null;
   }
+  // And weather may lie over one place for a while: nowhere yet.
+  const locations = (world.locations as { $map: [unknown, Encoded][] }).$map;
+  for (const [, l] of locations) l.localWeather = null;
   return save;
 }
 

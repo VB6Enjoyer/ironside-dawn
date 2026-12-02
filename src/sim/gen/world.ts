@@ -84,6 +84,7 @@ export function createWorldState(
       economy: def.economy ?? null,
       roaming: def.haunt ? { [def.haunt.creature]: Math.ceil(def.haunt.max / 2) } : {},
       haunt: def.haunt ?? null,
+      localWeather: null,
       fortress:
         def.kind === 'fortress'
           ? {

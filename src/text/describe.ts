@@ -579,6 +579,29 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
             '.',
           ],
   ],
+  'weather.local': [
+    (e, h) => {
+      const at = h.l(e.data.locationId);
+      switch (e.data.weather) {
+        case 'storm':
+          return ['A sudden storm breaks over ', at, '.'];
+        case 'downpour':
+          return ['A downpour drenches ', at, '.'];
+        case 'fog':
+          return ['A thick fog rolls in over ', at, '.'];
+        case 'calm':
+          return ['The skies clear over ', at, ', calm amid the foul weather around.'];
+        case 'gloom':
+          return e.data.source === 'raid'
+            ? ['An unnatural gloom falls over ', at, ' as the horde of the dread descends.']
+            : [
+                'An unnatural gloom settles over ',
+                at,
+                ', where one of the dread has made its lair.',
+              ];
+      }
+    },
+  ],
   'character.cursed': [
     (e, h) => {
       const c = h.c(e.data.characterId);

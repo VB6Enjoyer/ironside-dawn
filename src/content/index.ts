@@ -85,8 +85,8 @@ export type {
   ShockDef,
   ShockId,
 } from './economy';
-export { BIOMES, biomeDef, HOMELANDS, WEATHERS } from './biomes';
-export type { BiomeDef, BiomeId, NameParts, WeatherId } from './biomes';
+export { BIOMES, biomeDef, HOMELANDS, LOCAL_WEATHERS, WEATHERS } from './biomes';
+export type { BiomeDef, BiomeId, LocalWeatherId, NameParts, WeatherId } from './biomes';
 export { DUNGEON_TEMPLATES } from './dungeons';
 export type { DungeonTemplate, DungeonTemplateId } from './dungeons';
 export { checkPack, installedPacks, installPack, PACK_FORMAT, PackError } from './packs';

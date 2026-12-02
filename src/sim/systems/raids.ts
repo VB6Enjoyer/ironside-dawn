@@ -2,6 +2,7 @@ import { creatureDef, SPECIES, type CreatureId } from '../../content';
 import type { SimContext } from '../context';
 import type { Character, Encounter, Herd, Location, Side } from '../model';
 import { soldiersFor } from './allies';
+import { raidGloom } from './weather';
 import { isAlive } from './condition';
 import { startCreatureFight, type Horde } from './combat';
 import { burn } from './ledger';
@@ -44,6 +45,8 @@ export function raidTown(
   ctx.world.tally.raids++;
   const raiders = manTheWalls(ctx, town, hordes, herd);
   if (raiders.length === 0 && !leader) return;
+  // A dread's horde draws its gloom over the town (0.4.1).
+  if (leader) raidGloom(ctx, town);
   const defenders = defendersOf(ctx, town);
   if (defenders.length === 0) {
     sack(ctx, town, raiders, leader);

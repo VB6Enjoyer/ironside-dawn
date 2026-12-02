@@ -25,6 +25,7 @@ import type {
 } from '../model';
 import { remember } from './mind';
 import { payHouse, priceIndex } from './market';
+import { localWeatherAt } from './weather';
 
 /**
  * Allies (0.4.1, ROADMAP.md "Body and Soul", step 2): named creatures that
@@ -286,6 +287,8 @@ export function hawkSpots(
   danger: 'ambush' | 'creatures',
 ): boolean {
   const now = ctx.world.time;
+  // Nothing can be seen from above in fog (0.4.1).
+  if (localWeatherAt(ctx.world, place) === 'fog') return false;
   for (const c of party) {
     const hawk = hawkOf(c);
     if (!hawk || !rng.chance(SPOT_CHANCE * loyaltyOf(hawk, now))) continue;
