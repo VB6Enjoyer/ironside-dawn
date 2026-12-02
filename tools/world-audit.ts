@@ -105,6 +105,23 @@ interface WorldReport {
   readonly deathsByHour: { night: number; day: number };
   readonly failedHarvests: number;
   readonly regionWeather: Tally<string>;
+  /**
+   * Allies (0.4.1): how they came (bought, tamed, inherited) by kind, how
+   * they went, what hawks spotted, fights with allies along and how those
+   * ended, kills, and lent soldiers.
+   */
+  readonly allies: {
+    gained: Tally<string>;
+    died: number;
+    lost: Tally<string>;
+    scouted: Tally<string>;
+    fightsWith: number;
+    wonWith: number;
+    kills: number;
+    killedPeople: number;
+    lentFights: number;
+    keptAtEnd: Tally<string>;
+  };
   /** Fights adventurers were in, how they ended, and how many died in them. */
   readonly fights: { started: number; won: number; escaped: number; deaths: number };
   /** Delves begun, fled, and deaths in dungeons. */
@@ -176,6 +193,19 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
   const deathsByHour = { night: 0, day: 0 };
   let failedHarvests = 0;
   const regionWeather: Tally<string> = {};
+  const allies: WorldReport['allies'] = {
+    gained: {},
+    died: 0,
+    lost: {},
+    scouted: {},
+    fightsWith: 0,
+    wonWith: 0,
+    kills: 0,
+    killedPeople: 0,
+    lentFights: 0,
+    keptAtEnd: {},
+  };
+  const withAllies = new Set<CharacterId>();
   const sideOf = (n: number) => (n >= 3 ? '3+' : String(n));
   let sim: ReturnType<typeof createSimulation> | null = null;
 
@@ -188,6 +218,26 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
       case 'combat.start':
         fights.started++;
         add(fightsBySide.started, sideOf(e.data.characterIds.length));
+        if (e.data.allies?.some((a) => a.name)) {
+          allies.fightsWith++;
+          withAllies.add(e.data.characterIds[0]!);
+        }
+        if (e.data.allies?.some((a) => !a.name)) allies.lentFights++;
+        break;
+      case 'ally.gain':
+        add(allies.gained, `${e.data.how} ${e.data.ally.species}`);
+        break;
+      case 'ally.death':
+        allies.died++;
+        break;
+      case 'ally.lost':
+        add(allies.lost, e.data.reason);
+        break;
+      case 'ally.scout':
+        add(allies.scouted, e.data.danger);
+        break;
+      case 'combat.kill':
+        if (e.data.ally) allies.kills++;
         break;
       case 'travel.depart':
         setOut.set(e.data.characterId, e.t);
@@ -227,9 +277,13 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
       case 'combat.victory':
         fights.won++;
         add(fightsBySide.won, sideOf(e.data.characterIds.length));
+        for (const id of e.data.characterIds) {
+          if (withAllies.delete(id)) allies.wonWith++;
+        }
         break;
       case 'combat.escape':
         fights.escaped++;
+        withAllies.delete(e.data.characterId);
         break;
       case 'delve.enter':
         delves.entered++;
@@ -240,6 +294,8 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
       case 'character.death': {
         const c = sim.world.characters.get(e.data.characterId)!;
         const cause = causeOf(e.data.cause);
+        withAllies.delete(c.id);
+        if (e.data.cause.kind === 'character' && e.data.cause.ally) allies.killedPeople++;
         if (cause === 'departed') {
           departed++;
           break;
@@ -331,6 +387,7 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
   for (const c of sim.world.characters.values()) {
     const word = c.death ? null : faithWord(c);
     if (word) add(faith, word);
+    if (!c.death) for (const a of c.allies) add(allies.keptAtEnd, `${c.calling} ${a.species}`);
   }
   return {
     seed,
@@ -351,6 +408,7 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
     deathsByHour,
     failedHarvests,
     regionWeather,
+    allies,
     fights,
     delves,
     eras,
@@ -546,6 +604,21 @@ function report(reports: readonly WorldReport[], adventurers: number, years: num
       .map(([w, n]) => `${w} ${pct((n as number) / Math.max(1, looked))}`)
       .join(', ')}`,
   );
+  const al = reports.map((x) => x.allies);
+  const fightsWith = sum(al.map((a) => a.fightsWith));
+  console.log(
+    `  allies come: ${listed(merge(al.map((a) => a.gained)))}; fell ${sum(al.map((a) => a.died))}, lost ${listed(
+      merge(al.map((a) => a.lost)),
+    )}`,
+  );
+  console.log(
+    `  allies in ${fightsWith} fights (won ${pct(sum(al.map((a) => a.wonWith)) / Math.max(1, fightsWith))}), ${sum(
+      al.map((a) => a.kills),
+    )} creatures and ${sum(al.map((a) => a.killedPeople))} people killed by them; soldiers lent in ${sum(
+      al.map((a) => a.lentFights),
+    )} fights; hawks spotted ${listed(merge(al.map((a) => a.scouted)))}`,
+  );
+  console.log(`  allies kept at the end: ${listed(merge(al.map((a) => a.keptAtEnd)))}`);
 
   const pl = reports.map((r) => r.plagues);
   console.log(
