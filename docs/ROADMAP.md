@@ -1498,12 +1498,13 @@ same history event for event).
 
 ### Steps
 
-1. **Measure.** The world audit adds what 0.4.1 touches, with its 0.4.0
-   baseline: fights won and fled by the size of the side, travel times,
-   raids and the dread, deaths by night and by day, and harvests; then, as
-   they come, allies (bought, tamed, lost, mourned), fights with and without
-   them, the afflicted, their nights and kills, and time under local weather.
-   Speed is measured with production-style builds.
+1. **Measure.** _Done:_ the world audit (`npm run audit:world`) reports fights
+   by the size of the side, journeys, raids and the dread, deaths by night
+   and by day, failed harvests and the regions' weather; `npm run bench`
+   (`tools/bench.ts`) times worlds built as the app ships them. The baseline
+   is in `BODY-AND-SOUL-0.4.md` §6. As they come, the audit adds allies
+   (bought, tamed, lost, mourned), the afflicted and their nights and kills,
+   and time under local weather.
 
 2. **Allies in battle.** Named allies that fight on a character's side, as
    ordinary fighters (fights already allow creatures on either side): war

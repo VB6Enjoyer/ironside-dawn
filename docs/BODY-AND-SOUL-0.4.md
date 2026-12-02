@@ -398,3 +398,46 @@ What it means for 0.4.0:
   do, so crime, faith and the dying curse will matter more there.
 - **The speed budget** (no more than about 10% slower) is measured against
   these times, on the same machine with the same runs.
+
+## 6. The baseline for 0.4.1
+
+Measured on the branch after 0.4.0 (with the harsher curses and speed-ups
+folded into 0.4.1), before any of 0.4.1's systems: `npm run audit:world`
+for four 20-adventurer worlds over a century and four 100-adventurer worlds
+over half a century, and `npm run bench` against the 0.4.0 release.
+
+|                                                 | 4 × 20, 100 years     | 4 × 100, 50 years     |
+| ----------------------------------------------- | --------------------- | --------------------- |
+| Fights, a side of one / two / three+            | 356,701 / 4,098 / 475 | 273,580 / 1,707 / 277 |
+| Won, a side of one / two / three+               | 98.5% / 97.8% / 87.2% | 96.8% / 99.1% / 98.9% |
+| Journeys, average hours                         | 17.4                  | 23.0                  |
+| Journeys of a day and a half or more            | 8.3%                  | 14.1%                 |
+| Towns sacked / raids repelled                   | 347 / 259             | 918 / 86              |
+| The dread risen / fallen                        | 10 / 10               | 8 / 8                 |
+| Deaths in fights and delves by night            | 9.4%                  | 27.3%                 |
+| Failed harvests                                 | 2,004                 | 1,985                 |
+| Regions' weather: fair, rain, snow, heat, storm | 67%, 13%, 10%, 5%, 5% | 67%, 13%, 9%, 5%, 6%  |
+| Illness, share of deaths                        | 4.9%                  | 5.1%                  |
+
+Speed with `npm run bench` (one process, worlds one after another):
+
+|                                         | 0.4.0    | Before 0.4.1's systems | 0.4.1 budget (+10%) |
+| --------------------------------------- | -------- | ---------------------- | ------------------- |
+| 3 worlds of 20, 30 years, a world-year  | 1,081 ms | 1,067 ms               | about 1,190 ms      |
+| 2 worlds of 100, 20 years, a world-year | 4,166 ms | 3,909 ms               | about 4,580 ms      |
+
+What it means for 0.4.1:
+
+- **Almost every fight is one adventurer alone:** parties are rare. Allies
+  will turn most of them into fights of two or more on one side, so the
+  watch is on fights won (98.5% alone already) and deaths, which must not
+  fall so far that adventuring loses its danger.
+- **Nights are quiet in small worlds** (9% of deaths) and busier in large
+  ones (27%); werewolves add danger by night above all.
+- **A twelfth to a seventh of journeys already leave travelers worn out;**
+  calm and downpour will move that a little.
+- **Raids sack towns far more often than they are repelled in large worlds:**
+  lords' soldiers riding with bands against them may change that, and must be
+  watched.
+- **Failed harvests are common** (about five a year per world): local
+  downpours and storms add to them, so their effect on harvests is kept small.
