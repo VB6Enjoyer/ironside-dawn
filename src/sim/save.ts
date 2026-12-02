@@ -89,7 +89,7 @@ type SaveData = Record<string, unknown> & { version: number };
 const MIGRATIONS: Readonly<Record<number, (save: SaveData) => Record<string, unknown>>> = {
   6: toCrimesThatTravel,
   7: toLastingEffects,
-  8: toAllies,
+  8: toBeastsAndStorms,
 };
 
 type Encoded = Record<string, unknown>;
@@ -186,13 +186,17 @@ function toLastingEffects(save: SaveData): Record<string, unknown> {
 }
 
 /**
- * 0.4.1: characters can keep allies, a hound or beast and a hawk. Nobody has
- * any yet.
+ * 0.4.1: characters can keep allies, a hound or beast and a hawk, and carry
+ * the werewolf's curse, turning into another shape. Nobody has either yet.
  */
-function toAllies(save: SaveData): Record<string, unknown> {
+function toBeastsAndStorms(save: SaveData): Record<string, unknown> {
   const world = save.world as Encoded;
   const characters = (world.characters as { $map: [unknown, Encoded][] }).$map;
-  for (const [, c] of characters) c.allies = [];
+  for (const [, c] of characters) {
+    c.allies = [];
+    c.lycanthropy = null;
+    c.form = null;
+  }
   return save;
 }
 

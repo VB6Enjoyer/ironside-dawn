@@ -32,6 +32,8 @@ import {
   type Lent,
 } from './allies';
 import { adventurerFighter } from './condition';
+import { isNight } from '../core/moon';
+import { afflictBitten, beastKilled, inForm, isWerewolf } from './lycanthropy';
 import { die } from './death';
 import { dreadFell, dreadKilled } from './dread';
 import { anyCurse, layCurse } from './curses';
@@ -144,11 +146,13 @@ export function startCreatureFight(
         ? rng.weighted(AFFIXES.map((a) => [a, a.weight] as const))
         : null;
       const hp = Math.max(1, Math.round(rng.roll(def.hp) * (affix?.hpMultiplier ?? 1)));
+      // Some are stronger by night (0.4.1).
+      const night = def.nocturnal && isNight(ctx.world.time) ? def.nocturnal : null;
       const fighter: FighterState = {
         side: 1,
-        attack: def.attack + (affix?.attack ?? 0),
+        attack: def.attack + (affix?.attack ?? 0) + (night?.attack ?? 0),
         damage: def.damage,
-        damageBonus: affix?.damageBonus ?? 0,
+        damageBonus: (affix?.damageBonus ?? 0) + (night?.damageBonus ?? 0),
         defense: def.defense + (affix?.defense ?? 0),
         agility: def.agility + (affix?.agility ?? 0),
         fleeBelow: def.fleeBelow,
@@ -191,7 +195,7 @@ export function startCreatureFight(
 /** Characters against characters: an ambush on the road, or hunters finding their quarry. */
 export function startBrawl(
   ctx: SimContext,
-  kind: 'ambush' | 'hunt',
+  kind: 'ambush' | 'hunt' | 'beast',
   sideZero: readonly Character[],
   sideOne: readonly Character[],
   location: Location,
@@ -282,6 +286,8 @@ export function runRound(ctx: SimContext, encounter: Encounter): void {
     for (const id of encounter.sides[sideIndex].characters) {
       if (!isIn(id)) continue;
       const caster = characterOf(id);
+      // A beast casts no spells (0.4.1).
+      if (inForm(caster, world.time)) continue;
       const enemies = enemySlots(encounter, sideIndex)
         .map((slot) => ({ slot, ...vitals(world, encounter, slot) }))
         .filter((e) => e.hp > 0);
@@ -311,7 +317,7 @@ export function runRound(ctx: SimContext, encounter: Encounter): void {
   for (const id of everyone) {
     if (!isIn(id) || casters.has(id)) continue;
     const c = characterOf(id);
-    if (c.potions <= 0 || c.hp >= c.maxHp * POTION_BELOW) continue;
+    if (c.potions <= 0 || c.hp >= c.maxHp * POTION_BELOW || inForm(c, world.time)) continue;
     c.potions--;
     c.hp = Math.min(c.maxHp, c.hp + Math.round(c.maxHp * POTION_HEALS));
     casters.add(id);
@@ -439,6 +445,10 @@ function reportAttack(
   const world = ctx.world;
   const attacker = slots[action.attacker]!;
   const target = slots[action.target]!;
+  const shape =
+    attacker.kind === 'character' && inForm(world.characters.get(attacker.id)!, world.time)
+      ? world.characters.get(attacker.id)!.form!.creature
+      : null;
   ctx.emit(
     {
       type: 'combat.attack',
@@ -451,15 +461,24 @@ function reportAttack(
         absorbed: action.absorbed,
         targetHp: action.targetHp,
         targetMaxHp: fighters[action.target]!.maxHp,
+        ...(shape ? { form: shape } : {}),
       },
     },
     actors.filter((id) => encounter.out[id] !== 'dead'),
     encounter.locationId,
   );
-  if (attacker.kind === 'character') {
+  if (attacker.kind === 'character' && !shape) {
     const c = world.characters.get(attacker.id)!;
     const skill = weaponSkillOf(c.equipment.weapon);
     if (skill) practice(ctx, c, skill, WEAPON_PRACTICE, encounter.locationId);
+  }
+  // A werewolf's bite that wounds may pass its curse, told at the end of the fight (0.4.1).
+  if (action.hit && action.targetHp > 0 && target.kind === 'character') {
+    const biter =
+      attacker.kind === 'creature'
+        ? isWerewolf(encounter.sides[attacker.side].creatures[attacker.index]!.ref.species)
+        : shape === 'werewolf';
+    if (biter && !(encounter.bitten ??= []).includes(target.id)) encounter.bitten.push(target.id);
   }
   if (
     action.hit &&
@@ -596,8 +615,12 @@ function killCharacter(
   /** The killer's ally that did it, rather than their own hand (0.4.1). */
   ally?: CreatureRef,
 ): void {
-  killer.gold += victim.gold;
-  victim.gold = 0;
+  // A beast takes no purse (0.4.1).
+  const beast = inForm(killer, ctx.world.time) ? killer.form!.creature : null;
+  if (!beast) {
+    killer.gold += victim.gold;
+    victim.gold = 0;
+  }
   killer.slain++;
   // Those who stood with the killer share in destroying one of the dread.
   const side = encounter.sides.find((s) => s.characters.includes(killer.id));
@@ -607,8 +630,14 @@ function killCharacter(
   die(ctx, victim, {
     kind: 'character',
     characterId: killer.id,
-    ...(ally ? { ally } : spell ? { spell } : { weapon: killer.equipment.weapon.base }),
-    ...(killer.outlaw ? { murder: true } : {}),
+    ...(beast
+      ? { form: beast }
+      : ally
+        ? { ally }
+        : spell
+          ? { spell }
+          : { weapon: killer.equipment.weapon.base }),
+    ...(killer.outlaw && !beast ? { murder: true } : {}),
   });
   // Who lived to see it: the victim's companions still on their feet, and anyone else about.
   const theirs = encounter.sides.find((s) => s.characters.includes(victim.id))?.characters ?? [];
@@ -617,7 +646,10 @@ function killCharacter(
     .map((id) => ctx.world.characters.get(id)!);
   const others = bystanders(ctx, encounter.locationId, new Set(everyoneIn(encounter)));
   const familiarity = Math.max(0, ...seen.map((c) => c.opinions[killer.id]?.familiarity ?? 0));
-  onCharacterKilled(ctx, victim, killer, { witnesses: seen.length + others, familiarity });
+  const witnessed = { witnesses: seen.length + others, familiarity };
+  // The beast's killing is no murder, though a town may learn whose it was (0.4.1).
+  if (beast) beastKilled(ctx, killer, victim, encounter.locationId, witnessed);
+  else onCharacterKilled(ctx, victim, killer, witnessed);
   if (killer.calling === 'dread') dreadKilled(ctx, killer, victim, encounter.locationId);
   if (victim.calling === 'dread') dreadFell(ctx, victim, slayers, encounter.locationId);
 }
@@ -739,6 +771,7 @@ function end(ctx: SimContext, encounter: Encounter, winner: Side | null): void {
   const world = ctx.world;
   world.encounters.delete(encounter.id);
   alliesAfterFight(ctx, encounter);
+  afflictBitten(ctx, encounter);
   const now = world.time;
   const alive = (id: CharacterId) => encounter.out[id] !== 'dead';
   const standingOn = (side: Side) =>
@@ -843,8 +876,14 @@ function end(ctx: SimContext, encounter: Encounter, winner: Side | null): void {
     if (c.captive) continue;
     if (encounter.kind === 'hunt') satisfy(c, 'purpose', 0.6);
     if (settleAfterFight(ctx, c)) continue;
-    c.activity = { kind: 'idle' };
     moveTo(world, c, encounter.locationId);
+    // The beast, sated, lies up in the wilds until dawn brings them back to themselves (0.4.1).
+    if (inForm(c, now)) {
+      c.activity = { kind: 'resting', since: now, until: c.form!.until, paid: false };
+      wakeAt(ctx, c, c.form!.until);
+      continue;
+    }
+    c.activity = { kind: 'idle' };
     wakeAt(ctx, c, now + MINUTE);
   }
   // Beaten creatures leave what they carried to the winners.

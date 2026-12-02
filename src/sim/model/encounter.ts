@@ -66,9 +66,10 @@ export interface Encounter {
   /**
    * A delve; outlaws' ambush; a hunt for an outlaw; creatures roaming the
    * roads falling on travelers (`waylay`); a raid on a town; a lord's patrol
-   * catching outlaws.
+   * catching outlaws; one of the afflicted, turned beast under the full
+   * moon, falling on whoever is about (0.4.1).
    */
-  readonly kind: 'delve' | 'ambush' | 'hunt' | 'waylay' | 'raid' | 'patrol';
+  readonly kind: 'delve' | 'ambush' | 'hunt' | 'waylay' | 'raid' | 'patrol' | 'beast';
   readonly locationId: LocationId;
   readonly sides: readonly [EncounterSide, EncounterSide];
   round: number;
@@ -77,6 +78,8 @@ export interface Encounter {
   out: Partial<Record<CharacterId, 'dead' | 'fled' | 'captured'>>;
   /** Hunters who have already tried to take someone alive in this fight (0.3.0). */
   tried?: CharacterId[];
+  /** Those a werewolf's bite has wounded in this fight, who may carry its curse (0.4.1). */
+  bitten?: CharacterId[];
   /** Spells in effect for each character in this fight. */
   quickened: Partial<Record<CharacterId, { readonly attack: number; readonly defense: number }>>;
   wards: Partial<Record<CharacterId, number>>;

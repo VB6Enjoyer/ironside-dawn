@@ -219,6 +219,10 @@ const RARE: Record<string, (a: CharacterId, b: CharacterId) => object> = {
     ally: { species: 'hawk', affix: null, ordinal: 0, name: 'Kestrel', ownerId: a },
     danger: 'ambush',
   }),
+  'beast.afflicted': (a, b) => ({ characterId: a, locationId: where, byId: b }),
+  'beast.turn': (a) => ({ characterId: a, locationId: where, restrained: false, first: true }),
+  'beast.suspected': (a, b) => ({ characterId: a, locationId: 'saltmere', kills: 2, victimId: b }),
+  'beast.cured': (a) => ({ characterId: a, locationId: 'saltmere', by: 'priest' }),
   'character.avenger': (a, b) => ({
     characterId: a,
     locationId: 'concordale',

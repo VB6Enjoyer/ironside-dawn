@@ -344,7 +344,8 @@ export function onCharacterKilled(
   },
 ): void {
   const locationId = victim.death?.locationId ?? killer.locationId ?? killer.homeId;
-  if (victim.outlaw && !killer.outlaw) {
+  // An outlaw, or one of the afflicted hunted for the beast's killings (0.4.1).
+  if ((victim.outlaw || victim.lycanthropy?.hunted) && !killer.outlaw) {
     // The bounty stands until the head is brought to a town that knows it (0.3.0).
     if (ctx.world.bounties.has(victim.id)) takeHead(ctx, killer, victim, locationId);
     return;

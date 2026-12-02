@@ -145,6 +145,16 @@ export interface Character {
    * at most one hound or tamed beast, and one hawk.
    */
   allies: Ally[];
+  /**
+   * Bitten by a werewolf and cursed to turn under the full moon (0.4.1; see
+   * `systems/lycanthropy.ts`), or null.
+   */
+  lycanthropy: Lycanthropy | null;
+  /**
+   * Another shape, with a creature's fighting numbers, until a moment (0.4.1):
+   * a werewolf's, from moonrise to dawn. Null in their own.
+   */
+  form: { readonly creature: CreatureId; readonly until: number } | null;
   /** Healing draughts carried, drunk when a fight goes badly. */
   potions: number;
   /**
@@ -227,6 +237,21 @@ export interface Ally {
   waiting?: boolean;
 }
 
+/** The werewolf's curse, carried (0.4.1). */
+export interface Lycanthropy {
+  /** When they were bitten, and by whom, if by someone. */
+  readonly since: number;
+  readonly byId?: CharacterId;
+  /** Full moons they have turned under, or spent locked away; after the first, they know. */
+  moons: number;
+  /** People killed as the beast. */
+  kills: number;
+  /** Where the beast was last seen, for hunters. */
+  lastSeenAt: LocationId;
+  /** Wanted: a bounty is up and hunters go after them, though they are no outlaw. */
+  hunted: boolean;
+}
+
 /** Something carried to sell: a trophy or a piece of gear not worth wearing. */
 export type LootItem =
   | { readonly loot: LootId; readonly value: number }
@@ -269,6 +294,8 @@ export type DeathCause =
       readonly murder?: boolean;
       /** Brought down by the killer's hound or beast, rather than by their own hand (0.4.1). */
       readonly ally?: CreatureRef;
+      /** Killed by the killer in another shape: a werewolf under the full moon (0.4.1). */
+      readonly form?: CreatureId;
     }
   | { readonly kind: 'trap'; readonly trap: TrapId }
   | { readonly kind: 'magic'; readonly spell: SpellId }

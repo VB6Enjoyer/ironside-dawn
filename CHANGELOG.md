@@ -14,9 +14,12 @@ The public notes players see under "What's new" are kept in `src/ui/releases.ts`
 
 - Allies in battle (`src/sim/systems/allies.ts`, `src/content/allies.ts`): adventurers doing well now and then buy a war hound or a hawk at the trading house, and those who hunt with a keen eye may tame a wolf or a warg. A hound or beast fights at its owner's side, breaks off when they fall or flee, and grows better and more loyal with every fight it lives through; a hawk spots outlaws lying in wait and creatures on the road in time to steer clear. Each costs a little food money a day, paid in town, and is given up after a month unpaid; a hound may be left at the inn before a dangerous lair. Allies are hurt and killed like anyone, their owners mourn them, and at the owner's death a hound or hawk goes to a spouse or grown child, or runs off. Their kills are not counted as their owner's. Lords send two of their garrison to fight beside a town's defenders against a raid, and sometimes to ride with hunters in their lands. The log tells of each (`src/text/describe.ts`).
 
+- The moon (`src/sim/core/moon.ts`): one 30-day cycle for the whole world, twelve moons a year, full on the nights of the 14th to the 16th.
+- Werewolves and lycanthropy (`src/sim/systems/lycanthropy.ts`): now and then a werewolf comes to a wild place in the forests or hills, stronger by night. A bite that wounds can pass its curse, about one time in five (more in a harsh world). Under the full moon the afflicted take the werewolf's shape until dawn and may fall on whoever is about; once they know what they are, the compassionate and the faithful often lock themselves away instead. A killing is the beast's, not a murder: the nearest town, if it learns whose the beast was, holds them suspected, and a second brings a bounty and hunters, though they are no outlaw. A priest may cure them, likelier the more faith they have, or now and then the wise folk; it grows harder after three moons, and after a year nothing helps. The log tells of each, and of deaths by the beast (`src/text/describe.ts`). Characters can now fight in another shape (`src/sim/systems/condition.ts`), which the druids of 0.5.0 will use.
+
 ### Changed
 
-- Saves move to version 9 for allies (`src/sim/save.ts`); saves from every earlier release still load.
+- Saves move to version 9 for allies and lycanthropy (`src/sim/save.ts`); saves from every earlier release still load.
 - Worlds turn out differently from their seed than in 0.4.0 (`src/host/version.ts`), so links from 0.4.0 open with a note that history differs.
 - A harsh world brings curses 1.4 times as often as a normal one, where before only sickness and plague grew (`src/sim/systems/hardship.ts`); a gentle one still halves them.
 

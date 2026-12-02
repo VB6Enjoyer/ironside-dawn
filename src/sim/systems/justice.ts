@@ -385,7 +385,8 @@ const TRAP_CHANCE = 0.4;
 
 /** Whether a hunter would rather take this outlaw alive: the honorable and the greedy. */
 export function wantsAlive(ctx: SimContext, hunter: Character, outlaw: Character): boolean {
-  if (hunter.escorting || !ctx.world.bounties.has(outlaw.id)) return false;
+  // The afflicted are hunted to be killed, not tried (0.4.1).
+  if (hunter.escorting || !outlaw.outlaw || !ctx.world.bounties.has(outlaw.id)) return false;
   const revenge = (hunter.opinions[outlaw.id]?.affinity ?? 0) <= -0.5;
   const will = 0.1 + 0.3 * hunter.traits.honor + 0.2 * hunter.traits.greed - (revenge ? 0.3 : 0);
   return ctx.rng.outlaws.chance(Math.max(0, will));

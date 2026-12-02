@@ -1,6 +1,7 @@
 import type { SimContext } from '../context';
 import type { Character, Location } from '../model';
 import { seekPriest } from './curses';
+import { seekCure } from './lycanthropy';
 import { grant } from './effects';
 import { hasFaith, priestsIn, shiftFaith } from './faith-core';
 import { payHouse } from './market';
@@ -38,6 +39,8 @@ export function pray(ctx: SimContext, character: Character, town: Location): voi
   }
   // A priest may lift a curse they know of (0.4.0, step 8).
   seekPriest(ctx, character, town.id);
+  // And one who knows they carry the werewolf's curse asks for a cure (0.4.1).
+  seekCure(ctx, character, town.id);
   // A blessing, as strong as their faith, and as often: seldom and slight for the doubter.
   if (ctx.rng.behavior.chance(character.faith)) {
     grant(ctx, character, 'blessed', 'shrine', town.id, 0.3 + character.faith);

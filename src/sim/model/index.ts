@@ -2,6 +2,7 @@ export type {
   Activity,
   Ally,
   Calling,
+  Lycanthropy,
   Character,
   Death,
   DeathCause,

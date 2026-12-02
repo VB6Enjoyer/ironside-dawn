@@ -1,5 +1,5 @@
 import type { Charges, CreatureRef, CrimeKind, ExecutionMethod } from '../sim';
-import { creatureDef, type SpellId } from '../content';
+import { creatureDef, type CreatureId, type SpellId } from '../content';
 import { spellName, weaponName } from './items';
 import { article, countWord, listOf } from './words';
 
@@ -77,7 +77,10 @@ export function withMeans(cause: {
   readonly weapon?: string;
   readonly spell?: SpellId;
   readonly ally?: CreatureRef;
+  readonly form?: CreatureId;
 }): string {
+  if (cause.form)
+    return `, in the shape of ${article(creatureDef(cause.form).name)} ${creatureDef(cause.form).name}`;
   if (cause.ally) {
     const kind = creatureDef(cause.ally.species).name;
     return cause.ally.name ? `'s ${kind}, ${cause.ally.name}` : `'s ${kind}`;

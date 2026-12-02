@@ -212,6 +212,7 @@ const CREATURE_VERBS: Record<CreatureId, readonly string[]> = {
   oni: ['clubs', 'batters'],
   draugr: ['batters', 'claws at'],
   jotunn: ['smashes', 'tramples'],
+  werewolf: ['savages', 'tears into'],
   'war-hound': ['bites', 'savages'],
   hawk: ['rakes', 'stoops on'],
 };
@@ -222,11 +223,13 @@ function herd(creature: CreatureId, count: number): string {
   return count === 1 ? `${article(def.name)} ${def.name}` : `${countWord(count)} ${def.plural}`;
 }
 
-function attackVerb(h: Helpers, attacker: Combatant): string {
+function attackVerb(h: Helpers, attacker: Combatant, form?: CreatureId): string {
   if (attacker.kind === 'creature') {
     // Creatures from content packs have no verbs of their own.
     return h.pick(CREATURE_VERBS[attacker.ref.species] ?? ['strikes', 'attacks']);
   }
+  // One of the afflicted, in the beast's shape (0.4.1).
+  if (form) return h.pick(CREATURE_VERBS[form] ?? ['savages']);
   const weapon = h.weaponOf(attacker.id);
   const verbs = weapon ? WEAPON_VERBS[weapon as WeaponId] : undefined;
   return verbs ? h.pick(verbs) : 'strikes';
@@ -508,6 +511,74 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
           ];
     },
   ],
+  'beast.afflicted': [
+    (e, h) =>
+      e.data.byId
+        ? [
+            h.c(e.data.characterId),
+            "'s wound from ",
+            h.c(e.data.byId),
+            "'s teeth will not close clean.",
+          ]
+        : [h.c(e.data.characterId), "'s wound from the werewolf's teeth will not close clean."],
+  ],
+  'beast.turn': [
+    (e, h) => {
+      const c = h.c(e.data.characterId);
+      if (e.data.restrained) {
+        return [
+          c,
+          ' spends the full moon locked away in ',
+          h.l(e.data.locationId),
+          ', and harms no one.',
+        ];
+      }
+      return e.data.first
+        ? [
+            c,
+            ' turns beast for the first time under the full moon in ',
+            h.l(e.data.locationId),
+            '.',
+          ]
+        : [c, ' turns beast under the full moon in ', h.l(e.data.locationId), '.'];
+    },
+  ],
+  'beast.suspected': [
+    (e, h) =>
+      e.data.kills >= 2
+        ? [
+            h.place(e.data.locationId),
+            ' learns that ',
+            h.c(e.data.characterId),
+            ' was the beast that killed ',
+            h.c(e.data.victimId),
+            ', and posts a bounty.',
+          ]
+        : [
+            h.place(e.data.locationId),
+            ' whispers that ',
+            h.c(e.data.characterId),
+            ' was the beast that killed ',
+            h.c(e.data.victimId),
+            '.',
+          ],
+  ],
+  'beast.cured': [
+    (e, h) =>
+      e.data.by === 'priest'
+        ? [
+            h.c(e.data.characterId),
+            " is freed of the werewolf's curse by a priest in ",
+            h.place(e.data.locationId),
+            '.',
+          ]
+        : [
+            h.c(e.data.characterId),
+            " is freed of the werewolf's curse by the wise folk of ",
+            h.place(e.data.locationId),
+            '.',
+          ],
+  ],
   'character.cursed': [
     (e, h) => {
       const c = h.c(e.data.characterId);
@@ -633,6 +704,16 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
       }
       if (cause.kind === 'magic') {
         return [c, ` is consumed by a backfiring ${spellName(cause.spell)} in `, l, `${legacy}.`];
+      }
+      if (cause.kind === 'character' && cause.form) {
+        return [
+          c,
+          ' is torn apart by ',
+          h.c(cause.characterId),
+          ', turned beast under the full moon, in ',
+          l,
+          `${legacy}.`,
+        ];
       }
       if (cause.kind === 'character') {
         const weapon = withMeans(cause);
@@ -926,6 +1007,16 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
             h.l(e.data.locationId),
             '.',
           ];
+        case 'beast':
+          return [
+            'Under the full moon, ',
+            ...them,
+            ', turned beast, falls on ',
+            ...us,
+            ' in ',
+            h.l(e.data.locationId),
+            '.',
+          ];
         case 'delve':
           return h.pick<Part[]>([
             [...us, many ? ' are attacked by ' : ' is attacked by ', ...them, '.'],
@@ -960,7 +1051,7 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
       }
       return [
         h.who(attacker),
-        ` ${attackVerb(h, attacker)} `,
+        ` ${attackVerb(h, attacker, e.data.form)} `,
         h.who(target),
         ` for ${damage}${status}.`,
       ];

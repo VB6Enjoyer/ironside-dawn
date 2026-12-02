@@ -149,6 +149,31 @@ export type EventBody =
         readonly danger: 'ambush' | 'creatures';
       }
     >
+  /**
+   * Lycanthropy (0.4.1): bitten by a werewolf, someone carries its curse;
+   * under the full moon they turn, or spend the night locked away; a town
+   * that learns whose the beast was holds them suspected; and a priest or
+   * the wise folk may cure them.
+   */
+  | Body<'beast.afflicted', CharacterAt & { readonly byId?: CharacterId }>
+  | Body<
+      'beast.turn',
+      CharacterAt & {
+        /** Locked or chained away, harming no one. */
+        readonly restrained: boolean;
+        /** The first time: now they know. */
+        readonly first?: boolean;
+      }
+    >
+  | Body<
+      'beast.suspected',
+      CharacterAt & {
+        /** Known killings so far. */
+        readonly kills: number;
+        readonly victimId: CharacterId;
+      }
+    >
+  | Body<'beast.cured', CharacterAt & { readonly by: 'priest' | 'wise' }>
   | Body<'character.convalesce', CharacterAt & Decided>
   | Body<'character.levelup', CharacterAt & { readonly level: number }>
   | Body<'character.skill', CharacterAt & { readonly skill: SkillId; readonly rank: string }>
@@ -217,7 +242,7 @@ export type EventBody =
         /** The side that was attacked or went in: the party, or the travelers. */
         readonly characterIds: readonly CharacterId[];
         readonly foes: readonly Combatant[];
-        readonly kind: 'delve' | 'ambush' | 'hunt' | 'waylay' | 'raid' | 'patrol';
+        readonly kind: 'delve' | 'ambush' | 'hunt' | 'waylay' | 'raid' | 'patrol' | 'beast';
         /** Hounds, beasts and lent soldiers fighting beside them (0.4.1). */
         readonly allies?: readonly CreatureRef[];
       }
@@ -234,6 +259,8 @@ export type EventBody =
         readonly absorbed: number;
         readonly targetHp: number;
         readonly targetMaxHp: number;
+        /** The attacker's other shape, if they are in one: a werewolf (0.4.1). */
+        readonly form?: CreatureId;
       }
     >
   | Body<
@@ -705,6 +732,10 @@ export const EVENT_IMPORTANCE: Record<EventType, Importance> = {
   'ally.lost': Importance.Normal,
   'ally.left': Importance.Trivial,
   'ally.scout': Importance.Normal,
+  'beast.afflicted': Importance.Normal,
+  'beast.turn': Importance.Normal,
+  'beast.suspected': Importance.Notable,
+  'beast.cured': Importance.Notable,
   'character.levelup': Importance.Normal,
   'character.skill': Importance.Normal,
   'character.death': Importance.Notable,

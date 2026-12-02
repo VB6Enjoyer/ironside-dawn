@@ -547,7 +547,11 @@ function huntOptions(ctx: SimContext, character: Character, here: Location): Opt
   const eagerness = Math.min(1, drives.purpose / RESTLESS);
   for (const bounty of ctx.world.bounties.values()) {
     const outlaw = ctx.world.characters.get(bounty.outlawId);
-    if (!outlaw?.outlaw || outlaw.death || outlaw.id === character.id || isHeld(outlaw)) continue;
+    // Outlaws, and the afflicted hunted for the beast's killings (0.4.1).
+    const wanted = outlaw?.outlaw ?? (outlaw?.lycanthropy?.hunted ? outlaw.lycanthropy : null);
+    if (!outlaw || !wanted || outlaw.death || outlaw.id === character.id || isHeld(outlaw)) {
+      continue;
+    }
     // Only outlaws this town has heard of: there are posters up for them.
     if (!isKnownIn(outlaw, here.id)) continue;
     const affinity = character.opinions[outlaw.id]?.affinity ?? 0;
@@ -563,7 +567,7 @@ function huntOptions(ctx: SimContext, character: Character, here: Location): Opt
     const outmatched = character.level + 2 * (party - 1) < outlaw.level - 1;
     if (outmatched && !(revenge && bravery >= 0.6)) continue;
 
-    const where = outlaw.outlaw.lastSeenAt;
+    const where = wanted.lastSeenAt;
     const hours = (findPath(ctx.world, here.id, where)?.duration ?? Infinity) / HOUR;
     if (!Number.isFinite(hours)) continue;
     const nearness = 1 / (1 + hours / DISTANCE_HALVING_HOURS);
