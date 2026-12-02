@@ -21,6 +21,8 @@ import {
   faithWord,
   DAY,
   goingPrice,
+  HOUR,
+  toCalendar,
   YEAR,
   type Character,
   type CharacterId,
@@ -54,6 +56,8 @@ const CAUSES = [
 ] as const;
 /** A stage of life, by the share of their people's lifespan. */
 const STAGES = ['child', 'young', 'grown', 'old'] as const;
+/** A journey this long leaves those on it worn out (as in `travel.ts`). */
+const LONG_MARCH_HOURS = 36;
 /** Years between looks at the population and prices. */
 const LOOK_YEARS = 10;
 
@@ -90,6 +94,17 @@ interface WorldReport {
   readonly curses: { laid: Tally<string>; lifted: Tally<string> };
   /** Plagues (0.4.0): outbreaks, how many spread from them, and townsfolk lost. */
   readonly plagues: { outbreaks: number; spread: number; dead: number; worst: number };
+  /**
+   * What 0.4.1 touches (allies, shapes, local weather), from its 0.4.0
+   * baseline: fights by the size of the side, journeys, raids and the dread,
+   * deaths by night and by day, failed harvests, and the regions' weather.
+   */
+  readonly fightsBySide: { started: Tally<string>; won: Tally<string> };
+  readonly journeys: { count: number; hours: number; long: number };
+  readonly raids: { sacked: number; repelled: number; risen: number; fallen: number };
+  readonly deathsByHour: { night: number; day: number };
+  readonly failedHarvests: number;
+  readonly regionWeather: Tally<string>;
   /** Fights adventurers were in, how they ended, and how many died in them. */
   readonly fights: { started: number; won: number; escaped: number; deaths: number };
   /** Delves begun, fled, and deaths in dungeons. */
@@ -154,6 +169,14 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
   const delves = { entered: 0, fled: 0, deaths: 0 };
   let departed = 0;
   const curses = { laid: {} as Tally<string>, lifted: {} as Tally<string> };
+  const fightsBySide = { started: {} as Tally<string>, won: {} as Tally<string> };
+  const journeys = { count: 0, hours: 0, long: 0 };
+  const setOut = new Map<CharacterId, number>();
+  const raids = { sacked: 0, repelled: 0, risen: 0, fallen: 0 };
+  const deathsByHour = { night: 0, day: 0 };
+  let failedHarvests = 0;
+  const regionWeather: Tally<string> = {};
+  const sideOf = (n: number) => (n >= 3 ? '3+' : String(n));
   let sim: ReturnType<typeof createSimulation> | null = null;
 
   const onEvent = (e: SimEvent) => {
@@ -164,6 +187,36 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
         break;
       case 'combat.start':
         fights.started++;
+        add(fightsBySide.started, sideOf(e.data.characterIds.length));
+        break;
+      case 'travel.depart':
+        setOut.set(e.data.characterId, e.t);
+        break;
+      case 'travel.arrive': {
+        const from = setOut.get(e.data.characterId);
+        if (from !== undefined) {
+          const hours = (e.t - from) / HOUR;
+          journeys.count++;
+          journeys.hours += hours;
+          if (hours >= LONG_MARCH_HOURS) journeys.long++;
+          setOut.delete(e.data.characterId);
+        }
+        break;
+      }
+      case 'raid.sack':
+        raids.sacked++;
+        break;
+      case 'raid.repelled':
+        raids.repelled++;
+        break;
+      case 'dread.rise':
+        raids.risen++;
+        break;
+      case 'dread.fall':
+        raids.fallen++;
+        break;
+      case 'market.shock':
+        if (e.data.shock === 'failed-harvest') failedHarvests++;
         break;
       case 'character.cursed':
         add(curses.laid, e.data.source);
@@ -173,6 +226,7 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
         break;
       case 'combat.victory':
         fights.won++;
+        add(fightsBySide.won, sideOf(e.data.characterIds.length));
         break;
       case 'combat.escape':
         fights.escaped++;
@@ -197,6 +251,10 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
         add((deaths[group] ??= {}), cause);
         if (cause === 'creature' || cause === 'fight' || cause === 'trap' || cause === 'backlash') {
           if (cause !== 'trap') fights.deaths++;
+          // By night (eight in the evening to six in the morning) or by day.
+          const hour = toCalendar(e.t).hour;
+          if (hour >= 20 || hour < 6) deathsByHour.night++;
+          else deathsByHour.day++;
           if (sim.world.locations.get(e.data.locationId)?.kind === 'dungeon') delves.deaths++;
         }
         if (c.calling !== 'dread') {
@@ -247,6 +305,7 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
 
   lookAtEra();
   for (let month = 1; month <= years * 12; month++) {
+    for (const region of sim.world.regions.values()) add(regionWeather, region.weather);
     sim.advance(start + month * 30 * DAY);
     const now = sim.world.time;
     for (const c of sim.world.characters.values()) {
@@ -286,6 +345,12 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
     faith,
     curses,
     plagues,
+    fightsBySide,
+    journeys,
+    raids,
+    deathsByHour,
+    failedHarvests,
+    regionWeather,
     fights,
     delves,
     eras,
@@ -442,6 +507,46 @@ function report(reports: readonly WorldReport[], adventurers: number, years: num
       .map(([k, n]) => `${k} ${n}`)
       .join(', ') || 'none';
   console.log(`  curses laid: ${listed(laid)}; lifted: ${listed(lifted)}`);
+  console.log('\nWhat 0.4.1 touches (all worlds)');
+  const bySide = merge(reports.map((r) => r.fightsBySide.started));
+  const wonBySide = merge(reports.map((r) => r.fightsBySide.won));
+  console.log(
+    `  fights by the size of the side: ${['1', '2', '3+']
+      .map(
+        (k) =>
+          `${k}: ${bySide[k] ?? 0} (won ${pct((wonBySide[k] ?? 0) / Math.max(1, bySide[k] ?? 0))})`,
+      )
+      .join(', ')}`,
+  );
+  const j = reports.map((r) => r.journeys);
+  const trips = sum(j.map((x) => x.count));
+  console.log(
+    `  journeys: ${trips}, ${(sum(j.map((x) => x.hours)) / Math.max(1, trips)).toFixed(1)} hours on average, ${pct(
+      sum(j.map((x) => x.long)) / Math.max(1, trips),
+    )} of a day and a half or more`,
+  );
+  const r = reports.map((x) => x.raids);
+  console.log(
+    `  raids: ${sum(r.map((x) => x.sacked))} towns sacked, ${sum(r.map((x) => x.repelled))} repelled; the dread: ${sum(
+      r.map((x) => x.risen),
+    )} risen, ${sum(r.map((x) => x.fallen))} fallen`,
+  );
+  const night = sum(reports.map((x) => x.deathsByHour.night));
+  const day = sum(reports.map((x) => x.deathsByHour.day));
+  console.log(
+    `  deaths in fights and delves by night ${night}, by day ${day} (${pct(night / Math.max(1, night + day))} by night)`,
+  );
+  const weather = merge(reports.map((x) => x.regionWeather));
+  const looked = total(weather);
+  console.log(
+    `  failed harvests ${sum(reports.map((x) => x.failedHarvests))}; regions' weather at a look: ${Object.entries(
+      weather,
+    )
+      .sort((a, b) => (b[1] as number) - (a[1] as number))
+      .map(([w, n]) => `${w} ${pct((n as number) / Math.max(1, looked))}`)
+      .join(', ')}`,
+  );
+
   const pl = reports.map((r) => r.plagues);
   console.log(
     `  plagues: ${sum(pl.map((p) => p.outbreaks))} outbreaks, ${sum(pl.map((p) => p.spread))} spread to other towns, ${sum(

@@ -8,6 +8,10 @@ The public notes players see under "What's new" are kept in `src/ui/releases.ts`
 
 ## [Unreleased]
 
+### Added
+
+- `npm run bench` (`tools/bench.ts`): how long worlds take to run, built the way the app ships them, for comparing versions fairly. The world audit (`tools/world-audit.ts`) also reports fights by the size of the side, journeys, raids and the dread, deaths by night and by day, failed harvests and the regions' weather.
+
 ### Changed
 
 - A harsh world brings curses 1.4 times as often as a normal one, where before only sickness and plague grew (`src/sim/systems/hardship.ts`); a gentle one still halves them.
