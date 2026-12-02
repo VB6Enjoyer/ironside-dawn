@@ -1554,7 +1554,15 @@ same history event for event).
    helps ambushes and escapes; downpours and storms help or hurt the harvest;
    fights are a little harder in storms; gloom shakes nerve and strengthens
    the dread's undead. The mechanism carries 0.5.0's weather magic, which
-   will be local and costly.
+   will be local and costly. _Done_ (`src/sim/systems/weather.ts`): about
+   six spells of local weather a year in each region, a third of them
+   downpours and a quarter each fog and storms, besides the lairs' gloom and
+   the hordes'. In the audit long journeys rose a little (9.2% of them in
+   small worlds, from 8.6%; 13.5% in large, from 12.9%), escapes rose with
+   the fog (2.0% of fights in small worlds, from 1.3%), and failed harvests
+   held steady. It costs no measurable time; the bench drifts by up to a
+   tenth on this machine through a day, so step 6 times 0.4.0 and 0.4.1 side
+   by side.
 
 5. **Seen and told.** Allies on the card and in life stories (and mourned when
    they fall), the afflicted's nights and kills, the moon's phase by the date
