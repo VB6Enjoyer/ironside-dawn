@@ -1491,6 +1491,11 @@ Ten steps, each small enough to be looked over before the next begins.
 **Goal:** Characters fight beside allied beasts, may change shape, and see
 the weather turn over one place.
 
+Also in 0.4.1, done after 0.4.0 shipped: a harsh world brings curses 1.4
+times as often (sickness and plague 1.6), and the hottest daily and market
+paths spare their allocations (a 20-adventurer world about 4% faster, the
+same history event for event).
+
 ### Steps
 
 1. **Measure.** The world audit adds allies (bought, tamed, lost), fights won
