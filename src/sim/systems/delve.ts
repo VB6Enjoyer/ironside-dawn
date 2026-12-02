@@ -6,6 +6,7 @@ import { startDelveFight } from './combat';
 import { isDizzy, modifier, retreatThreshold } from './condition';
 import { die } from './death';
 import { anyCurse, CURSED_FIND, layCurse } from './curses';
+import { curseOdds } from './hardship';
 import { addEffect, dizziness, grant } from './effects';
 import { carries, courageOf } from './effects-core';
 import { shiftFaith } from './faith-core';
@@ -70,7 +71,10 @@ export function enterDelve(
   if (!location.dungeon) throw new Error(`${location.id} is not a dungeon`);
   drinkDraughts(ctx, character, location);
   // A place with dark tales told of it may leave its mark (0.4.0).
-  if (ctx.world.myths.some((m) => m.locationId === location.id) && ctx.rng.people.chance(HAUNTED)) {
+  if (
+    ctx.world.myths.some((m) => m.locationId === location.id) &&
+    ctx.rng.people.chance(curseOdds(ctx.world, HAUNTED))
+  ) {
     layCurse(ctx, character, 'ill-luck', 'haunt', location.id);
   }
   character.activity = {
@@ -403,7 +407,7 @@ function treasureChamber(
       const cursed =
         found.rarity !== 'legendary' &&
         (slot === 'armor' || slot === 'trinket') &&
-        rng.chance(CURSED_FIND);
+        rng.chance(curseOdds(ctx.world, CURSED_FIND));
       gear.push(
         cursed ? { ...found, curse: anyCurse(ctx), value: Math.ceil(found.value / 2) } : found,
       );

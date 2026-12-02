@@ -27,6 +27,7 @@ import { adventurerFighter } from './condition';
 import { die } from './death';
 import { dreadFell, dreadKilled } from './dread';
 import { anyCurse, layCurse } from './curses';
+import { curseOdds } from './hardship';
 import { grant } from './effects';
 import { blessing, shiftFaith } from './faith-core';
 import { woundMayFester } from './illness';
@@ -889,9 +890,9 @@ function rememberFight(
   const dread = enemies.characters.some((id) => ctx.world.characters.get(id)?.calling === 'dread');
   const undead = enemies.creatures.some((c) => creatureDef(c.ref.species).family === 'undead');
   const hurt = character.hp < character.maxHp * 0.5;
-  if (dread && rng.chance(DREAD_CURSE)) {
+  if (dread && rng.chance(curseOdds(ctx.world, DREAD_CURSE))) {
     layCurse(ctx, character, anyCurse(ctx), 'dread', locationId);
-  } else if (undead && hurt && rng.chance(UNDEAD_CURSE)) {
+  } else if (undead && hurt && rng.chance(curseOdds(ctx.world, UNDEAD_CURSE))) {
     layCurse(ctx, character, rng.chance(0.5) ? 'wasting' : 'weakness', 'undead', locationId);
   }
   // Being set upon by people is remembered as a wrong: by travelers ambushed,

@@ -8,6 +8,10 @@ The public notes players see under "What's new" are kept in `src/ui/releases.ts`
 
 ## [Unreleased]
 
+### Changed
+
+- A harsh world brings curses 1.4 times as often as a normal one, where before only sickness and plague grew (`src/sim/systems/hardship.ts`); a gentle one still halves them.
+
 ## [0.4.0] - 2026-11-22
 
 ### Added

@@ -4,6 +4,7 @@ import type { SimContext } from '../context';
 import { createCharacter } from '../gen/people';
 import type { Character, CharacterId, Location, OutlawReason, World } from '../model';
 import { anyCurse, layCurse } from './curses';
+import { curseOdds } from './hardship';
 import { startBrawl } from './combat';
 import { isAlive } from './condition';
 import { remember, vividness, wealthNeed } from './mind';
@@ -350,7 +351,7 @@ export function onCharacterKilled(
   if (killer.outlaw) {
     ctx.world.tally.murders++;
     // With their last breath, a victim may curse their killer: the faithful likelier (0.4.0).
-    if (ctx.rng.people.chance(DYING_CURSE * (0.5 + victim.faith))) {
+    if (ctx.rng.people.chance(curseOdds(ctx.world, DYING_CURSE * (0.5 + victim.faith)))) {
       layCurse(
         ctx,
         killer,
