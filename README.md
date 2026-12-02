@@ -28,14 +28,15 @@ town's market, or watch a dungeon's population change over time.
 
 ## Status
 
-The current version is **0.4.0, Body and Soul: the body**. People carry
-lasting effects, good and bad: a night in a fine bed, a feast, a tonic, or a
-brush with death. Everyone keeps a faith that prayer, deeds, crime and grief
-move. Sickness comes with winter and crowded towns, remedies and good healers
-keep it down, and two or three times a century a plague sweeps along the
-roads. Curses fall on the unlucky, and priests and wise folk lift them. A new
-hardship setting makes all of it gentler or harsher. Before it, **0.3.0, the
-Outlaws Update** made crime a living part of every world. What changed in each version is in [`CHANGELOG.md`](CHANGELOG.md),
+The current version is **0.4.1, Body and Soul: beasts and storms**. War
+hounds fight at their owners' sides and hawks scout the roads, lords lend
+soldiers against raids, werewolves pass their curse to those they bite, and
+the afflicted turn beast under the full moon. Weather can settle over one
+place for a while: squalls, fog, a calm, or the gloom the dread draw over
+their lairs. It builds on **0.4.0, Body and Soul: the body**, which brought
+lasting effects, faith, sickness, plague, curses and a hardship setting, and
+on **0.3.0, the Outlaws Update**, which made crime a living part of every
+world. What changed in each version is in [`CHANGELOG.md`](CHANGELOG.md),
 and players see it under "What's new" in the app.
 
 Phase 11 (Scale & Ship), the last of the plan, is built; the final name is
