@@ -41,17 +41,20 @@ import { localWeatherAt } from './weather';
 type Entry = EncounterSide['creatures'][number];
 
 /** An adventurer buys an ally only with this many times its price in hand. */
-const BUY_WEALTH = 4;
+const BUY_WEALTH = 6;
 /** Nor before they have made something of themselves. */
 const BUY_LEVEL = 2;
 /** A visit's chance an adventurer who could buy one does. */
-const BUY_CHANCE = { fighter: 0.006, scout: 0.004 } as const;
+const BUY_CHANCE = { fighter: 0.006, scout: 0.002 } as const;
 /** Nor within a year of losing one. */
 const MOURNING = YEAR;
 /** An hour's chance, at full awareness, that one out hunting tames a beast roaming there. */
 const TAME_PER_HOUR = 0.015;
 /** Days of food money owed before an ally is given up as unpaid. */
-const UNPAID_DAYS = 30;
+const UNPAID_DAYS = 45;
+/** Years an ally serves before old age may take it, and its daily chance of dying of it then. */
+const OLD_AGE = 8 * YEAR;
+const OLD_AGE_DEATH = 1 / 360;
 /** A day's healing, as a share of its health. */
 const HEAL_SHARE = 0.25;
 /** An ally this hurt stays behind rather than fight. */
@@ -176,6 +179,13 @@ export function alliesDay(ctx: SimContext, c: Character): void {
   const world = ctx.world;
   const market = c.locationId ? world.markets.get(c.locationId) : undefined;
   const lost: Ally[] = [];
+  const now = world.time;
+  // Old age, after long service.
+  const aged = c.allies.find((a) => now - a.since > OLD_AGE);
+  if (aged && ctx.rng.people.chance(OLD_AGE_DEATH)) {
+    allyDied(ctx, c, aged, c.locationId ?? c.homeId, null);
+    if (c.allies.length === 0) return;
+  }
   // A hound left at the inn by one who came out some other way than the front door.
   const below = c.activity.kind === 'delving' || c.activity.kind === 'fighting';
   for (const ally of c.allies) {
@@ -425,24 +435,29 @@ export function allyFell(
   const owner = world.characters.get(tie.ownerId);
   const ally = owner?.allies.find((a) => a.name === tie.name && roleOf(a) === 'fighter');
   if (!owner || !ally) return; // passed on already, its owner dead
+  allyDied(ctx, owner, ally, encounter.locationId, killer);
+}
+
+/** Someone's ally dies, in a fight or of old age (no killer), and they mourn it. */
+function allyDied(
+  ctx: SimContext,
+  owner: Character,
+  ally: Ally,
+  at: LocationId,
+  killer: Combatant | null,
+): void {
   owner.allies = owner.allies.filter((a) => a !== ally);
   const ref = allyRef(ally, owner.id);
   ctx.emit(
     {
       type: 'ally.death',
-      data: {
-        characterId: owner.id,
-        locationId: encounter.locationId,
-        ally: ref,
-        killer,
-        fights: ally.fights,
-      },
+      data: { characterId: owner.id, locationId: at, ally: ref, killer, fights: ally.fights },
     },
     [owner.id],
-    encounter.locationId,
+    at,
   );
   if (!owner.death) {
-    const now = world.time;
+    const now = ctx.world.time;
     remember(owner, now, { kind: 'loss', ally: ref }, 0.4 + 0.4 * loyaltyOf(ally, now));
   }
 }

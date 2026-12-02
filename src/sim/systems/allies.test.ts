@@ -73,7 +73,7 @@ describe('allies', () => {
     expect(c.allies).toHaveLength(0);
   });
 
-  it('eat, paid for in town, and are given up when a month goes unpaid', () => {
+  it('eat, paid for in town, and are given up when a month and a half goes unpaid', () => {
     const { ctx, c } = someone();
     c.allies = [hound(ctx.world.time, { hp: 3 })];
     c.gold = 100;
@@ -82,11 +82,24 @@ describe('allies', () => {
     expect(c.allies[0]!.owed).toBeLessThan(1);
     // It mends meanwhile.
     expect(c.allies[0]!.hp).toBe(14);
-    // Broke: a month on, it is gone.
+    // Broke: a month and a half on, it is gone.
     c.gold = 0;
-    for (let day = 0; day < 40; day++) alliesDay(ctx, c);
+    for (let day = 0; day < 60; day++) alliesDay(ctx, c);
     expect(c.allies).toHaveLength(0);
     expect(ctx.events.at(-1)).toMatchObject({ type: 'ally.lost', data: { reason: 'unpaid' } });
+  });
+
+  it('die of old age after long service, and are mourned', () => {
+    const { ctx, c } = someone('old');
+    ctx.world.time = 20 * YEAR;
+    c.allies = [hound(ctx.world.time - 9 * YEAR)];
+    c.gold = 100_000;
+    for (let day = 0; day < 3000 && c.allies.length > 0; day++) alliesDay(ctx, c);
+    expect(c.allies).toHaveLength(0);
+    expect(ctx.events.find((e) => e.type === 'ally.death')).toMatchObject({
+      data: { killer: null },
+    });
+    expect(c.memories.some((m) => m.kind === 'loss')).toBe(true);
   });
 
   it('grow more loyal the longer they last', () => {

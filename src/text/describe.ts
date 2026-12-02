@@ -475,7 +475,7 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
       const name = theCreature(e.data.ally);
       const years = e.data.fights >= 10 ? ', after many fights at their side' : '';
       const killer = e.data.killer;
-      if (!killer) return [c, `'s ${kind}, ${name}, falls${years}.`];
+      if (!killer) return [c, `'s ${kind}, ${name}, dies of old age${years}.`];
       return h.pick<Part[]>([
         [c, `'s ${kind}, ${name}, falls to `, h.who(killer), `${years}.`],
         [h.who(killer), ' kills ', c, `'s ${kind}, ${name}${years}.`],

@@ -132,6 +132,7 @@ export type EventBody =
       'ally.death',
       CharacterAt & {
         readonly ally: CreatureRef;
+        /** Who killed it; none for one that died of old age. */
         readonly killer: Combatant | null;
         /** Fights it lived through. */
         readonly fights: number;
