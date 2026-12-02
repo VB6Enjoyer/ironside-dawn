@@ -52,9 +52,9 @@ export function addEffect(character: Character, effect: Effect, now: number): bo
 
 /** Drops effects that are over. */
 export function expireEffects(character: Character, now: number): void {
-  if (character.effects.length === 0) return;
+  // Called at every decision: nothing is copied unless something is over.
+  if (!character.effects.some((e) => e.until <= now)) return;
   const kept = character.effects.filter((e) => e.until > now);
-  if (kept.length === character.effects.length) return;
   const maxima = character.effects.some((e) => e.until <= now && touchesMaxima(e));
   character.effects = kept;
   if (maxima) refreshMaxima(character, now);

@@ -35,9 +35,30 @@ function hashUnit(text: string): number {
   return ((h >>> 0) % 100_000) / 100_000;
 }
 
+/**
+ * A world's fixed number for one town or person, made once: asked for every
+ * person every day, and never different for the same world and id.
+ */
+function worldHash(world: World, kind: 'piety' | 'nature', id: string): number {
+  let byKind = worldHashes.get(world);
+  if (!byKind) {
+    byKind = { piety: new Map(), nature: new Map() };
+    worldHashes.set(world, byKind);
+  }
+  const known = byKind[kind].get(id);
+  if (known !== undefined) return known;
+  const unit = hashUnit(`${world.seed}/${kind}/${id}`);
+  byKind[kind].set(id, unit);
+  return unit;
+}
+const worldHashes = new WeakMap<
+  World,
+  { piety: Map<string, number>; nature: Map<string, number> }
+>();
+
 /** How religious a town is beside its culture's usual, from −0.15 to +0.15. */
 export function townPiety(world: World, townId: LocationId): number {
-  return (hashUnit(`${world.seed}/piety/${townId}`) - 0.5) * 0.3;
+  return (worldHash(world, 'piety', townId) - 0.5) * 0.3;
 }
 
 /** Priests in a town, by its size, more where it is religious. */
@@ -88,7 +109,7 @@ export function natureOf(world: World, c: Character): number {
       townPiety(world, c.homeId) +
       0.25 * (c.traits.honor - 0.5) +
       0.2 * (c.traits.compassion - 0.5) +
-      (hashUnit(`${world.seed}/nature/${c.id}`) - 0.5) * 0.5,
+      (worldHash(world, 'nature', c.id) - 0.5) * 0.5,
   );
 }
 

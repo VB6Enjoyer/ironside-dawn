@@ -132,6 +132,14 @@ export function seekPriest(ctx: SimContext, c: Character, townId: LocationId): v
  */
 export function cursesDay(ctx: SimContext, c: Character): void {
   if (c.calling === 'dread') return;
+  // Most people, most days: nothing cursed worn, no curse carried.
+  if (
+    c.equipment.armor?.curse === undefined &&
+    c.equipment.trinket?.curse === undefined &&
+    !c.effects.some((e) => e.itemId !== undefined || isCurse(e))
+  ) {
+    return;
+  }
   const now = ctx.world.time;
   const worn = [c.equipment.armor, c.equipment.trinket].filter(
     (item): item is Item => item !== null && item.curse !== undefined,

@@ -225,30 +225,31 @@ export function marketDay(
   const rng = ctx.rng.markets;
   const population = townSize(town);
   for (const agent of market.agents) agent.workers = Math.round(population * agent.share);
-  market.houseTargets = houseTargets(market);
+  // What each trade needs today: neither its workers nor its gold change before the auction.
+  const needs = new Map(market.agents.map((a) => [a, dailyNeeds(a)] as const));
+  const needsOf = (a: TownAgent) => needs.get(a)!;
+  market.houseTargets = houseTargets(market, needsOf);
 
   for (const agent of market.agents) {
     const def = professionDef(agent.id as ProfessionId);
     produce(agent, def, outputOf(def.id as ProfessionId));
-    consume(agent);
+    consume(agent, needsOf(agent));
   }
 
   const bids: Order[] = [];
   const asks: Order[] = [];
   for (const agent of market.agents) {
-    placeOrders(rng, agent, targetsOf(agent), bids, asks, 0.9);
+    placeOrders(rng, agent, targetsOf(agent, needsOf(agent)), bids, asks, 0.9);
   }
   placeOrders(rng, market.house, market.houseTargets, bids, asks, HOUSE_BUDGET);
 
   const sales = new Map<TownAgent, number>();
   const today: Partial<Record<GoodId, MarketDay>> = {};
+  // The day's orders, good by good, in the order they were placed.
+  const bidsBy = byGood(bids);
+  const asksBy = byGood(asks);
   for (const good of GOOD_IDS) {
-    today[good] = clear(
-      rng,
-      bids.filter((o) => o.good === good),
-      asks.filter((o) => o.good === good),
-      sales,
-    );
+    today[good] = clear(rng, bidsBy.get(good) ?? [], asksBy.get(good) ?? [], sales);
   }
   market.today = today;
   for (const agent of market.agents) {
@@ -273,6 +274,16 @@ export function marketDay(
 }
 
 const roundPrice = (n: number) => Math.round(n * 100) / 100;
+
+function byGood(orders: readonly Order[]): Map<GoodId, Order[]> {
+  const out = new Map<GoodId, Order[]>();
+  for (const order of orders) {
+    const list = out.get(order.good);
+    if (list) list.push(order);
+    else out.set(order.good, [order]);
+  }
+  return out;
+}
 
 /**
  * Workers leave the worst-paid trade for the best-paid, a little each day
@@ -332,7 +343,7 @@ function dailyInputs(agent: TownAgent, paying = false): Goods {
   const inputs: Goods = {};
   for (const recipe of def.recipes) {
     if (paying && recipeProfit(agent, recipe) <= 0) continue;
-    for (const [good, qty] of Object.entries(recipe.inputs) as [GoodId, number][]) {
+    for (const [good, qty] of entriesOf(recipe.inputs)) {
       inputs[good] = (inputs[good] ?? 0) + (qty * runs) / def.recipes.length;
     }
   }
@@ -341,13 +352,27 @@ function dailyInputs(agent: TownAgent, paying = false): Goods {
 
 /** What one run of a recipe earns, by the agent's own beliefs. */
 function recipeProfit(agent: TownAgent, recipe: Recipe): number {
-  const value = (goods: Goods) =>
-    (Object.entries(goods) as [GoodId, number][]).reduce(
-      (sum, [g, n]) => sum + n * beliefMean(agent, g),
-      0,
-    );
+  const value = (goods: Goods) => {
+    let sum = 0;
+    for (const [g, n] of entriesOf(goods)) sum += n * beliefMean(agent, g);
+    return sum;
+  };
   return value(recipe.outputs) - value(recipe.inputs);
 }
+
+/**
+ * A recipe's goods as a list, made once: recipes never change, and the market
+ * reads them several times a day for every trade in every town.
+ */
+function entriesOf(goods: Goods): readonly (readonly [GoodId, number])[] {
+  let list = recipeEntries.get(goods);
+  if (!list) {
+    list = Object.entries(goods) as [GoodId, number][];
+    recipeEntries.set(goods, list);
+  }
+  return list;
+}
+const recipeEntries = new WeakMap<Goods, readonly (readonly [GoodId, number])[]>();
 
 function produce(agent: TownAgent, def: ProfessionDef, multiplier: number): void {
   let capacity = agent.workers * def.work * agent.vigor * multiplier;
@@ -359,21 +384,21 @@ function produce(agent: TownAgent, def: ProfessionDef, multiplier: number): void
   for (const { recipe } of recipes) {
     if (capacity <= 0) break;
     let runs = capacity;
-    for (const [good, qty] of Object.entries(recipe.inputs) as [GoodId, number][]) {
+    for (const [good, qty] of entriesOf(recipe.inputs)) {
       runs = Math.min(runs, (agent.stock[good] ?? 0) / qty);
     }
     // Makers with a glut of their goods slow down: nobody is buying.
-    for (const [good, qty] of Object.entries(recipe.outputs) as [GoodId, number][]) {
+    for (const [good, qty] of entriesOf(recipe.outputs)) {
       const daily = qty * agent.workers * def.work;
       const days = daily > 0 ? (agent.stock[good] ?? 0) / daily : 0;
       if (days > GLUT_DAYS) runs *= Math.max(0, 1 - (days - GLUT_DAYS) / GLUT_DAYS);
     }
     if (runs <= 0) continue;
-    for (const [good, qty] of Object.entries(recipe.inputs) as [GoodId, number][]) {
+    for (const [good, qty] of entriesOf(recipe.inputs)) {
       // Never below nothing, whatever the rounding.
       agent.stock[good] = Math.max(0, (agent.stock[good] ?? 0) - qty * runs);
     }
-    for (const [good, qty] of Object.entries(recipe.outputs) as [GoodId, number][]) {
+    for (const [good, qty] of entriesOf(recipe.outputs)) {
       agent.stock[good] = (agent.stock[good] ?? 0) + qty * runs;
     }
     capacity -= runs;
@@ -384,11 +409,11 @@ function produce(agent: TownAgent, def: ProfessionDef, multiplier: number): void
  * Townsfolk eat and wear out their tools; going short of either makes them
  * less productive. The prosperous also buy more of everything but food.
  */
-function consume(agent: TownAgent): void {
-  const needs = dailyNeeds(agent);
+function consume(agent: TownAgent, needs: Goods = dailyNeeds(agent)): void {
   let fed = 1;
   let equipped = 1;
-  for (const [good, need] of Object.entries(needs) as [GoodId, number][]) {
+  for (const [good] of NEEDS) {
+    const need = needs[good] ?? 0;
     if (need <= 0) continue;
     const have = agent.stock[good] ?? 0;
     const used = Math.min(have, need);
@@ -400,9 +425,8 @@ function consume(agent: TownAgent): void {
 }
 
 /** How much of each good an agent wants to hold: inputs only for work that pays. */
-function targetsOf(agent: TownAgent): Goods {
+function targetsOf(agent: TownAgent, needs: Goods = dailyNeeds(agent)): Goods {
   const targets: Goods = {};
-  const needs = dailyNeeds(agent);
   const inputs = dailyInputs(agent, true);
   for (const good of GOOD_IDS) {
     const target = (needs[good] ?? 0) * NEED_DAYS + (inputs[good] ?? 0) * INPUT_DAYS;
@@ -412,10 +436,10 @@ function targetsOf(agent: TownAgent): Goods {
 }
 
 /** The trading house keeps a couple of days of the whole town's use of everything, and retail stock. */
-function houseTargets(market: Market): Goods {
+function houseTargets(market: Market, needsOf: (agent: TownAgent) => Goods = dailyNeeds): Goods {
   const targets: Goods = { ...HOUSE_RETAIL };
   for (const agent of market.agents) {
-    const needs = dailyNeeds(agent);
+    const needs = needsOf(agent);
     const inputs = dailyInputs(agent);
     for (const good of GOOD_IDS) {
       const use = (needs[good] ?? 0) + (inputs[good] ?? 0);
