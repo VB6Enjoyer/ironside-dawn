@@ -228,6 +228,24 @@ code {
   white-space: nowrap;
 }
 
+/* The moon by the date (0.4.1). */
+.clock .moon {
+  font-family: var(--serif);
+}
+
+.clock .moon-full {
+  font-style: italic;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .control-row {
   display: flex;
   flex-wrap: wrap;
@@ -669,6 +687,18 @@ button.ref-dead {
 
 .chip-note {
   opacity: 0.8;
+}
+
+/* Allies (0.4.1): one to a line, its standing muted. */
+.allies {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.allies li + li {
+  margin-top: 4px;
 }
 
 .stat-grid {
@@ -1663,6 +1693,15 @@ button.link-button {
   width: 14px;
   height: 14px;
   border-radius: 3px;
+}
+
+/* Weather over one place (0.4.1): a soft halo, as on the map. */
+.map-legend .halo {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  opacity: 0.6;
 }
 
 .map-legend .symbol {

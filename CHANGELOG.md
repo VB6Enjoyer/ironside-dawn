@@ -19,6 +19,8 @@ The public notes players see under "What's new" are kept in `src/ui/releases.ts`
 
 - Local weather (`src/sim/systems/weather.ts`, `src/content/biomes.ts`): weather over one place for a while, over its region's. A few times a year in each region a squall brings a storm or a downpour, fog rolls in, or a calm clears foul weather, for hours to two days. The dread keep an unnatural gloom over their lairs while they live, and their hordes bring it over the towns they raid. Storms and downpours slow the roads into a place and a calm speeds them; fog emboldens outlaws lying in wait, blinds hawks and makes escapes easier; storms make fights out in the open a little harder; downpours help the harvest while crops grow and hurt it otherwise; and the gloom shakes nerve and strengthens the undead. The log tells of each (`src/text/describe.ts`).
 
+- Seen and told (`src/ui/components/Controls.tsx`, `src/ui/map/stage.ts`, `src/ui/components/CharacterCard.tsx`, `src/text/biography.ts`): the clock shows the moon's phase beside the date, and "full moon" on its nights. The map rings places under weather of their own with a soft halo by kind, with a legend, and place cards and pages say what lies over them. The character card lists allies (their kind, loyalty, fights and health, and whether left at the inn) and marks the werewolf's curse, with its full moons and killings on hover, and the beast's shape on its nights. Life stories tell of allies kept and lost, and of the curse, carried or lifted. The log names allies going into a fight ("with Grip at their side").
+
 ### Changed
 
 - Saves move to version 9 for allies, lycanthropy and local weather (`src/sim/save.ts`); saves from every earlier release still load.

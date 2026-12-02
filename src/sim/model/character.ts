@@ -269,6 +269,14 @@ export type Deed =
       readonly at: number;
       readonly characterId: CharacterId;
       readonly name: string;
+    }
+  /** Freed of the werewolf's curse (0.4.1), after so many full moons and killings. */
+  | {
+      readonly kind: 'cured';
+      readonly at: number;
+      readonly since: number;
+      readonly moons: number;
+      readonly kills: number;
     };
 
 export interface Death {

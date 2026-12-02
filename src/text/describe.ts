@@ -324,6 +324,14 @@ function describeCrime(e: EventOfType<'crime.commit'>, h: Helpers): Part[] {
 }
 
 /** A prison term in whole years: "a year", "seven years". */
+/** "with Grip and two garrison soldiers at their side,": allies going into a fight (0.4.1). */
+function alongside(allies: readonly CreatureRef[]): string {
+  const named = allies.filter((a) => a.name).map((a) => a.name!);
+  const others = allies.filter((a) => !a.name);
+  const parts = [...named, ...(others.length > 0 ? [creatureGroup(others)] : [])];
+  return `with ${listOf(parts)} at their side,`;
+}
+
 /** "a war hound, Grip": an ally, its kind first, as it comes or goes. */
 function namedAlly(ref: CreatureRef): string {
   const kind = creatureDef(ref.species).name;
@@ -988,7 +996,14 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
   'combat.start': [
     (e, h) => {
       const party = e.data.characterIds;
-      const us = party.length === 1 ? h.introduce(party[0]!) : h.group(party);
+      const named = party.length === 1 ? h.introduce(party[0]!) : h.group(party);
+      // Their hounds, beasts and lent soldiers (0.4.1), after any description already set off.
+      const last = named.at(-1);
+      const setOff = typeof last === 'string' && last.endsWith(',');
+      const us: Part[] =
+        e.data.allies && e.data.allies.length > 0
+          ? [...named, `${setOff ? ' ' : ', '}${alongside(e.data.allies)}`]
+          : named;
       const them = h.foes(e.data.foes);
       const many = party.length > 1;
       switch (e.data.kind) {

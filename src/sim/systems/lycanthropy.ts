@@ -9,6 +9,7 @@ import { priestsIn } from './faith-core';
 import { curseOdds } from './hardship';
 import { isHeld } from './justice';
 import { payHouse } from './market';
+import { addDeed } from './progress';
 import { identifyChance, nearestTown } from './notoriety';
 import { charactersAt } from './whereabouts';
 
@@ -260,7 +261,15 @@ function curable(c: Character, now: number): number {
 }
 
 function cure(ctx: SimContext, c: Character, by: 'priest' | 'wise', at: LocationId): void {
-  const hunted = c.lycanthropy?.hunted;
+  const curse = c.lycanthropy!;
+  const hunted = curse.hunted;
+  addDeed(c, {
+    kind: 'cured',
+    at: ctx.world.time,
+    since: curse.since,
+    moons: curse.moons,
+    kills: curse.kills,
+  });
   c.lycanthropy = null;
   c.form = null;
   // The beast is gone: there is nobody left to hunt.

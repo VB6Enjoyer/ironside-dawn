@@ -30,6 +30,8 @@ import {
   type CharacterId,
 } from '../../sim';
 import {
+  allyLine,
+  curseLine,
   describeGoal,
   describeMemory,
   describeWhy,
@@ -253,6 +255,23 @@ export function CharacterCard({
           </dd>
         </dl>
       </section>
+
+      {!dead && character.allies.length > 0 && (
+        <section className="card-section">
+          <h3>Allies</h3>
+          <ul className="allies">
+            {character.allies.map((ally) => {
+              const line = allyLine(ally, world.time);
+              return (
+                <li key={ally.name} title={line.detail}>
+                  <strong>{line.name}</strong>, {line.kind}{' '}
+                  <span className="muted">· {line.note}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       <section className="card-section">
         <h3>Skills</h3>
@@ -678,7 +697,10 @@ function Conditions({ character, now }: { character: Character; now: number }) {
   // Dizziness and drains are lasting effects now, shown with the rest.
   const conditions = conditionsOf(character, now).filter((c) => c !== 'dizzy' && c !== 'drained');
   const effects = effectLines(character, now);
-  if (conditions.length === 0 && effects.length === 0) return null;
+  // The werewolf's curse, and its shape on the nights it has them (0.4.1).
+  const curse = curseLine(character, now);
+  const beast = character.form !== null && character.form.until > now;
+  if (conditions.length === 0 && effects.length === 0 && !curse) return null;
   return (
     <ul className="chips" aria-label="Conditions and lasting effects">
       {conditions.map((c) => (
@@ -695,6 +717,12 @@ function Conditions({ character, now }: { character: Character; now: number }) {
           {e.name} <span className="chip-note">· {e.left.replace(/^about /, '')}</span>
         </li>
       ))}
+      {curse && (
+        <li className="chip chip-bad" title={curse}>
+          werewolf&rsquo;s curse
+        </li>
+      )}
+      {beast && <li className="chip chip-bad">in a werewolf&rsquo;s shape</li>}
     </ul>
   );
 }

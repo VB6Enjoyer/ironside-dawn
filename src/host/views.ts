@@ -1,4 +1,10 @@
-import { CULTURES, GOODS, type CultureDef, type ProfessionId } from '../content';
+import {
+  CULTURES,
+  GOODS,
+  type CultureDef,
+  type LocalWeatherId,
+  type ProfessionId,
+} from '../content';
 import {
   goingPrice,
   houseQuote,
@@ -184,6 +190,7 @@ export function locationView(sim: Simulation, id: LocationId): LocationView | nu
     region: region
       ? { id: region.id, name: region.name, biome: region.biome, weather: region.weather }
       : null,
+    localWeather: localWeather(location, world.time),
     lord: living(location.fortress?.lordId),
     territory: (location.fortress?.territory ?? []).map((t) => placeEntry(world.locations.get(t)!)),
     heldBy: holder ? placeEntry(holder) : null,
@@ -587,6 +594,7 @@ export function mapView(sim: Simulation): MapView {
       garrison: l.fortress?.garrison ?? null,
       roaming: Object.values(l.roaming).reduce<number>((a, n) => a + (n ?? 0), 0),
       folk: Object.values(l.population).reduce<number>((a, n) => a + (n ?? 0), 0),
+      weather: localWeather(l, world.time),
     })),
     roads: [...world.routes.values()].map((r) => ({ a: r.a, b: r.b })),
     travelers,
@@ -650,4 +658,10 @@ export function regionView(sim: Simulation, id: string): RegionView | null {
     myths,
     notable,
   };
+}
+
+/** Weather lying over a place now, if any (0.4.1). */
+function localWeather(location: Location, now: number): LocalWeatherId | null {
+  const local = location.localWeather;
+  return local && local.until > now ? local.kind : null;
 }

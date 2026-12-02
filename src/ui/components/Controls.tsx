@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 import { SPEED_TIERS, type HostSnapshot, type SimHost } from '../../host';
 import { DAY, Importance } from '../../sim';
-import { formatDate } from '../../text';
+import { formatDate, moonAt } from '../../text';
 
 const FLOOR_OPTIONS: { value: string; label: string; floor: Importance | null }[] = [
   { value: 'auto', label: 'Auto (by speed)', floor: null },
@@ -55,7 +55,13 @@ export function Controls({ host, snapshot }: { host: SimHost; snapshot: HostSnap
   return (
     <section className="controls" aria-label="Simulation controls">
       <div className="clock" aria-live="off">
-        {snapshot.ready ? formatDate(time) : 'The world is waking…'}
+        {snapshot.ready ? (
+          <>
+            {formatDate(time)} <Moon time={time} />
+          </>
+        ) : (
+          'The world is waking…'
+        )}
       </div>
 
       {skipping ? (
@@ -166,5 +172,20 @@ function SkipProgress({
         Stop here
       </button>
     </div>
+  );
+}
+
+/** The moon's phase by the date, and "full moon" on its nights (0.4.1). */
+function Moon({ time }: { time: number }) {
+  const moon = moonAt(time);
+  return (
+    <span className="moon" title={`${moon.phase} moon`}>
+      <span aria-hidden="true">{moon.glyph}</span>
+      {moon.fullTonight ? (
+        <span className="moon-full"> full moon</span>
+      ) : (
+        <span className="visually-hidden">{moon.phase} moon</span>
+      )}
+    </span>
   );
 }
