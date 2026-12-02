@@ -1498,40 +1498,56 @@ same history event for event).
 
 ### Steps
 
-1. **Measure.** The world audit adds allies (bought, tamed, lost), fights won
-   and lost with and without them, the afflicted and their kills, and time
-   under local weather.
+1. **Measure.** The world audit adds what 0.4.1 touches, with its 0.4.0
+   baseline: fights won and fled by the size of the side, travel times,
+   raids and the dread, deaths by night and by day, and harvests; then, as
+   they come, allies (bought, tamed, lost, mourned), fights with and without
+   them, the afflicted, their nights and kills, and time under local weather.
+   Speed is measured with production-style builds.
 
-2. **Allies in battle.** Creatures that fight on a character's side: war
-   hounds and hawks bought in town, beasts tamed by those with the skill, and
-   lords' soldiers riding with a band against a threat. Allies follow their
-   owner, fight as ordinary fighters (fights already allow creatures on either
-   side), can be hurt and die, and grow more useful as they last. The same
-   mechanism carries 0.5.0's summoned beasts.
+2. **Allies in battle.** Named allies that fight on a character's side, as
+   ordinary fighters (fights already allow creatures on either side): war
+   hounds, which fight, and hawks, which scout (warn of ambushes, spot what
+   lies ahead), bought as a service at the trading house; beasts tamed by
+   those who hunt and track; and lords' soldiers riding with a band for one
+   hunt or raid. At most one hound or tamed beast and one hawk each, for a
+   little food money a day (unpaid, they're lost); they come on delves but
+   are sometimes left at the inn before a dangerous lair. They can be hurt
+   and die, grow better and more loyal as they last, and are mourned; at the
+   owner's death a hound goes to a spouse or grown child or runs off. The
+   same mechanism carries 0.5.0's summoned beasts.
 
 3. **Shapeshifting.** A form: for a while a character fights with another set
-   of numbers, as a beast. The first source is lycanthropy: werewolves as
-   creatures, whose bite can pass the curse (a curse, from 0.4.0); the
-   afflicted turn under the full moon (a moon cycle on the calendar), lose
-   control, may kill (a killing the towns may blame them for, or may not know
-   of), and can be cured by priests or wise folk, with luck. The same
-   mechanism carries 0.5.0's druid beast forms.
+   of numbers, as a beast. The first source is lycanthropy: werewolves, a new
+   creature of forests and wild hills, strongest at night, whose wounding bite
+   passes the curse about 1 time in 5 (scaled by hardship). The world's moon
+   runs a 30-day cycle with a full moon of three nights; then the afflicted
+   leave town if they can, run wild and may attack whoever they meet, unless
+   compassion or faith has them locked away. A town that learns of a killing
+   holds them suspected, a second puts a bounty on them; they are hunted, but
+   are not outlaws. Priests (by the afflicted's faith) and rare wise folk can
+   cure it, harder after three moons, never after a year. The same mechanism
+   carries 0.5.0's druid beast forms.
 
 4. **Local weather.** Weather at one place overriding its region's for a
-   while: a storm, a fog, a calm, a downpour. Sources now: the dread drawing
-   gloom over their lairs and the towns they raid, and rare natural squalls. It
-   slows travel, hides ambushes and escapes (fog), spoils or saves a harvest.
-   The mechanism carries 0.5.0's weather magic, which will be local and
-   costly.
+   while: fog, downpour, calm, and the dread's gloom; a natural squall can
+   bring a storm or downpour, a few a year in each region, hours to two days.
+   Gloom lies over a lair while its master lives and over a town while its
+   horde raids it. Storms and downpours slow travel, calm speeds it; fog
+   helps ambushes and escapes; downpours and storms help or hurt the harvest;
+   fights are a little harder in storms; gloom shakes nerve and strengthens
+   the dread's undead. The mechanism carries 0.5.0's weather magic, which
+   will be local and costly.
 
 5. **Seen and told.** Allies on the card and in life stories (and mourned when
-   they fall), the afflicted's nights and kills, the moon on the calendar,
-   weather on the map and in the feed.
+   they fall), the afflicted's nights and kills, the moon's phase by the date
+   in the status bar ("full moon" on its nights), weather on the map and in
+   the feed.
 
 6. **Balance and release.** Targets: allies helping without making bands
    unbeatable; lycanthropy rare, a few afflicted a century; local weather felt
-   where the dread are without slowing the world. Release 0.4.1 with a 0.4.0
-   save as a fixture.
+   where the dread are; large worlds no more than about 10% slower than 0.4.0.
+   Release 0.4.1 with a 0.4.0 save as a fixture.
 
 ## 0.4.2 — Body and Soul: the dead and the taken
 

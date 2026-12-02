@@ -246,54 +246,80 @@ here. Nothing is left open for 0.4.0.
   item, so a curse seldom outlasts a generation.
 - **The dying curse:** about 1 murder in 10, likelier from the faithful.
 
+### For 0.4.1 (settled 2026-12-02)
+
+Open questions 21–30, and three that came up in answering them, are settled
+here. Nothing is left open for 0.4.1.
+
+**Allies**
+
+- **Which, and where from:** war hounds, which fight, and hawks, which scout
+  (warn of ambushes, spot what lies ahead) more than they fight; beasts tamed
+  by those who hunt and track (awareness); and lords' soldiers, who ride with
+  a band for one hunt or raid only and then go back to their garrison.
+- **Bought as a service at the trading house, not traded as a good,** so the
+  markets carry no more weight.
+- **Limits and upkeep:** at most one hound or tamed beast and one hawk each.
+  Upkeep is a little food money a day; an owner who can't pay loses the
+  ally. Allies come along on delves, but are sometimes left at the inn before
+  a dangerous lair.
+- **Loyalty and loss:** each ally has a name ("Grip, a war hound"), grows
+  better and more loyal the longer it lasts, and is mourned when it falls,
+  in the log and in life stories.
+- **When the owner dies:** a hound goes to a spouse or grown child if there
+  is one, or runs off; lords' soldiers go back to their garrison.
+
+**Shapeshifting**
+
+- **The moon:** a real 30-day cycle, the same for the whole world (three
+  moons a season, twelve a year), with a full moon of three nights. The
+  status bar shows its phase next to the date, and says "full moon" on those
+  nights.
+- **Werewolves:** a new creature of forests and wild hills, rare, strongest
+  at night. Only a bite that wounds can pass the curse, about 1 time in 5,
+  scaled by hardship like the other curses.
+- **The afflicted turn** under the full moon: they leave town if they can,
+  run wild for the night, and may attack whoever they meet. Those with high
+  compassion or faith often lock or chain themselves away and harm no one.
+  A killing is the beast's, not a murder: a town that learns of it holds them
+  suspected; a second brings a bounty on them, and hunters go after them as
+  after outlaws, but they are not outlaws, and their faith is not struck as
+  for a murder.
+- **Cure:** by a priest, likelier the more faith the afflicted has, or by
+  rare wise folk; harder after the first three moons, and never after a year.
+  No controlled shifting until 0.5.0's druids.
+
+**Local weather**
+
+- **Kinds:** fog, downpour, calm (clearing whatever the region's weather is),
+  and gloom, the dread's unnatural dark. Regions already have storms; a
+  natural squall can bring a local storm or downpour.
+- **What it does:** storms and downpours slow travel, calm speeds it where
+  the region's weather is bad; fog helps ambushes and escapes; downpours and
+  storms help or hurt the harvest; fights are a little harder in storms;
+  gloom shakes nerve and makes the dread's undead a little stronger.
+- **How often:** squalls a few times a year in each region, for hours to two
+  days; gloom over a lair while its master lives, and over a town while its
+  horde raids it.
+
+**Speed:** large worlds no more than about 10% slower than 0.4.0, measured
+with production-style builds (the sim bundled by esbuild and run by node,
+runs alternated), since the development runner adds overhead of its own.
+
 ## 4. Open questions
 
 Grouped by release, each settled before its release's work begins. Each has a
-proposal to react to. 0.4.0's first twenty are settled (§3); numbers 21–42
-stay as they were.
+proposal to react to. 0.4.0's and 0.4.1's are settled (§3); numbers 31–42,
+for 0.4.2, stay as they were.
 
 ### 0.4.0
 
 All of 0.4.0's questions are settled (§3), including 43–48, which came up
 in settling the first twenty.
 
-### For 0.4.1: allies
+### For 0.4.1
 
-21. **Which allies, and where from.** Proposal: war hounds and hawks sold in
-    towns (a new good or a service), tamed beasts for those who track and hunt
-    (awareness), and lords' soldiers joining bands against raids and the
-    dread.
-22. **Upkeep and limits.** Proposal: a small daily cost, at most one or two
-    allies each, and allies are left at home for long delves (or come, with
-    risk).
-23. **Loyalty and loss.** Proposal: allies grow better and more loyal the
-    longer they last; their death is mourned (a memory), told in life stories.
-
-### For 0.4.1: shapeshifting
-
-24. **The moon.** A real lunar cycle on the calendar, or one set night a
-    month? Proposal: a real 30-day cycle, shown on the calendar, with a full
-    moon of three nights.
-25. **Where werewolves live, and how often a bite passes the curse.**
-    Proposal: werewolves in forests and wild hills, a bite passing it about 1
-    time in 5.
-26. **What an afflicted character does when they turn.** Proposal: they leave
-    town if they can, run wild for the night, and may attack whoever they meet;
-    a killing then is the beast's, not a murder, but a town that learns of it
-    treats them with suspicion and may post a bounty on "the beast".
-27. **Cure and control.** Proposal: cured only by a priest with high faith or
-    rare wise folk, and only in the first months; untreated, it lasts for life.
-    No controlled shifting until 0.5.0's druids.
-
-### For 0.4.1: local weather
-
-28. **Which kinds and for how long.** Proposal: storm, fog, calm and downpour,
-    hours to a few days.
-29. **What it does.** Proposal: slower travel (storm, downpour), better odds
-    to ambush and to flee (fog), a harvest helped or hurt (downpour, storm),
-    and fights a little harder in storms.
-30. **How often.** Proposal: the dread's gloom over each lair while it lives,
-    and over a town for the length of a raid; a natural squall now and then.
+All of 0.4.1's questions (21–30, and three more) are settled (§3).
 
 ### For 0.4.2: souls
 
