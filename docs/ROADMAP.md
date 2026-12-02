@@ -1516,7 +1516,15 @@ same history event for event).
    are sometimes left at the inn before a dangerous lair. They can be hurt
    and die, grow better and more loyal as they last, and are mourned; at the
    owner's death a hound goes to a spouse or grown child or runs off. The
-   same mechanism carries 0.5.0's summoned beasts.
+   same mechanism carries 0.5.0's summoned beasts. _Done_
+   (`src/sim/systems/allies.ts`): about one adventurer in three keeps a
+   hawk, and two in five a hound, at any time; a hound's kills are not its
+   owner's. Lords lend two soldiers to defenders against every raid and to
+   hunters half the time. Against the baseline, adventurers die about a
+   fifth less in small worlds and as often in large ones, and fewer towns
+   are sacked (204 against 347, and 752 against 918). Left for step 6: many
+   allies are given up unpaid, and large worlds run about 11% slower than
+   0.4.0 (`npm run bench`), just over the budget.
 
 3. **Shapeshifting.** A form: for a while a character fights with another set
    of numbers, as a beast. The first source is lycanthropy: werewolves, a new
