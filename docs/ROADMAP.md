@@ -1576,7 +1576,16 @@ same history event for event).
 6. **Balance and release.** Targets: allies helping without making bands
    unbeatable; lycanthropy rare, a few afflicted a century; local weather felt
    where the dread are; large worlds no more than about 10% slower than 0.4.0.
-   Release 0.4.1 with a 0.4.0 save as a fixture.
+   Release 0.4.1 with a 0.4.0 save as a fixture. _Done:_ released as 0.4.1 on
+   2026-12-02. Allies now grow old after some eight years of service, hawks
+   are bought half as often, and buying asks more in hand, which keeps them
+   to about a third of adventurers for hawks and a quarter for hounds and
+   made unpaid losses rare. Across eight small worlds over a century,
+   adventurers died about as often as before 0.4.1 (485 against 473) and
+   won about as many fights (98.2% against 98.4%); 24 were afflicted, about
+   three a century in each world. Timed back to back with 0.4.0, large
+   worlds ran as fast (4,785 ms a world-year against 4,800) and small ones
+   too (1,064 against 1,083). A 0.4.0 save is kept as a fixture.
 
 ## 0.4.2 — Body and Soul: the dead and the taken
 
