@@ -122,6 +122,23 @@ interface WorldReport {
     lentFights: number;
     keptAtEnd: Tally<string>;
   };
+  /**
+   * Lycanthropy (0.4.1): werewolves met, the bitten who caught the curse, full
+   * moons turned or spent locked away, killings by the beast, towns that
+   * learned whose it was, cures, and the afflicted still living at the end.
+   */
+  readonly beasts: {
+    met: number;
+    afflicted: number;
+    turned: number;
+    restrained: number;
+    kills: number;
+    suspected: number;
+    hunted: number;
+    cured: Tally<string>;
+    afflictedDied: number;
+    livingAtEnd: number;
+  };
   /** Fights adventurers were in, how they ended, and how many died in them. */
   readonly fights: { started: number; won: number; escaped: number; deaths: number };
   /** Delves begun, fled, and deaths in dungeons. */
@@ -206,6 +223,18 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
     keptAtEnd: {},
   };
   const withAllies = new Set<CharacterId>();
+  const beasts: WorldReport['beasts'] = {
+    met: 0,
+    afflicted: 0,
+    turned: 0,
+    restrained: 0,
+    kills: 0,
+    suspected: 0,
+    hunted: 0,
+    cured: {},
+    afflictedDied: 0,
+    livingAtEnd: 0,
+  };
   const sideOf = (n: number) => (n >= 3 ? '3+' : String(n));
   let sim: ReturnType<typeof createSimulation> | null = null;
 
@@ -223,6 +252,23 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
           withAllies.add(e.data.characterIds[0]!);
         }
         if (e.data.allies?.some((a) => !a.name)) allies.lentFights++;
+        if (e.data.foes.some((f) => f.kind === 'creature' && f.ref.species === 'werewolf')) {
+          beasts.met++;
+        }
+        break;
+      case 'beast.afflicted':
+        beasts.afflicted++;
+        break;
+      case 'beast.turn':
+        if (e.data.restrained) beasts.restrained++;
+        else beasts.turned++;
+        break;
+      case 'beast.suspected':
+        beasts.suspected++;
+        if (e.data.kills === 2) beasts.hunted++;
+        break;
+      case 'beast.cured':
+        add(beasts.cured, e.data.by);
         break;
       case 'ally.gain':
         add(allies.gained, `${e.data.how} ${e.data.ally.species}`);
@@ -296,6 +342,8 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
         const cause = causeOf(e.data.cause);
         withAllies.delete(c.id);
         if (e.data.cause.kind === 'character' && e.data.cause.ally) allies.killedPeople++;
+        if (e.data.cause.kind === 'character' && e.data.cause.form) beasts.kills++;
+        if (c.lycanthropy) beasts.afflictedDied++;
         if (cause === 'departed') {
           departed++;
           break;
@@ -388,6 +436,7 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
     const word = c.death ? null : faithWord(c);
     if (word) add(faith, word);
     if (!c.death) for (const a of c.allies) add(allies.keptAtEnd, `${c.calling} ${a.species}`);
+    if (!c.death && c.lycanthropy) beasts.livingAtEnd++;
   }
   return {
     seed,
@@ -409,6 +458,7 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
     failedHarvests,
     regionWeather,
     allies,
+    beasts,
     fights,
     delves,
     eras,
@@ -619,6 +669,17 @@ function report(reports: readonly WorldReport[], adventurers: number, years: num
     )} fights; hawks spotted ${listed(merge(al.map((a) => a.scouted)))}`,
   );
   console.log(`  allies kept at the end: ${listed(merge(al.map((a) => a.keptAtEnd)))}`);
+  const be = reports.map((x) => x.beasts);
+  const bsum = (k: Exclude<keyof WorldReport['beasts'], 'cured'>) => sum(be.map((b) => b[k]));
+  console.log(
+    `  werewolves met ${bsum('met')}; afflicted ${bsum('afflicted')}; full moons turned ${bsum('turned')}, locked away ${bsum(
+      'restrained',
+    )}; killed by the beast ${bsum('kills')}; towns learned whose ${bsum('suspected')} times, bounties ${bsum(
+      'hunted',
+    )}; cured ${listed(merge(be.map((b) => b.cured)))}; afflicted died ${bsum('afflictedDied')}, living at the end ${bsum(
+      'livingAtEnd',
+    )}`,
+  );
 
   const pl = reports.map((r) => r.plagues);
   console.log(
