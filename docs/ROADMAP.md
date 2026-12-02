@@ -1567,7 +1567,11 @@ same history event for event).
 5. **Seen and told.** Allies on the card and in life stories (and mourned when
    they fall), the afflicted's nights and kills, the moon's phase by the date
    in the status bar ("full moon" on its nights), weather on the map and in
-   the feed.
+   the feed. _Done:_ the moon sits by the date on the clock; the map
+   rings places under local weather with a halo, and the place card and
+   page name it; the character card lists allies and marks the curse; life
+   stories tell of both, with a cure kept as a deed; and the log names
+   allies as a fight opens.
 
 6. **Balance and release.** Targets: allies helping without making bands
    unbeatable; lycanthropy rare, a few afflicted a century; local weather felt
