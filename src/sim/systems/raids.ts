@@ -1,6 +1,7 @@
 import { creatureDef, SPECIES, type CreatureId } from '../../content';
 import type { SimContext } from '../context';
 import type { Character, Encounter, Herd, Location, Side } from '../model';
+import { soldiersFor } from './allies';
 import { isAlive } from './condition';
 import { startCreatureFight, type Horde } from './combat';
 import { burn } from './ledger';
@@ -50,6 +51,8 @@ export function raidTown(
   }
   startCreatureFight(ctx, 'raid', defenders, town, raiders, herd, {
     leaders: leader ? [leader] : [],
+    // The lord sends a few of the garrison down from the walls to fight beside them (0.4.1).
+    lent: soldiersFor(ctx, town.id, 'raid'),
   });
 }
 

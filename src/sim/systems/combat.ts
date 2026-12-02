@@ -23,6 +23,14 @@ import type {
   Side,
 } from '../model';
 import { fightRound, fightWinner, type FightAction } from './combat-core';
+import {
+  allyFell,
+  alliesAfterFight,
+  alliesBreakOff,
+  alliesFor,
+  lentSoldiers,
+  type Lent,
+} from './allies';
 import { adventurerFighter } from './condition';
 import { die } from './death';
 import { dreadFell, dreadKilled } from './dread';
@@ -123,6 +131,8 @@ export function startCreatureFight(
     readonly delve?: Encounter['delve'];
     readonly affixChance?: number;
     readonly leaders?: readonly Character[];
+    /** Soldiers a lord lends the characters for this fight (0.4.1). */
+    readonly lent?: Lent | null;
   } = {},
 ): void {
   const rng = ctx.rng.combat;
@@ -165,7 +175,11 @@ export function startCreatureFight(
     kind,
     location,
     [
-      { characters: sideZero.map((c) => c.id), creatures: [] },
+      {
+        characters: sideZero.map((c) => c.id),
+        // Their hounds and beasts, and any soldiers lent them, fight at their side (0.4.1).
+        creatures: [...alliesFor(ctx, sideZero, 0), ...lentSoldiers(ctx, options.lent ?? null, 0)],
+      },
       { characters: (options.leaders ?? []).map((c) => c.id), creatures },
     ],
     options.delve ?? null,
@@ -181,10 +195,15 @@ export function startBrawl(
   sideZero: readonly Character[],
   sideOne: readonly Character[],
   location: Location,
+  /** Soldiers a lord lends the hunters for this fight (0.4.1). */
+  lent: Lent | null = null,
 ): void {
   const encounter = createEncounter(ctx, kind, location, [
-    { characters: sideZero.map((c) => c.id), creatures: [] },
-    { characters: sideOne.map((c) => c.id), creatures: [] },
+    {
+      characters: sideZero.map((c) => c.id),
+      creatures: [...alliesFor(ctx, sideZero, 0), ...lentSoldiers(ctx, lent, 0)],
+    },
+    { characters: sideOne.map((c) => c.id), creatures: alliesFor(ctx, sideOne, 1) },
   ]);
   begin(ctx, encounter);
 }
@@ -236,6 +255,7 @@ function begin(ctx: SimContext, encounter: Encounter): void {
           ...one.creatures.map((c): Combatant => ({ kind: 'creature', ref: c.ref })),
         ],
         kind: encounter.kind,
+        ...(zero.creatures.length > 0 ? { allies: zero.creatures.map((c) => c.ref) } : {}),
       },
     },
     [...zero.characters, ...one.characters],
@@ -379,6 +399,8 @@ export function runRound(ctx: SimContext, encounter: Encounter): void {
     }
     reportAttack(ctx, encounter, slots, fighters, action, actors);
   }
+  // Allies whose owner is out of the fight go with them (0.4.1).
+  alliesBreakOff(encounter);
 
   let winner = fightWinner(fighters);
   if (winner === null && encounter.round >= MAX_ROUNDS) {
@@ -396,6 +418,7 @@ export function runRound(ctx: SimContext, encounter: Encounter): void {
         encounter.locationId,
       );
     }
+    alliesBreakOff(encounter);
     winner = 1;
   }
   if (winner === null) {
@@ -448,20 +471,48 @@ function reportAttack(
   }
   if (!action.hit || action.targetHp > 0) return;
 
+  // An ally's blow is struck for whoever it fights beside (0.4.1).
+  const backer = attacker.kind === 'creature' ? backerOf(ctx, encounter, attacker) : null;
   if (target.kind === 'creature') {
+    const entry = encounter.sides[target.side].creatures[target.index]!;
+    if (entry.tie) {
+      allyFell(ctx, encounter, entry, combatantOf(encounter, attacker));
+      return;
+    }
     if (attacker.kind === 'character') {
       slay(ctx, world.characters.get(attacker.id)!, encounter, target.side, target.index);
+    } else if (backer) {
+      slay(ctx, backer.character, encounter, target.side, target.index, undefined, backer.ref);
     }
     return;
   }
   const victim = world.characters.get(target.id)!;
   encounter.out[victim.id] = 'dead';
-  if (attacker.kind === 'creature') {
+  if (attacker.kind === 'character') {
+    killCharacter(ctx, victim, world.characters.get(attacker.id)!, encounter);
+  } else if (backer) {
+    killCharacter(ctx, victim, backer.character, encounter, undefined, backer.ref);
+  } else {
     const ref = encounter.sides[attacker.side].creatures[attacker.index]!.ref;
     die(ctx, victim, { kind: 'creature', creature: ref });
-  } else {
-    killCharacter(ctx, victim, world.characters.get(attacker.id)!, encounter);
   }
+}
+
+/**
+ * Whom an ally fights for, if the creature is one: its owner, or for a lent
+ * soldier the first of those it rides with (0.4.1).
+ */
+function backerOf(
+  ctx: SimContext,
+  encounter: Encounter,
+  slot: Extract<Slot, { kind: 'creature' }>,
+): { character: Character; ref: CreatureRef } | null {
+  const entry = encounter.sides[slot.side].creatures[slot.index]!;
+  const tie = entry.tie;
+  if (!tie) return null;
+  const id = tie.kind === 'ally' ? tie.ownerId : encounter.sides[slot.side].characters[0];
+  const character = id ? ctx.world.characters.get(id) : undefined;
+  return character ? { character, ref: entry.ref } : null;
 }
 
 /**
@@ -542,6 +593,8 @@ function killCharacter(
   encounter: Encounter,
   /** The spell that did it, rather than a weapon. */
   spell?: SpellId,
+  /** The killer's ally that did it, rather than their own hand (0.4.1). */
+  ally?: CreatureRef,
 ): void {
   killer.gold += victim.gold;
   victim.gold = 0;
@@ -554,7 +607,7 @@ function killCharacter(
   die(ctx, victim, {
     kind: 'character',
     characterId: killer.id,
-    ...(spell ? { spell } : { weapon: killer.equipment.weapon.base }),
+    ...(ally ? { ally } : spell ? { spell } : { weapon: killer.equipment.weapon.base }),
     ...(killer.outlaw ? { murder: true } : {}),
   });
   // Who lived to see it: the victim's companions still on their feet, and anyone else about.
@@ -576,15 +629,19 @@ function slay(
   side: Side,
   index: number,
   spell?: SpellId,
+  /** The ally fighting at the killer's side that struck the blow: not their kill (0.4.1). */
+  ally?: CreatureRef,
 ): void {
   const foe = encounter.sides[side].creatures[index]!;
   const species = foe.ref.species;
   const def = creatureDef(species);
 
   thinHerd(ctx, encounter, species);
-  killer.kills[species] = (killer.kills[species] ?? 0) + 1;
-  if (def.level >= MEMORABLE_LEVEL || foe.ref.affix) {
-    addDeed(killer, { kind: 'slay', at: ctx.world.time, creature: foe.ref });
+  if (!ally) {
+    killer.kills[species] = (killer.kills[species] ?? 0) + 1;
+    if (def.level >= MEMORABLE_LEVEL || foe.ref.affix) {
+      addDeed(killer, { kind: 'slay', at: ctx.world.time, creature: foe.ref });
+    }
   }
 
   const rng = ctx.rng.loot;
@@ -598,7 +655,7 @@ function slay(
     // Only a strong foe felled by a spell is worth the chronicle (0.3.2).
     spell && def.level >= MEMORABLE_LEVEL
       ? { type: 'magic.kill', data: { ...at, spell } }
-      : { type: 'combat.kill', data: spell ? { ...at, spell } : at },
+      : { type: 'combat.kill', data: spell ? { ...at, spell } : ally ? { ...at, ally } : at },
     [killer.id],
     encounter.locationId,
   );
@@ -607,9 +664,10 @@ function slay(
   for (const id of encounter.sides[killerSide].characters) {
     if (encounter.out[id]) continue;
     const c = ctx.world.characters.get(id)!;
-    gainXp(ctx, c, id === killer.id ? xp : Math.round(xp * PARTY_XP_SHARE), encounter.locationId);
+    const own = id === killer.id && !ally;
+    gainXp(ctx, c, own ? xp : Math.round(xp * PARTY_XP_SHARE), encounter.locationId);
   }
-  satisfy(killer, 'glory', GLORY_PER_KILL_LEVEL * def.level);
+  if (!ally) satisfy(killer, 'glory', GLORY_PER_KILL_LEVEL * def.level);
 }
 
 /** One fewer of the creatures where they came from. */
@@ -651,7 +709,8 @@ function applySpell(
         foe.fighter.hp = Math.max(0, foe.fighter.hp - amount);
         if (foe.fighter.hp === 0) {
           foe.fighter.out = 'dead';
-          slay(ctx, caster, encounter, casterSide === 0 ? 1 : 0, index, choice.spell);
+          if (foe.tie) allyFell(ctx, encounter, foe, { kind: 'character', id: caster.id });
+          else slay(ctx, caster, encounter, casterSide === 0 ? 1 : 0, index, choice.spell);
         }
       } else {
         const victim = ctx.world.characters.get(target.id)!;
@@ -679,6 +738,7 @@ function applySpell(
 function end(ctx: SimContext, encounter: Encounter, winner: Side | null): void {
   const world = ctx.world;
   world.encounters.delete(encounter.id);
+  alliesAfterFight(ctx, encounter);
   const now = world.time;
   const alive = (id: CharacterId) => encounter.out[id] !== 'dead';
   const standingOn = (side: Side) =>
@@ -963,7 +1023,9 @@ function combatantOf(encounter: Encounter, slot: Slot): Combatant {
 }
 
 function sameRef(a: CreatureRef, b: CreatureRef): boolean {
-  return a.species === b.species && a.affix === b.affix && a.ordinal === b.ordinal;
+  return (
+    a.species === b.species && a.affix === b.affix && a.ordinal === b.ordinal && a.name === b.name
+  );
 }
 
 function scheduleRound(ctx: SimContext, encounter: Encounter): void {

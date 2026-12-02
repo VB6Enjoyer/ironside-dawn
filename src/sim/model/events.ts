@@ -112,6 +112,43 @@ export type EventBody =
         readonly scale?: number;
       }
     >
+  /**
+   * Allies (0.4.1): one comes to someone, bought, tamed or inherited (from
+   * `fromId`); falls in a fight; is lost, unpaid or run off at its owner's
+   * death; is left at the inn before a dangerous place; or, a hawk, spots
+   * danger ahead in time to steer clear of it.
+   */
+  | Body<
+      'ally.gain',
+      CharacterAt & {
+        readonly ally: CreatureRef;
+        readonly how: 'bought' | 'tamed' | 'inherited';
+        readonly fromId?: CharacterId;
+        readonly gold?: number;
+      }
+    >
+  | Body<
+      'ally.death',
+      CharacterAt & {
+        readonly ally: CreatureRef;
+        readonly killer: Combatant | null;
+        /** Fights it lived through. */
+        readonly fights: number;
+      }
+    >
+  | Body<
+      'ally.lost',
+      CharacterAt & { readonly ally: CreatureRef; readonly reason: 'unpaid' | 'ran-off' }
+    >
+  | Body<'ally.left', CharacterAt & { readonly ally: CreatureRef }>
+  | Body<
+      'ally.scout',
+      CharacterAt & {
+        readonly ally: CreatureRef;
+        /** Outlaws lying in wait, or creatures roaming the place. */
+        readonly danger: 'ambush' | 'creatures';
+      }
+    >
   | Body<'character.convalesce', CharacterAt & Decided>
   | Body<'character.levelup', CharacterAt & { readonly level: number }>
   | Body<'character.skill', CharacterAt & { readonly skill: SkillId; readonly rank: string }>
@@ -181,6 +218,8 @@ export type EventBody =
         readonly characterIds: readonly CharacterId[];
         readonly foes: readonly Combatant[];
         readonly kind: 'delve' | 'ambush' | 'hunt' | 'waylay' | 'raid' | 'patrol';
+        /** Hounds, beasts and lent soldiers fighting beside them (0.4.1). */
+        readonly allies?: readonly CreatureRef[];
       }
     >
   | Body<
@@ -203,6 +242,11 @@ export type EventBody =
         readonly foe: CreatureRef;
         /** The spell that dealt the killing blow (0.3.2). */
         readonly spell?: SpellId;
+        /**
+         * The ally that dealt it, fighting at `characterId`'s side (0.4.1): the
+         * kill isn't counted as theirs.
+         */
+        readonly ally?: CreatureRef;
       }
     >
   | Body<'combat.flee', { readonly who: Combatant; readonly success: boolean }>
@@ -656,6 +700,11 @@ export const EVENT_IMPORTANCE: Record<EventType, Importance> = {
   'plague.end': Importance.Notable,
   'character.recover': Importance.Trivial,
   'character.convalesce': Importance.Trivial,
+  'ally.gain': Importance.Normal,
+  'ally.death': Importance.Normal,
+  'ally.lost': Importance.Normal,
+  'ally.left': Importance.Trivial,
+  'ally.scout': Importance.Normal,
   'character.levelup': Importance.Normal,
   'character.skill': Importance.Normal,
   'character.death': Importance.Notable,

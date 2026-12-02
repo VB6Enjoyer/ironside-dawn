@@ -1,5 +1,6 @@
 export type {
   Activity,
+  Ally,
   Calling,
   Character,
   Death,
@@ -12,7 +13,15 @@ export type {
   Occupation,
   TravelLeg,
 } from './character';
-export type { CreatureRef, Encounter, EncounterSide, FighterState, Herd, Side } from './encounter';
+export type {
+  AllyTie,
+  CreatureRef,
+  Encounter,
+  EncounterSide,
+  FighterState,
+  Herd,
+  Side,
+} from './encounter';
 export { EVENT_IMPORTANCE, Importance } from './events';
 export type { Combatant, EventBody, EventOfType, EventType, SimEvent } from './events';
 export type {

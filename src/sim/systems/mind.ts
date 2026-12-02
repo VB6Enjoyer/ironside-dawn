@@ -36,6 +36,7 @@ const HALF_LIFE_DAYS: Record<MemoryEvent['kind'], number> = {
   backlash: 90,
   level: 60,
   grief: 180,
+  loss: 120,
   wronged: 120,
 };
 

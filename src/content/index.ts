@@ -91,3 +91,5 @@ export { DUNGEON_TEMPLATES } from './dungeons';
 export type { DungeonTemplate, DungeonTemplateId } from './dungeons';
 export { checkPack, installedPacks, installPack, PACK_FORMAT, PackError } from './packs';
 export type { ContentPack } from './packs';
+export { ALLIES, ALLY_NAMES, allyDef } from './allies';
+export type { AllyDef, AllyRole } from './allies';

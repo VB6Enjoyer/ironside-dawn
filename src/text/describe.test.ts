@@ -195,6 +195,30 @@ const RARE: Record<string, (a: CharacterId, b: CharacterId) => object> = {
     creature: 'wolf',
     subjectId: null,
   }),
+  'ally.death': (a, b) => ({
+    characterId: a,
+    locationId: where,
+    ally: { species: 'war-hound', affix: null, ordinal: 0, name: 'Grip', ownerId: a },
+    killer: { kind: 'character', id: b },
+    fights: 12,
+  }),
+  'ally.lost': (a) => ({
+    characterId: a,
+    locationId: 'saltmere',
+    ally: { species: 'hawk', affix: null, ordinal: 0, name: 'Kestrel', ownerId: a },
+    reason: 'unpaid',
+  }),
+  'ally.left': (a) => ({
+    characterId: a,
+    locationId: where,
+    ally: { species: 'war-hound', affix: null, ordinal: 0, name: 'Grip', ownerId: a },
+  }),
+  'ally.scout': (a) => ({
+    characterId: a,
+    locationId: where,
+    ally: { species: 'hawk', affix: null, ordinal: 0, name: 'Kestrel', ownerId: a },
+    danger: 'ambush',
+  }),
   'character.avenger': (a, b) => ({
     characterId: a,
     locationId: 'concordale',

@@ -2,6 +2,7 @@ import { creatureDef, itemBase, TRAPS, type CreatureId, type RoomOutcome } from 
 import { MINUTE } from '../core/time';
 import type { SimContext } from '../context';
 import type { Character, DelveProgress, Dungeon, Item, Location, LootItem, Motive } from '../model';
+import { fetchFromInn, leaveAtInn } from './allies';
 import { startDelveFight } from './combat';
 import { isDizzy, modifier, retreatThreshold } from './condition';
 import { die } from './death';
@@ -70,6 +71,8 @@ export function enterDelve(
 ): void {
   if (!location.dungeon) throw new Error(`${location.id} is not a dungeon`);
   drinkDraughts(ctx, character, location);
+  // A hound may be left at the inn before a place that frightens its owner (0.4.1).
+  leaveAtInn(ctx, [character, ...companions], location);
   // A place with dark tales told of it may leave its mark (0.4.0).
   if (
     ctx.world.myths.some((m) => m.locationId === location.id) &&
@@ -216,6 +219,7 @@ export function exitDelve(
   const companions = followersOf(ctx, character);
   character.activity = { kind: 'idle' };
   moveTo(ctx.world, character, progress.locationId);
+  fetchFromInn([character, ...companions]);
   // What this trip taught them about the place, and the itch it scratched.
   for (const member of [character, ...companions]) {
     if (progress.room > 0) gainXp(ctx, member, XP_PER_CHAMBER * progress.room, progress.locationId);

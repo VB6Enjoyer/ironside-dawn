@@ -41,23 +41,25 @@ function creatureBase(ref: CreatureRef): string {
   return ref.affix ? `${affixDef(ref.affix).name} ${name}` : name;
 }
 
-/** "the skeleton", "the second skeleton", "the enraged warg". */
+/** "the skeleton", "the second skeleton", "the enraged warg"; an ally by its name, "Grip". */
 export function theCreature(ref: CreatureRef): string {
+  if (ref.name) return ref.name;
   const ordinal = ref.ordinal > 0 ? `${ORDINALS[ref.ordinal] ?? `number ${ref.ordinal}`} ` : '';
   return `the ${ordinal}${creatureBase(ref)}`;
 }
 
-/** "a skeleton", "an enraged warg". */
+/** "a skeleton", "an enraged warg"; an ally by its name too, "Grip, a war hound". */
 export function aCreature(ref: CreatureRef): string {
   const base = creatureBase(ref);
-  return `${article(base)} ${base}`;
+  return ref.name ? `${ref.name}, ${article(base)} ${base}` : `${article(base)} ${base}`;
 }
 
 /** "two skeletons", "an enraged warg and a warg". */
 export function creatureGroup(refs: readonly CreatureRef[]): string {
   const groups = new Map<string, { ref: CreatureRef; count: number }>();
   for (const ref of refs) {
-    const key = `${ref.species}/${ref.affix ?? ''}`;
+    // Allies are named one by one.
+    const key = `${ref.species}/${ref.affix ?? ''}/${ref.name ?? ''}/${ref.ownerId ?? ''}`;
     const group = groups.get(key);
     if (group) group.count++;
     else groups.set(key, { ref, count: 1 });

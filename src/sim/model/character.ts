@@ -140,6 +140,11 @@ export interface Character {
   /** Expecting a child with `withId`, due at `dueAt`; kept on both parents (0.3.0). */
   expecting?: { readonly withId: CharacterId; readonly since: number; readonly dueAt: number };
 
+  /**
+   * Creatures that fight or scout for them (0.4.1; see `systems/allies.ts`):
+   * at most one hound or tamed beast, and one hawk.
+   */
+  allies: Ally[];
   /** Healing draughts carried, drunk when a fight goes badly. */
   potions: number;
   /**
@@ -201,6 +206,27 @@ export interface Effect {
   readonly itemId?: ItemId;
 }
 
+/**
+ * A named creature that fights or scouts for a character (0.4.1): a war
+ * hound or hawk bought in town, or a beast they tamed. It fights with its
+ * creature's numbers, a little better for every fight it lives through.
+ */
+export interface Ally {
+  readonly name: string;
+  readonly species: CreatureId;
+  /** When it came to them, and how. */
+  readonly since: number;
+  readonly how: 'bought' | 'tamed' | 'inherited';
+  hp: number;
+  maxHp: number;
+  /** Fights lived through: it grows better, and more loyal, with each. */
+  fights: number;
+  /** Food money owed, paid in the next town with a trading house. */
+  owed: number;
+  /** Left at the inn while its owner went into a dangerous place. */
+  waiting?: boolean;
+}
+
 /** Something carried to sell: a trophy or a piece of gear not worth wearing. */
 export type LootItem =
   | { readonly loot: LootId; readonly value: number }
@@ -241,6 +267,8 @@ export type DeathCause =
       readonly spell?: SpellId;
       /** Killed by an outlaw: murder (0.3.0). */
       readonly murder?: boolean;
+      /** Brought down by the killer's hound or beast, rather than by their own hand (0.4.1). */
+      readonly ally?: CreatureRef;
     }
   | { readonly kind: 'trap'; readonly trap: TrapId }
   | { readonly kind: 'magic'; readonly spell: SpellId }

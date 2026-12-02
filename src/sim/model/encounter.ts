@@ -12,7 +12,19 @@ export interface CreatureRef {
   readonly affix: AffixId | null;
   /** 1, 2, 3… among foes of the same species in the fight; 0 if it is the only one. */
   readonly ordinal: number;
+  /** An ally's name, and whose it is (0.4.1): "Grip", a war hound. */
+  readonly name?: string;
+  readonly ownerId?: CharacterId;
 }
+
+/**
+ * Whose a creature fighting on someone's side is (0.4.1): a character's own
+ * ally, or a soldier a lord lent for this one fight, who goes back to the
+ * garrison after.
+ */
+export type AllyTie =
+  | { readonly kind: 'ally'; readonly ownerId: CharacterId; readonly name: string }
+  | { readonly kind: 'lent'; readonly fortressId: LocationId };
 
 export type Side = 0 | 1;
 
@@ -37,7 +49,12 @@ export interface FighterState {
 
 export interface EncounterSide {
   readonly characters: CharacterId[];
-  readonly creatures: { readonly ref: CreatureRef; readonly fighter: FighterState }[];
+  readonly creatures: {
+    readonly ref: CreatureRef;
+    readonly fighter: FighterState;
+    /** Set for allies: a character's own, or a lord's soldier lent (0.4.1). */
+    readonly tie?: AllyTie;
+  }[];
 }
 
 /**

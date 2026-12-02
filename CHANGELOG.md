@@ -12,8 +12,12 @@ The public notes players see under "What's new" are kept in `src/ui/releases.ts`
 
 - `npm run bench` (`tools/bench.ts`): how long worlds take to run, built the way the app ships them, for comparing versions fairly. The world audit (`tools/world-audit.ts`) also reports fights by the size of the side, journeys, raids and the dread, deaths by night and by day, failed harvests and the regions' weather.
 
+- Allies in battle (`src/sim/systems/allies.ts`, `src/content/allies.ts`): adventurers doing well now and then buy a war hound or a hawk at the trading house, and those who hunt with a keen eye may tame a wolf or a warg. A hound or beast fights at its owner's side, breaks off when they fall or flee, and grows better and more loyal with every fight it lives through; a hawk spots outlaws lying in wait and creatures on the road in time to steer clear. Each costs a little food money a day, paid in town, and is given up after a month unpaid; a hound may be left at the inn before a dangerous lair. Allies are hurt and killed like anyone, their owners mourn them, and at the owner's death a hound or hawk goes to a spouse or grown child, or runs off. Their kills are not counted as their owner's. Lords send two of their garrison to fight beside a town's defenders against a raid, and sometimes to ride with hunters in their lands. The log tells of each (`src/text/describe.ts`).
+
 ### Changed
 
+- Saves move to version 9 for allies (`src/sim/save.ts`); saves from every earlier release still load.
+- Worlds turn out differently from their seed than in 0.4.0 (`src/host/version.ts`), so links from 0.4.0 open with a note that history differs.
 - A harsh world brings curses 1.4 times as often as a normal one, where before only sickness and plague grew (`src/sim/systems/hardship.ts`); a gentle one still halves them.
 
 ## [0.4.0] - 2026-11-22

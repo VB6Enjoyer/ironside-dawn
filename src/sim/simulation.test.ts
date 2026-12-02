@@ -211,6 +211,8 @@ const AFTERMATH: ReadonlySet<string> = new Set([
   'bounty.lost',
   'crime.conceal',
   'crime.pinned',
+  // A dead owner's hound runs off.
+  'ally.lost',
 ]);
 
 describe('a year of danger', () => {
@@ -239,6 +241,10 @@ describe('a year of danger', () => {
         for (const id of e.data.characterIds) expect(fighting.delete(id)).toBe(true);
       }
       if (e.type === 'combat.escape') expect(fighting.delete(e.data.characterId)).toBe(true);
+      // Taken alive, and led away.
+      if (e.type === 'capture.attempt' && e.data.how === 'takedown' && e.data.success) {
+        fighting.delete(e.data.outlawId);
+      }
       if (e.type === 'character.death') fighting.delete(e.data.characterId);
     }
     // Only fights still going at the end of the year remain open.
@@ -278,6 +284,8 @@ describe('a year of danger', () => {
   it('counts kills on the slayer', () => {
     const kills = new Map<string, number>();
     for (const e of events) {
+      // An ally's kill isn't counted as its owner's (0.4.1).
+      if (e.type === 'combat.kill' && e.data.ally) continue;
       if (e.type === 'combat.kill' || e.type === 'magic.kill')
         kills.set(e.data.characterId, (kills.get(e.data.characterId) ?? 0) + 1);
     }

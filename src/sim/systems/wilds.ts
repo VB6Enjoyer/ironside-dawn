@@ -1,6 +1,7 @@
 import { creatureDef, type CreatureId } from '../../content';
 import type { SimContext } from '../context';
 import type { Character, Location } from '../model';
+import { hawkSpots } from './allies';
 import { startCreatureFight, type Horde } from './combat';
 import { raidTown } from './raids';
 import { roadsFrom } from './roads';
@@ -148,6 +149,8 @@ export function waylay(ctx: SimContext, traveler: Character, location: Location)
     rng.int(def.group[0], def.group[1]) + party.length - 1,
   );
   if (count <= 0) return false;
+  // A hawk circling ahead may see them first, and the travelers steer clear (0.4.1).
+  if (hawkSpots(ctx, rng, party, location, 'creatures')) return false;
   startCreatureFight(ctx, 'waylay', party, location, [{ species: creature, count }], {
     locationId: location.id,
     pool: 'roaming',

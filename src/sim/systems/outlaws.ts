@@ -3,6 +3,7 @@ import { HOUR } from '../core/time';
 import type { SimContext } from '../context';
 import { createCharacter } from '../gen/people';
 import type { Character, CharacterId, Location, OutlawReason, World } from '../model';
+import { hawkSpots, soldiersFor } from './allies';
 import { anyCurse, layCurse } from './curses';
 import { curseOdds } from './hardship';
 import { startBrawl } from './combat';
@@ -231,6 +232,8 @@ export function ambush(ctx: SimContext, traveler: Character, location: Location)
   const nerve = NERVE + 0.5 * leader.traits.bravery;
   if (strength(lurkers) < strength(victims) * nerve) return false;
   if (hostility(leader, traveler) < 0) return false;
+  // A hawk circling ahead may give them away (0.4.1).
+  if (hawkSpots(ctx, rng, victims, location, 'ambush')) return false;
 
   const understood = communication(leader, traveler) >= 0.3;
   // The cruel don't always bother to ask.
@@ -463,6 +466,7 @@ export function confrontQuarry(
           c.activity.kind !== 'traveling',
       ),
   ];
-  startBrawl(ctx, 'hunt', hunters, outlaws, location);
+  // In a lord's lands, soldiers may ride with the hunters (0.4.1).
+  startBrawl(ctx, 'hunt', hunters, outlaws, location, soldiersFor(ctx, location.id, 'hunt'));
   return true;
 }

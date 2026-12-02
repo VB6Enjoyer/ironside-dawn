@@ -121,6 +121,8 @@ export function describeMemory(memory: Memory, names: NameResolver): string {
       const friend = names.character(memory.characterId);
       return friend ? `Lost a friend, ${friend.name}` : 'Lost a friend';
     }
+    case 'loss':
+      return `Lost ${aCreature(memory.ally)}`;
     case 'wronged': {
       const who = names.character(memory.characterId)?.name ?? 'someone';
       return `Set upon by ${who}${at(memory.locationId)}`;

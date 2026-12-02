@@ -1,5 +1,5 @@
-import type { Charges, CrimeKind, ExecutionMethod } from '../sim';
-import type { SpellId } from '../content';
+import type { Charges, CreatureRef, CrimeKind, ExecutionMethod } from '../sim';
+import { creatureDef, type SpellId } from '../content';
 import { spellName, weaponName } from './items';
 import { article, countWord, listOf } from './words';
 
@@ -69,8 +69,19 @@ export function withWeapon(base: string | undefined): string {
   return name ? ` with ${article(name)} ${name}` : '';
 }
 
-/** " with an Ember Bolt" for a killing spell, else the weapon (0.3.2). */
-export function withMeans(cause: { readonly weapon?: string; readonly spell?: SpellId }): string {
+/**
+ * " with an Ember Bolt" for a killing spell (0.3.2), "'s war hound, Grip" for
+ * an ally's (0.4.1), else the weapon.
+ */
+export function withMeans(cause: {
+  readonly weapon?: string;
+  readonly spell?: SpellId;
+  readonly ally?: CreatureRef;
+}): string {
+  if (cause.ally) {
+    const kind = creatureDef(cause.ally.species).name;
+    return cause.ally.name ? `'s ${kind}, ${cause.ally.name}` : `'s ${kind}`;
+  }
   if (cause.spell) {
     const name = spellName(cause.spell);
     return ` with ${article(name)} ${name}`;

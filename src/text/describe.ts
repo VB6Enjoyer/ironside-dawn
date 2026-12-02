@@ -15,6 +15,7 @@ import {
 import type {
   CharacterId,
   Combatant,
+  CreatureRef,
   EventOfType,
   EventType,
   LocationId,
@@ -211,6 +212,8 @@ const CREATURE_VERBS: Record<CreatureId, readonly string[]> = {
   oni: ['clubs', 'batters'],
   draugr: ['batters', 'claws at'],
   jotunn: ['smashes', 'tramples'],
+  'war-hound': ['bites', 'savages'],
+  hawk: ['rakes', 'stoops on'],
 };
 
 /** "a troll", "six wolves". */
@@ -318,6 +321,22 @@ function describeCrime(e: EventOfType<'crime.commit'>, h: Helpers): Part[] {
 }
 
 /** A prison term in whole years: "a year", "seven years". */
+/** "a war hound, Grip": an ally, its kind first, as it comes or goes. */
+function namedAlly(ref: CreatureRef): string {
+  const kind = creatureDef(ref.species).name;
+  return ref.name ? `${article(kind)} ${kind}, ${ref.name}` : `${article(kind)} ${kind}`;
+}
+
+/** An ally's kill, struck for its owner (0.4.1): "Aldo's war hound, Grip, brings down the wolf." */
+function allyKill(ally: CreatureRef, foe: CreatureRef, owner: Part): Part[] {
+  return ally.name
+    ? [
+        owner,
+        `'s ${creatureDef(ally.species).name}, ${ally.name}, brings down ${theCreature(foe)}.`,
+      ]
+    : [capitalize(theCreature(ally)), ' riding with ', owner, ` cuts down ${theCreature(foe)}.`];
+}
+
 function backlash(c: Part, spell: string, health: number): Part[] {
   return [`The ${spell} backlashes on `, c, `, who loses ${health} health and reels.`];
 }
@@ -421,6 +440,73 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
         ? ` burns itself out, having taken ${e.data.dead.toLocaleString('en-US')} of its people.`
         : ' burns itself out.',
     ],
+  ],
+  'ally.gain': [
+    (e, h) => {
+      const c = h.c(e.data.characterId);
+      const ally = namedAlly(e.data.ally);
+      switch (e.data.how) {
+        case 'bought':
+          return [c, ` buys ${ally}`, ...(e.data.gold ? [`, for ${e.data.gold} gold`] : []), '.'];
+        case 'tamed':
+          return [c, ` wins over a wild beast out hunting: ${ally}.`];
+        case 'inherited':
+          return e.data.fromId
+            ? [c, ` takes in ${ally}, left behind by `, h.c(e.data.fromId), '.']
+            : [c, ` takes in ${ally}.`];
+      }
+    },
+  ],
+  'ally.death': [
+    (e, h) => {
+      const c = h.c(e.data.characterId);
+      const kind = creatureDef(e.data.ally.species).name;
+      const name = theCreature(e.data.ally);
+      const years = e.data.fights >= 10 ? ', after many fights at their side' : '';
+      const killer = e.data.killer;
+      if (!killer) return [c, `'s ${kind}, ${name}, falls${years}.`];
+      return h.pick<Part[]>([
+        [c, `'s ${kind}, ${name}, falls to `, h.who(killer), `${years}.`],
+        [h.who(killer), ' kills ', c, `'s ${kind}, ${name}${years}.`],
+      ]);
+    },
+  ],
+  'ally.lost': [
+    (e, h) => {
+      const c = h.c(e.data.characterId);
+      const kind = creatureDef(e.data.ally.species).name;
+      const name = theCreature(e.data.ally);
+      return e.data.reason === 'unpaid'
+        ? [c, ` can't keep ${name} fed any longer, and gives up their ${kind}.`]
+        : [`${capitalize(name)}, `, c, `'s ${kind}, runs off with nobody left to keep it.`];
+    },
+  ],
+  'ally.left': [
+    (e, h) => [
+      h.c(e.data.characterId),
+      ` leaves ${theCreature(e.data.ally)} at the inn rather than take it into `,
+      h.l(e.data.locationId),
+      '.',
+    ],
+  ],
+  'ally.scout': [
+    (e, h) => {
+      const c = h.c(e.data.characterId);
+      const hawk = theCreature(e.data.ally);
+      return e.data.danger === 'ambush'
+        ? [
+            c,
+            `'s hawk, ${hawk}, spots outlaws lying in wait near `,
+            h.l(e.data.locationId),
+            ', and the travelers steer clear.',
+          ]
+        : [
+            c,
+            `'s hawk, ${hawk}, sights creatures ahead near `,
+            h.l(e.data.locationId),
+            ', and the travelers go around.',
+          ];
+    },
   ],
   'character.cursed': [
     (e, h) => {
@@ -887,9 +973,17 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
             h.c(e.data.characterId),
             `'s ${spellName(e.data.spell)} kills ${theCreature(e.data.foe)}.`,
           ]
-        : [h.c(e.data.characterId), ` slays ${theCreature(e.data.foe)}.`],
-    (e, h) => [h.c(e.data.characterId), ` cuts down ${theCreature(e.data.foe)}.`],
-    (e, h) => [`${theCreature(e.data.foe)} falls before `, h.c(e.data.characterId), '.'],
+        : e.data.ally
+          ? allyKill(e.data.ally, e.data.foe, h.c(e.data.characterId))
+          : [h.c(e.data.characterId), ` slays ${theCreature(e.data.foe)}.`],
+    (e, h) =>
+      e.data.ally
+        ? allyKill(e.data.ally, e.data.foe, h.c(e.data.characterId))
+        : [h.c(e.data.characterId), ` cuts down ${theCreature(e.data.foe)}.`],
+    (e, h) =>
+      e.data.ally
+        ? allyKill(e.data.ally, e.data.foe, h.c(e.data.characterId))
+        : [`${theCreature(e.data.foe)} falls before `, h.c(e.data.characterId), '.'],
   ],
   'combat.flee': [
     (e, h) => {

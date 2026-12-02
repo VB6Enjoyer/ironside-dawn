@@ -2,6 +2,7 @@ import { PASTIMES, type PastimeId } from '../../content';
 import { DAY, HOUR, nextTimeOfDay, timeOfDay } from '../core/time';
 import type { SimContext } from '../context';
 import type { Character, Goal, Location, LocationId, Motive } from '../model';
+import { tryTame } from './allies';
 import { convalescenceHours, needsRecovery, recover, type RecoveryPlace } from './condition';
 import { decideAt, type Action } from './decide';
 import { DAILY_AT } from './ecology';
@@ -481,6 +482,12 @@ function learnFromPastime(
       // Prayer to the gods of their culture: faith, and a blessing (0.4.0).
       const here = ctx.world.locations.get(locationId);
       if (here?.kind === 'town') pray(ctx, character, here);
+      return;
+    }
+    case 'hunt': {
+      // One with a keen eye may win over a beast roaming the place (0.4.1).
+      const here = ctx.world.locations.get(locationId);
+      if (here) tryTame(ctx, character, here, hours);
       return;
     }
     case 'lurk': {
