@@ -31,7 +31,7 @@ const NAMED_CAP = 80;
 /** A sacked town's dead are buried: this share of its souls passes each day. */
 const TOWN_FADE = 0.05;
 /** A day's chance priests come to a haunted place from the nearest town, before its piety. */
-const PRIEST_VISIT = 0.005;
+const PRIEST_VISIT = 0.003;
 const PRIEST_LAYS: readonly [number, number] = [1, 3];
 /** Chance a faithful passer-by at a haunted place lays a soul to rest, at full faith. */
 const FAITHFUL = 0.03;
@@ -46,6 +46,16 @@ export function ghostOf(place: Location): CreatureId {
   if (place.culture === 'japonic') return 'yurei';
   if (place.culture === 'norse') return 'draugr';
   return 'ghost';
+}
+
+/**
+ * Whether a place is haunted: enough souls have gathered to raise its dead,
+ * or its dead have risen and some souls still linger. Once risen, they stay
+ * until every soul there is laid to rest.
+ */
+export function isHaunted(place: Location): boolean {
+  if (place.kind === 'town' || place.souls <= 0) return false;
+  return place.souls >= GHOST_SOULS || (place.roaming[ghostOf(place)] ?? 0) > 0;
 }
 
 /** Adds souls to a place, telling of it when the restless dead first gather there. */
@@ -204,13 +214,16 @@ export function soulsDay(ctx: SimContext): void {
       continue;
     }
     if (!ghost) continue;
-    const most = Math.min(MOST_GHOSTS, Math.floor(place.souls / GHOST_SOULS));
+    const haunted = isHaunted(place);
+    const most = haunted
+      ? Math.max(1, Math.min(MOST_GHOSTS, Math.floor(place.souls / GHOST_SOULS)))
+      : 0;
     if (risen < most && rng.chance(GHOST_RETURN)) place.roaming[ghost] = risen + 1;
     else if (risen > most && rng.chance(GHOST_FADE)) {
       if (risen > 1) place.roaming[ghost] = risen - 1;
       else delete place.roaming[ghost];
     }
-    if (place.souls < GHOST_SOULS) continue;
+    if (!haunted) continue;
     const townId = nearestTown(ctx, place.id);
     if (!townId) continue;
     if (rng.chance(PRIEST_VISIT * (1 + 2 * townPiety(world, townId)))) {
@@ -241,7 +254,7 @@ export function soulsDay(ctx: SimContext): void {
 
 /** A faithful traveler at a haunted place may lay one of its souls to rest. */
 export function faithfulPass(ctx: SimContext, c: Character, place: Location): void {
-  if (place.souls < GHOST_SOULS || place.kind === 'town' || !hasFaith(c)) return;
+  if (!isHaunted(place) || !hasFaith(c)) return;
   if (!ctx.rng.people.chance(FAITHFUL * c.faith)) return;
   layToRest(ctx, place, 1, 'faithful', c.id);
 }

@@ -3,7 +3,7 @@ import { MINUTE } from '../core/time';
 import type { SimContext } from '../context';
 import type { Character, DelveProgress, Dungeon, Item, Location, LootItem, Motive } from '../model';
 import { fetchFromInn, leaveAtInn } from './allies';
-import { GHOST_SOULS } from './souls';
+import { isHaunted } from './souls';
 import { startDelveFight } from './combat';
 import { isDizzy, modifier, retreatThreshold } from './condition';
 import { die } from './death';
@@ -76,7 +76,7 @@ export function enterDelve(
   leaveAtInn(ctx, [character, ...companions], location);
   // A place with dark tales told of it, or haunted by its dead (0.4.2), may leave its mark (0.4.0).
   if (
-    (location.souls >= GHOST_SOULS || ctx.world.myths.some((m) => m.locationId === location.id)) &&
+    (isHaunted(location) || ctx.world.myths.some((m) => m.locationId === location.id)) &&
     ctx.rng.people.chance(curseOdds(ctx.world, HAUNTED))
   ) {
     layCurse(ctx, character, 'ill-luck', 'haunt', location.id);

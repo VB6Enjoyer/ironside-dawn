@@ -8,6 +8,7 @@ import {
   ghostOf,
   GHOST_SOULS,
   hordeGrowth,
+  isHaunted,
   soulOnDeath,
   soulsDay,
 } from './souls';
@@ -89,6 +90,18 @@ describe('souls', () => {
     expect(place.roaming[ghost] ?? 0).toBeGreaterThan(0);
     expect(ghostOf({ ...place, culture: 'japonic' })).toBe('yurei');
     expect(ghostOf({ ...place, culture: 'norse' })).toBe('draugr');
+  });
+
+  it('keep a place haunted once its dead have risen, until every soul is laid', () => {
+    const ctx = testContext('linger');
+    const place = wilds(ctx);
+    const ghost = ghostOf(place);
+    place.souls = 2;
+    expect(isHaunted(place)).toBe(false);
+    place.roaming[ghost] = 1;
+    expect(isHaunted(place)).toBe(true);
+    place.souls = 0;
+    expect(isHaunted(place)).toBe(false);
   });
 
   it('fade from a sacked town as its dead are buried', () => {

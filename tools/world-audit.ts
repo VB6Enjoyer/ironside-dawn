@@ -15,7 +15,7 @@ import { availableParallelism } from 'node:os';
 import { parseArgs } from 'node:util';
 
 import { SPECIES } from '../src/content';
-import { GHOST_SOULS } from '../src/sim/systems/souls';
+import { isHaunted } from '../src/sim/systems/souls';
 import {
   ageOf,
   createSimulation,
@@ -559,7 +559,7 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
       if (c.activity.kind === 'convalescing') looks.laidUp++;
     }
     for (const place of sim.world.locations.values()) {
-      if (place.kind !== 'town' && place.souls >= GHOST_SOULS) souls.hauntedLooks++;
+      if (isHaunted(place)) souls.hauntedLooks++;
     }
     if (month % (LOOK_YEARS * 12) === 0) lookAtEra();
   }
@@ -607,9 +607,7 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
     souls: {
       ...souls,
       withSouls: [...sim.world.locations.values()].filter((l) => l.souls > 0).length,
-      hauntedAtEnd: [...sim.world.locations.values()].filter(
-        (l) => l.kind !== 'town' && l.souls >= GHOST_SOULS,
-      ).length,
+      hauntedAtEnd: [...sim.world.locations.values()].filter(isHaunted).length,
       namedAtEnd: sim.world.namedSouls.length,
     },
     robbery,
