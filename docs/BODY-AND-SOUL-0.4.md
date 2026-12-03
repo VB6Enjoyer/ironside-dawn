@@ -506,3 +506,48 @@ What it means for 0.4.1:
   watched.
 - **Failed harvests are common** (about five a year per world): local
   downpours and storms add to them, so their effect on harvests is kept small.
+
+## 7. The baseline for 0.4.2
+
+Measured on the branch after 0.4.1, before any of 0.4.2's systems:
+`npm run audit:world` for eight 20-adventurer worlds over a century (twice
+0.4.1's four, as one world's century swings by up to a third) and four
+100-adventurer worlds over half a century. Speed is 0.4.1's at its release,
+timed back to back with 0.4.0 (`npm run bench`).
+
+|                                           | 8 × 20, 100 years   | 4 × 100, 50 years    |
+| ----------------------------------------- | ------------------- | -------------------- |
+| Deaths of the named, all causes           | 899                 | 1,454                |
+| Where: town / dungeon / wilds / fortress  | 55% / 34% / 7% / 4% | 45% / 28% / 25% / 1% |
+| Murders (of them in the wilds)            | 24 (83%)            | 97 (86%)             |
+| Bodies hidden                             | 12                  | 18                   |
+| Liches: fallen, years held on average     | 11, 9.2 years       | 5, 6.9 years         |
+| Liches: raids led, killed by their hordes | 52, 407             | 85, 95               |
+| Liches' levels, at the fall or the end    | 16–55               | 18–58                |
+| Revenants / demon lords: raids led        | 290 / 109           | 111 / 5              |
+| Myths born, ended                         | 14, 6               | 24, 2                |
+| Ambushes, travelers robbed                | 829, 543            | 1,693, 996           |
+| Bounties claimed                          | 95                  | 1,026                |
+| A world-year, `npm run bench` (0.4.1)     | 1,064 ms            | 4,785 ms             |
+
+(The dread raised with the world are not counted as risen, so more can fall
+than rise.)
+
+What it means for 0.4.2:
+
+- **Few named deaths leave souls by themselves.** About 38 named deaths in a
+  dungeon a century in each small world, spread over its dungeons, half of
+  them lingering, is two or three souls a dungeon a century: never ten. Ghosts
+  will come mostly where many die at once (a sacked town, a lich's lair,
+  a murderer's road), and the threshold of "about ten" may need lowering;
+  step 2 checks it against the target of a handful of haunted places a world.
+- **Liches' hordes kill a few hundred a century** in small worlds, most of
+  them townsfolk lost to sackings: enough to feed a lich well, so the cap on
+  what souls give it matters.
+- **Murders are rare in small worlds** (about three a century in each) and
+  common in large ones (about fifty a century in each). Kidnapping must stay
+  rarer than that in both, so it should scale with the same things murder
+  does: outlaws, and the wilds they lurk in.
+- **Nearly every murder happens in the wilds**, and a dozen or so bodies are
+  hidden: the named souls will haunt roads and wild places far more than
+  towns.

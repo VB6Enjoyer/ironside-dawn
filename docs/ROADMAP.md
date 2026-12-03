@@ -1604,7 +1604,8 @@ weakened and wounded.
    levels, hordes, raids and how long they last), myths, and robberies and
    ambushes; `npm run bench` times it. As they come, the audit adds
    lingering souls by place, ghosts raised and laid to rest, what liches
-   gain from souls, and kidnappings by how they end.
+   gain from souls, and kidnappings by how they end. _Done:_ the
+   baseline is in `BODY-AND-SOUL-0.4.md` §7.
 
 2. **Souls and the restless dead.** About half of those who die unburied in
    a dungeon or the wilds leave a lingering soul, and the murdered and the
