@@ -227,8 +227,9 @@ function toSouls(save: SaveData): Record<string, unknown> {
  * 0.5.0: magic comes in five kinds, each with its own skill; arcana is high
  * magic's. The gifted become blessed in the kind their culture leans to most,
  * as skilled in it as they were in arcana; anyone who knows a spell of another
- * kind is as skilled in that kind as they were in arcana. Old events keep
- * telling of the gift as they did.
+ * kind is as skilled in that kind as they were in arcana. Every spell known
+ * is mastered as far as arcana went. Old events keep telling of the gift as
+ * they did.
  */
 function toFiveKinds(save: SaveData): Record<string, unknown> {
   const world = save.world as Encoded;
@@ -244,11 +245,15 @@ function toFiveKinds(save: SaveData): Record<string, unknown> {
       const skill = kindSkill(blessing);
       skills[skill] = Math.max(skills[skill]!, arcana);
     }
+    // Mastery is per spell: each known as well as arcana was, cast just now.
+    const mastery: Record<string, { level: number; castAt: number }> = {};
     for (const spell of SPELLS) {
       if (!(c.spells as string[]).includes(spell.id)) continue;
       const skill = kindSkill(spell.kind);
       skills[skill] = Math.max(skills[skill]!, arcana);
+      mastery[spell.id] = { level: arcana, castAt: world.time as number };
     }
+    c.mastery = mastery;
   }
   return save;
 }

@@ -1,7 +1,6 @@
 import {
   affinitiesOf,
   kindSkill,
-  MAGIC,
   MAGIC_KINDS,
   opposed,
   SPELLS,
@@ -19,7 +18,8 @@ import { die } from './death';
 import { courageOf } from './effects-core';
 import { averageRoll } from './items';
 import { remember } from './mind';
-import { addDeed, effectiveSkill, gainXp, practice } from './progress';
+import { firstMastery, honeByCasting, isClean, spellPower } from './mastery';
+import { addDeed, gainXp, practice } from './progress';
 
 /**
  * Magic (WORLD.md §4): a high-risk, high-reward tool. Every spell costs the
@@ -37,11 +37,15 @@ const DRAINED_BACKLASH = 2;
 const BACKLASH_DAMAGE = '1d6';
 /** Mastery shrinks costs down to this fraction. */
 const MIN_COST_FACTOR = 0.4;
-/** Skill in a spell's kind each cast practices. */
-const ARCANA_PER_CAST = 0.3;
+/** Skill in a spell's kind each cast practices; the spell's own mastery grows too (mastery.ts). */
+const ARCANA_PER_CAST = 0.2;
 
-/** Faith enough to hold divine magic without a divine blessing (0.5.0). */
-export const DIVINE_FAITH = 0.6;
+/**
+ * Faith and spirit enough to hold divine magic without a divine blessing
+ * (0.5.0): most believe, but only the deeply devout and spiritual are called.
+ */
+export const DIVINE_FAITH = 0.9;
+export const DIVINE_SPIRIT = 14;
 
 /** Whether someone holds a kind already: blessed in it, or with any skill in it. */
 export function holds(character: Character, kind: MagicKind): boolean {
@@ -51,33 +55,24 @@ export function holds(character: Character, kind: MagicKind): boolean {
 /**
  * Whether someone may hold a kind of magic (0.5.0): their culture must know
  * it at all (the grave and infernal never hold divine), nobody holds both
- * holy and dark, and divine magic needs a divine blessing or strong faith.
+ * holy and dark, and divine magic needs a divine blessing, or strong faith
+ * and a spiritual nature.
  */
 export function mayHold(character: Character, kind: MagicKind): boolean {
   if (affinitiesOf(character.culture)[kind] <= 0) return false;
   if (MAGIC_KINDS.some((other) => opposed(kind, other) && holds(character, other))) return false;
-  if (kind === 'divine') return character.blessing === 'divine' || character.faith >= DIVINE_FAITH;
-  return true;
-}
-
-/**
- * The kind someone studies (0.5.0): their blessing's, or else the kind their
- * culture leans to most of those that can be studied and they may hold.
- */
-export function studyKind(character: Character): MagicKind | null {
-  if (character.blessing) return character.blessing;
-  const leanings = affinitiesOf(character.culture);
-  let best: MagicKind | null = null;
-  for (const kind of MAGIC_KINDS) {
-    if (!MAGIC[kind].studied || !mayHold(character, kind)) continue;
-    if (!best || leanings[kind] > leanings[best]) best = kind;
+  if (kind === 'divine') {
+    return (
+      character.blessing === 'divine' ||
+      (character.faith >= DIVINE_FAITH && character.stats.spirit >= DIVINE_SPIRIT)
+    );
   }
-  return best;
+  return true;
 }
 
 export function castingBonus(character: Character, spell: SpellDef, now: number): number {
   return (
-    Math.floor(effectiveSkill(character, kindSkill(spell.kind)) / 10) +
+    Math.floor(spellPower(character, spell) / 10) +
     modifier(character, 'spirit') +
     (character.blessing === spell.kind ? 1 : 0) -
     (isDizzy(character, now) ? 3 : 0) -
@@ -94,8 +89,7 @@ export function successChance(character: Character, spell: SpellDef, now: number
 
 /** What casting costs this character now: skilled mages pay less. */
 export function costsFor(character: Character, spell: SpellDef) {
-  const skill = effectiveSkill(character, kindSkill(spell.kind));
-  const factor = Math.max(MIN_COST_FACTOR, 1 - skill / 150);
+  const factor = Math.max(MIN_COST_FACTOR, 1 - spellPower(character, spell) / 150);
   const { stamina = 0, health = 0, drain, dizzy = 0 } = spell.costs;
   return {
     stamina: Math.ceil(stamina * factor),
@@ -166,7 +160,7 @@ export function cast(
   let amount = 0;
   if (outcome === 'success' || outcome === 'partial') {
     const effect = spell.effect;
-    const bonus = Math.floor(effectiveSkill(character, kindSkill(spell.kind)) / 15);
+    const bonus = Math.floor(spellPower(character, spell) / 15);
     if (effect.kind !== 'quicken') {
       amount = rng.roll(effect.dice) + bonus;
       if (outcome === 'partial') amount = Math.ceil(amount / 2);
@@ -176,6 +170,7 @@ export function cast(
   }
 
   practice(ctx, character, kindSkill(spell.kind), ARCANA_PER_CAST, locationId);
+  honeByCasting(character, spellId, now);
   if (outcome === 'success') gainXp(ctx, character, 2, locationId);
 
   ctx.emit(
@@ -221,7 +216,10 @@ export function learnSpells(
     if (spell.culture !== 'generic' && spell.culture !== character.culture) continue;
     if (character.skills[kindSkill(spell.kind)] < spell.arcana) continue;
     if (!mayHold(character, spell.kind)) continue;
+    // Divine magic is learned only by the clean of crime and sin (0.5.0).
+    if (spell.kind === 'divine' && !isClean(character)) continue;
     character.spells.push(spell.id);
+    firstMastery(character, spell, ctx.world.time);
     addDeed(character, { kind: 'spell', at: ctx.world.time, spell: spell.id });
     if (quietly) continue;
     ctx.emit(

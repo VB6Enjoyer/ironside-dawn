@@ -19,7 +19,7 @@ import { bountyTowns, isHeld, needsPosse } from './justice';
 import { roleOf } from './progress';
 import { canTrade, wantsToShop } from './shopping';
 import { lairOdds } from './delve';
-import { studyKind } from './magic';
+import { kindByWay, studyKind } from './mastery';
 import { mustersOf } from './dread';
 import { mythFear } from './myths';
 import { CRUSADE_SIZE, willingRecruits } from './social';
@@ -640,7 +640,9 @@ function addPastimeTerms(terms: Term[], character: Character, pastime: PastimeId
           0.06 * traits.compassion +
           0.1 * character.faith +
           (shaken ? 0.1 : 0) +
-          (cursed ? 0.4 : 0),
+          (cursed ? 0.4 : 0) +
+          // Devotion is how divine magic grows (0.5.0).
+          (kindByWay(character, 'devotion') ? 0.1 : 0),
         motive: null,
       });
       return;

@@ -1766,7 +1766,13 @@ and checked at release:
    affinity. Many spells of many kinds may be learned in one life, but
    breadth costs depth. Mastery is per spell: study and time bring up to
    about half of it, the rest only comes from casting it, and years of disuse
-   wear it down.
+   wear it down. _Done_ (`src/sim/systems/mastery.ts`; measured in
+   `MAGIC-0.5.0.md` §8). Study at an academy, devotion at a shrine (faith of
+   0.9 and spirit of 14 without a divine blessing, and clean of crime and
+   sin), a bond with nature while foraging and hunting in the wilds, and folk
+   learning at the tavern. Folk learning stops at 35 skill and nature at 50,
+   short of a blessing. Spellbooks and teachers other than the academies wait
+   for the trades' magic in 0.5.1.
 
 4. **The spell list.** Spells for each kind, flavored by culture, with their
    effects, targets, costs and durations, drafted and reviewed before they

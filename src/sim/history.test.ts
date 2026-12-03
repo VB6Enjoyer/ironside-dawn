@@ -11,7 +11,7 @@ import { createSimulation } from './simulation';
  * one are told they replay the same world (`replaysHere`), so this must change
  * only together with `SAME_HISTORY_SINCE`.
  */
-const HISTORY = { since: '0.5.0', hash: '17d4f50e72ba5c' };
+const HISTORY = { since: '0.5.0', hash: '194a1e3265faf5' };
 
 function monthOfHistory(): string {
   const hash = new StreamHash();

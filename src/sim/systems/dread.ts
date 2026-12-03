@@ -152,6 +152,8 @@ function rise(ctx: SimContext, lair: Location): Character {
   if (master.blessing) {
     master.skills[kindSkill(master.blessing)] = rng.int(60, 85);
     learnSpells(ctx, master, lair.id, true);
+    // Ancient, they have long mastered what they know (0.5.0).
+    for (const m of Object.values(master.mastery)) m.level = rng.int(55, 80);
   }
   master.equipment.weapon = generateItem(ctx, ctx.rng.items, {
     culture: def.culture,

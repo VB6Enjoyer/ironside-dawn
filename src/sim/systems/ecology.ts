@@ -18,6 +18,7 @@ import { justiceDay } from './justice';
 import { scheduleMoonRise, werewolvesDay } from './lycanthropy';
 import { soulsDay } from './souls';
 import { kidnapDay } from './kidnapping';
+import { wearDisused } from './mastery';
 import { hearTownLanguages } from './social';
 
 /** The daily job runs in the morning, so newcomers arrive by day, and markets clear. */
@@ -71,6 +72,8 @@ export function daily(ctx: SimContext, targetPopulation: number): void {
     if (character.calling === 'merchant') merchants++;
     else if (character.calling === 'adventurer') living++;
     considerCrime(ctx, character);
+    // Spells left uncast for over a year slip (0.5.0).
+    if (character.spells.length > 0) wearDisused(character, ctx.world.time);
     const here = character.locationId ? ctx.world.locations.get(character.locationId) : undefined;
     if (here?.kind === 'town') hearTownLanguages(ctx, character, here);
   }

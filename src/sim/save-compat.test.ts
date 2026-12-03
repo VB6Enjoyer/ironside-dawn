@@ -164,6 +164,7 @@ describe('save files from earlier releases', () => {
       // Every spell they knew, they can still cast as well as they did.
       for (const spell of c.spells) {
         expect(c.skills[kindSkill(spellDef(spell).kind)]).toBeGreaterThanOrEqual(old.skills.arcana);
+        expect(c.mastery[spell]?.level).toBe(old.skills.arcana);
       }
     }
     expect(blessed).toBeGreaterThan(0);

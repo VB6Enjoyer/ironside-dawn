@@ -78,6 +78,8 @@ export interface Character {
   skills: Record<SkillId, number>;
   equipment: Equipment;
   spells: SpellId[];
+  /** Mastery of each spell known, and when it was last cast (0.5.0; see `systems/mastery.ts`). */
+  mastery: Partial<Record<SpellId, SpellMastery>>;
   /** Memorable moments, newest last, for the character card. Capped. */
   deeds: Deed[];
 
@@ -401,4 +403,12 @@ export interface TravelLeg {
   readonly to: LocationId;
   readonly departedAt: number;
   readonly arrivesAt: number;
+}
+
+/** How well someone has mastered a spell (0.5.0). */
+export interface SpellMastery {
+  /** 0 to 100: up to half from study and devotion, the rest from casting it. */
+  level: number;
+  /** When they last cast it (or learned it); a year uncast and it starts to slip. */
+  castAt: number;
 }

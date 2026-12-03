@@ -637,3 +637,34 @@ kinds and the blessings were drawn by culture:
   take those samples out again and bring casters back above the baseline.
 - **Already spread wider.** Casts are no longer nearly all high magic, and
   Ember Bolt's share fell from 63% to 43%.
+
+## 8. Ways to learn, and mastery (0.5.0 step 3)
+
+The same eight worlds, with the ways to learn and per-spell mastery.
+
+**The first try let divine magic run wild.** With faith of 0.6 enough to
+hold it, devotion at the shrines made 506 people divine casters-to-be, and
+over half of the japonic and norse who ever lived cast: most people believe
+(median faith is about 0.9 everywhere but among the sylvan, the steppe and
+the dead). Unblessed divine magic now needs faith of 0.9 _and_ a spiritual
+nature (spirit 14 or more), and folk learning and a bond with nature take
+someone only so far (35 and 50 skill) unless they are blessed in the kind.
+
+|                                                  | Step 2                | Step 3                |
+| ------------------------------------------------ | --------------------- | --------------------- |
+| Casters who ever lived                           | 36                    | about 37              |
+| Holding any skill: high / divine / druidic / low | 35 / 14 / 58 / 27     | 16 / 30 / 234 / 185   |
+| ... of them not blessed in the kind              |                       | 9 / 12 / 210 / 164    |
+| Casts by kind: high / divine / druidic / low     | 53% / 21% / 15% / 11% | 27% / 25% / 22% / 26% |
+| Spells living casters know: mastery up to 50     |                       | 61%                   |
+| ... 51 to 74 / 75 and up                         |                       | 22% / 17%             |
+| Best spell's mastery, casters aged 60–120 / 120+ |                       | median 69 / 96        |
+
+- **Magic of each kind in fair shares.** Casts are now split nearly evenly
+  between the four kinds with spells; dark has no spell yet.
+- **Mastery comes down from the top.** Most spells sit at half mastery or
+  below: spells cast seldom slip back to the floor of 20 after a year. Only
+  long-lived casters, elves above all, reach the top in their best spell.
+- **Many hold a little, few cast.** Folk learning and nature give many
+  people a little low or druidic magic, short of any spell there is today.
+  Step 4's spell list decides how many of them become casters.

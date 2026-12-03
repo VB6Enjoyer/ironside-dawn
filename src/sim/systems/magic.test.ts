@@ -7,11 +7,12 @@ import {
   cast,
   costsFor,
   DIVINE_FAITH,
+  DIVINE_SPIRIT,
   learnSpells,
   mayHold,
-  studyKind,
   successChance,
 } from './magic';
+import { studyKind } from './mastery';
 import { refreshMaxima, xpForLevel } from './progress';
 
 /** A practiced caster, high enough level that test casts can't level them up. */
@@ -20,6 +21,10 @@ function mage(seed = 'magic') {
   const c = testCharacter(ctx);
   c.skills.arcana = 30;
   c.spells = ['ember-bolt', 'mend-flesh'];
+  c.mastery = {
+    'ember-bolt': { level: 30, castAt: ctx.world.time },
+    'mend-flesh': { level: 30, castAt: ctx.world.time },
+  };
   c.level = 50;
   c.xp = xpForLevel(50);
   refreshMaxima(c);
@@ -137,10 +142,12 @@ describe('the five kinds (0.5.0)', () => {
     expect(successChance(c, spellDef('thunder-rune'), ctx.world.time)).toBeGreaterThan(novice);
   });
 
-  it('teach a spell only with skill in its kind, and divine only to the blessed or faithful', () => {
+  it('teach a spell only with skill in its kind, and divine only to the blessed or devout', () => {
     const ctx = testContext();
     const c = testCharacter(ctx);
     (c as { culture: string }).culture = 'norse';
+    c.stats = { ...c.stats, spirit: DIVINE_SPIRIT };
+    c.sins = 0;
     c.spells = [];
     c.skills.arcana = 60;
     learnSpells(ctx, c, c.homeId);
@@ -150,6 +157,10 @@ describe('the five kinds (0.5.0)', () => {
     learnSpells(ctx, c, c.homeId);
     expect(c.spells).not.toContain('thunder-rune');
     c.faith = DIVINE_FAITH;
+    c.stats = { ...c.stats, spirit: DIVINE_SPIRIT - 1 };
+    learnSpells(ctx, c, c.homeId);
+    expect(c.spells).not.toContain('thunder-rune');
+    c.stats = { ...c.stats, spirit: DIVINE_SPIRIT };
     learnSpells(ctx, c, c.homeId);
     expect(c.spells).toContain('thunder-rune');
   });
@@ -158,6 +169,7 @@ describe('the five kinds (0.5.0)', () => {
     const ctx = testContext();
     const c = testCharacter(ctx);
     c.faith = 1;
+    c.stats = { ...c.stats, spirit: DIVINE_SPIRIT };
     (c as { blessing: string | null }).blessing = 'dark';
     expect(mayHold(c, 'divine')).toBe(false);
     (c as { blessing: string | null }).blessing = 'divine';

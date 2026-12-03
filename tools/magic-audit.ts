@@ -97,6 +97,14 @@ interface WorldReport {
    * By kind of magic (0.5.0): those blessed in it, those holding any skill
    * in it, those knowing a spell of it, and their casts.
    */
+  /**
+   * Mastery (0.5.0 step 3): every spell living casters know at the end, how
+   * well mastered, and each living caster's best spell with their age.
+   */
+  readonly masteries: readonly number[];
+  readonly bestByAge: readonly { age: number; best: number; spells: number }[];
+  /** Holders of each kind, blessed in it or not: how the unblessed came by it shows by kind. */
+  readonly unblessedHolders: Record<string, number>;
   readonly byKind: Record<
     string,
     { blessed: number; holders: number; casters: number; casts: number }
@@ -210,6 +218,9 @@ function runWorld(
   const byCulture: WorldReport['byCulture'] = {};
   const breadth: Record<string, number> = {};
   const byKind: WorldReport['byKind'] = {};
+  const masteries: number[] = [];
+  const bestByAge: { age: number; best: number; spells: number }[] = [];
+  const unblessedHolders: Record<string, number> = {};
   for (const [spell, outcomes] of Object.entries(casts)) {
     const kind = spellDef(spell as SpellId).kind;
     (byKind[kind] ??= { blessed: 0, holders: 0, casters: 0, casts: 0 }).casts += sum(
@@ -222,7 +233,10 @@ function runWorld(
     for (const kind of MAGIC_KINDS) {
       const into = (byKind[kind] ??= { blessed: 0, holders: 0, casters: 0, casts: 0 });
       if (c.blessing === kind) into.blessed++;
-      if (c.skills[kindSkill(kind)] >= 1) into.holders++;
+      if (c.skills[kindSkill(kind)] >= 1) {
+        into.holders++;
+        if (c.blessing !== kind) unblessedHolders[kind] = (unblessedHolders[kind] ?? 0) + 1;
+      }
       if (c.spells.some((s) => spellDef(s).kind === kind)) into.casters++;
     }
     const culture = (byCulture[c.culture] ??= { lived: 0, blessed: 0, casters: 0 });
@@ -232,6 +246,15 @@ function runWorld(
       culture.casters++;
       const k = c.spells.length >= 4 ? '4+' : String(c.spells.length);
       breadth[k] = (breadth[k] ?? 0) + 1;
+    }
+    if (!c.death && c.spells.length > 0) {
+      const levels = c.spells.map((spell) => c.mastery[spell]?.level ?? 0);
+      masteries.push(...levels.map(Math.round));
+      bestByAge.push({
+        age: Math.floor((sim.world.time - c.born) / YEAR),
+        best: Math.round(Math.max(...levels)),
+        spells: c.spells.length,
+      });
     }
     if (!(PEOPLES as readonly string[]).includes(c.species)) continue;
     const era =
@@ -286,6 +309,9 @@ function runWorld(
     casterLooks,
     paid,
     byKind,
+    masteries,
+    bestByAge,
+    unblessedHolders,
   };
 }
 
@@ -446,6 +472,39 @@ function report(
       )} ${String(k('casts')).padStart(7)} (${pct(k('casts') / Math.max(1, allCasts))})`,
     );
   }
+
+  console.log(
+    `  holders not blessed in the kind: ${MAGIC_KINDS.map(
+      (kind) => `${kind} ${sum(reports.map((r) => r.unblessedHolders[kind] ?? 0))}`,
+    ).join(', ')}`,
+  );
+
+  const masteries = reports.flatMap((r) => r.masteries).sort((a, b) => a - b);
+  const masteryShare = (test: (m: number) => boolean) =>
+    pct(masteries.filter(test).length / Math.max(1, masteries.length));
+  console.log(
+    `\nMastery of the spells living casters know at the end (${masteries.length} spells): median ${
+      masteries[masteries.length >> 1] ?? '—'
+    }; up to 50 ${masteryShare((m) => m <= 50)}, 51-74 ${masteryShare((m) => m > 50 && m < 75)}, 75+ ${masteryShare(
+      (m) => m >= 75,
+    )}`,
+  );
+  const ages = [
+    [0, 30],
+    [30, 60],
+    [60, 120],
+    [120, 1000],
+  ] as const;
+  const best = reports.flatMap((r) => r.bestByAge);
+  console.log(
+    `  best spell's mastery by caster's age: ${ages
+      .map(([lo, hi]) => {
+        const xs = best.filter((b) => b.age >= lo && b.age < hi).map((b) => b.best);
+        xs.sort((a, b) => a - b);
+        return `${lo}-${hi === 1000 ? '' : hi}: ${xs.length ? `median ${xs[xs.length >> 1]} of ${xs.length}` : '—'}`;
+      })
+      .join(', ')}`,
+  );
 
   console.log(
     '\nCasts by spell (all worlds): total, success / partial / failure / backlash, known by',

@@ -183,6 +183,7 @@ export function createCharacter(ctx: SimContext, home: Location, arrival: Arriva
     skills,
     equipment: { weapon, armor, trinket: null },
     spells: [],
+    mastery: {},
     deeds: [],
     hp: 0,
     maxHp: 0,
