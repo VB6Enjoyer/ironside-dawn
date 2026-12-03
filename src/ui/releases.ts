@@ -16,6 +16,18 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.4.2',
+    date: '2026-12-03',
+    title: 'Body and Soul: the dead and the taken',
+    intro: 'The dead do not always rest, and the living can be taken and held for ransom.',
+    changes: [
+      'Souls: the unburied dead, and the murdered above all, may linger where they fell, though the faithful pass on more readily. Where enough gather the dead rise as ghosts (yūrei in the islands, draugar in the north) and haunt the place until priests, faithful travelers or the fall of the dread lay every soul to rest. A murdered soul finds rest when its killer dies. The map rings haunted places, place cards tell who lingers there, and the Halls list the Haunted.',
+      'Liches feed on the souls their hordes take, growing stronger and their hordes swifter, though never past bringing down.',
+      'Kidnapping: greedy, hard-hearted outlaws take people for ransom, mostly travelers and townsfolk, now and then an adventurer beaten in an ambush. Paid, the captive comes home; unpaid, most are let go broken by it, and a few are killed. Hunters can free them, and some slip away. The Halls list those Taken for Ransom, and life stories tell of it.',
+      'The moon beside the date is drawn lighter, so the new moon shows too.',
+    ],
+  },
+  {
     version: '0.4.1',
     date: '2026-12-02',
     title: 'Body and Soul: beasts and storms',

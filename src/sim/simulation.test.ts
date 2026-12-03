@@ -213,6 +213,11 @@ const AFTERMATH: ReadonlySet<string> = new Set([
   'crime.pinned',
   // A dead owner's hound runs off.
   'ally.lost',
+  // The dead's souls linger, and pass on when their killer dies (0.4.2).
+  'soul.linger',
+  'soul.rest',
+  // A child born after their father died names him.
+  'family.birth',
 ]);
 
 describe('a year of danger', () => {
@@ -241,10 +246,11 @@ describe('a year of danger', () => {
         for (const id of e.data.characterIds) expect(fighting.delete(id)).toBe(true);
       }
       if (e.type === 'combat.escape') expect(fighting.delete(e.data.characterId)).toBe(true);
-      // Taken alive, and led away.
+      // Taken alive, and led away: by hunters, or by kidnappers (0.4.2).
       if (e.type === 'capture.attempt' && e.data.how === 'takedown' && e.data.success) {
         fighting.delete(e.data.outlawId);
       }
+      if (e.type === 'kidnap.take' && e.data.victimId) fighting.delete(e.data.victimId);
       if (e.type === 'character.death') fighting.delete(e.data.characterId);
     }
     // Only fights still going at the end of the year remain open.
@@ -337,9 +343,13 @@ describe('a year of danger', () => {
         expect(holder.death).toBeNull();
         expect(carriedGear(holder).map((i) => i.id)).toContain(legend.item.id);
         expect(legend.lostAt).toBeNull();
-      } else {
-        const dungeon = sim.world.locations.get(legend.lostAt!)!.dungeon!;
+      } else if (legend.lostAt) {
+        const dungeon = sim.world.locations.get(legend.lostAt)!.dungeon!;
         expect(dungeon.lostItems.map((i) => i.id)).toContain(legend.item.id);
+      } else {
+        // Lost for good: its owner fell in the wilds, or took it to distant lands.
+        const last = legend.owners.at(-1)!;
+        expect(sim.world.characters.get(last.characterId)!.death).not.toBeNull();
       }
     }
   });

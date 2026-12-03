@@ -38,6 +38,13 @@ export interface Location {
   readonly fortress: Fortress | null;
   /** Weather here, over the region's, for a while (0.4.1), or null. */
   localWeather: LocalWeather | null;
+  /**
+   * Souls of the dead lingering here, named and unnamed (0.4.2): enough raise
+   * ghosts. A town's are the dead of a sacking, and fade as they are buried.
+   */
+  souls: number;
+  /** Its dead have risen (0.4.2): until the last soul here is laid to rest. */
+  haunted: boolean;
 }
 
 /**

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DAY, YEAR, type Ally, type Character, type CharacterId } from '../sim';
+import { DAY, YEAR, type Ally, type Character, type CharacterId, type SimEvent } from '../sim';
 import { allyLine, curseLine } from './beasts';
 import { biography } from './biography';
 import type { NameResolver } from './names';
@@ -20,6 +20,56 @@ const grip: Ally = {
   fights: 12,
   owed: 0,
 };
+
+/** A plain adventurer for life stories: freed of a curse, keeping a hound. */
+function storyCharacter(): Character {
+  return {
+    id: 'c1' as CharacterId,
+    givenName: 'Ada',
+    familyName: 'Fenn',
+    species: 'human',
+    culture: 'generic',
+    calling: 'adventurer',
+    homeId: 'concordale',
+    born: 0,
+    arrivedAt: 0,
+    parents: [],
+    children: [],
+    spouseId: null,
+    traits: {
+      bravery: 0.5,
+      greed: 0.5,
+      sociability: 0.5,
+      curiosity: 0.5,
+      patience: 0.5,
+      honor: 0.5,
+      compassion: 0.5,
+    },
+    faith: 0.5,
+    faithPeak: 0.5,
+    crimes: [],
+    level: 3,
+    kills: {},
+    expectations: {},
+    goldEarned: 0,
+    deeds: [{ kind: 'cured', at: 2 * YEAR, since: YEAR, moons: 3, kills: 1 }],
+    spells: [],
+    opinions: {},
+    memories: [],
+    allies: [grip],
+    justice: [],
+    notoriety: {},
+    effects: [],
+    illness: null,
+    lycanthropy: null,
+    outlaw: null,
+    languages: {},
+    death: null,
+    occupation: null,
+    gifted: false,
+    soulsFed: 0,
+  } as unknown as Character;
+}
 
 describe('allies and the curse in words', () => {
   it('tells an ally for the card', () => {
@@ -45,52 +95,54 @@ describe('allies and the curse in words', () => {
     );
   });
 
-  it('tells a lifted curse and the allies kept in a life story', () => {
-    const c = {
-      id: 'c1' as CharacterId,
-      givenName: 'Ada',
-      familyName: 'Fenn',
-      species: 'human',
-      culture: 'generic',
-      calling: 'adventurer',
-      homeId: 'concordale',
-      born: 0,
-      arrivedAt: 0,
-      parents: [],
-      children: [],
-      spouseId: null,
-      traits: {
-        bravery: 0.5,
-        greed: 0.5,
-        sociability: 0.5,
-        curiosity: 0.5,
-        patience: 0.5,
-        honor: 0.5,
-        compassion: 0.5,
-      },
-      faith: 0.5,
-      faithPeak: 0.5,
-      crimes: [],
-      level: 3,
-      kills: {},
-      expectations: {},
-      goldEarned: 0,
-      deeds: [{ kind: 'cured', at: 2 * YEAR, since: YEAR, moons: 3, kills: 1 }],
-      spells: [],
-      opinions: {},
-      memories: [],
-      allies: [grip],
-      justice: [],
-      notoriety: {},
-      effects: [],
-      illness: null,
-      lycanthropy: null,
-      outlaw: null,
-      languages: {},
-      death: null,
-      occupation: null,
-      gifted: false,
+  it('tells of captivity, a lingering soul and a fed lich in a life story', () => {
+    const base = storyCharacter();
+    const kidnapper = 'c9' as CharacterId;
+    const at = (t: number, type: string, data: object) =>
+      ({
+        id: t,
+        t,
+        type,
+        data,
+        importance: 2,
+        actors: [],
+        locationId: null,
+      }) as unknown as SimEvent;
+    const events = [
+      at(YEAR, 'kidnap.take', {
+        characterId: kidnapper,
+        locationId: 'witherwood',
+        victimId: base.id,
+        townId: 'concordale',
+        ransom: 120,
+        from: 'fight',
+      }),
+      at(YEAR + 10 * DAY, 'kidnap.ransom', {
+        characterId: kidnapper,
+        locationId: 'witherwood',
+        victimId: base.id,
+        townId: 'concordale',
+        gold: 120,
+        payerId: kidnapper,
+      }),
+      at(2 * YEAR, 'soul.linger', { characterId: base.id, locationId: 'witherwood' }),
+    ];
+    const dead = {
+      ...base,
+      soulsFed: 45,
+      death: { at: 2 * YEAR, locationId: 'witherwood', cause: { kind: 'age', age: 90 } },
     } as unknown as Character;
+    const text = biography(dead, events, names, new Set(), 3 * YEAR)
+      .map((p) => p.map((s) => s.text).join(''))
+      .join('\n');
+    expect(text).toContain('Bran Ashby took them for ransom and held them in Concordale');
+    expect(text).toContain('paid 120 gold, and they came home.');
+    expect(text).toContain('It fed on the souls of 45 taken by its horde');
+    expect(text).toContain('Their soul found no rest, and lingered in Concordale.');
+  });
+
+  it('tells a lifted curse and the allies kept in a life story', () => {
+    const c = storyCharacter();
     const text = biography(c, [], names, new Set(), 3 * YEAR)
       .map((p) => p.map((s) => s.text).join(''))
       .join('\n');

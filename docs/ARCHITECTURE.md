@@ -812,6 +812,43 @@ decisions and the baseline in `BODY-AND-SOUL-0.4.md`):_
 - **Saves**: version 9 (`toBeastsAndStorms`): no allies, no curse, no forms
   and clear skies. A 0.4.0 save is kept as a fixture.
 
+### 4.17 The dead and the taken: souls, kidnapping (0.4.2)
+
+_As built (0.4.2, ROADMAP.md "0.4.2 — Body and Soul: the dead and the
+taken"; decisions and the baseline in `BODY-AND-SOUL-0.4.md`):_
+
+- **Souls** (`systems/souls.ts`). `Location.souls` counts the souls
+  lingering at a place, and `Location.haunted` whether its dead have risen,
+  set when the count reaches `GHOST_SOULS` and cleared only when it falls to
+  nothing. `World.namedSouls` keeps named characters' souls by name (capped,
+  each also in its place's count), with their killer. `soulOnDeath` (called
+  from `die`) decides: a lich's horde takes the soul; a death in town or at a
+  fortress passes on unless it was a murder; otherwise about half linger,
+  swayed by faith, the murdered always. `soulsDay` (in the daily job) raises
+  and holds a haunted place's ghosts (`ghostOf`: by the place's culture) in
+  its `roaming`, where `roam` leaves them bound, buries a sacked town's dead,
+  brings priests, and lets a named soul go when its killer is dead.
+  `faithfulPass` (on arrival) and `freeLair` (when one of the dread falls)
+  lay souls to rest too. `feedLich` gives a lich a level per so many souls,
+  up to a cap, and `hordeGrowth` speeds its lair's regrowth. Haunted places
+  may curse delvers as places with dark tales do.
+- **Kidnapping** (`systems/kidnapping.ts`). `World.kidnappings` holds each
+  captive: the kidnapper, a named victim or one of the nameless of a town,
+  the hideout, the deadline and the ransom. A named captive's activity is
+  `held` (they make no decisions; `isHeld` counts it); the kidnapper lurks
+  at the hideout until the deadline. `considerKidnapping` (from
+  `considerCrime`) takes one of the nameless; `takeAlive` (in `reportAttack`,
+  for ambushes) takes a named victim at the killing blow, the encounter's
+  `taken` carrying them until `carryOff` at its end. `kidnapDay` resolves
+  them: a dead or captured kidnapper frees the captive (a rescue, credited),
+  a named captive may escape, kin or the town's house may pay, and at the
+  deadline the captive is let go (named ones `broken`, an effect) or killed
+  (a murder). `rescueAfterHunt` frees a fleeing kidnapper's captive and
+  raises their bounty. `kidnapping` is a crime kind, with heavy heat and
+  bounty, and adds years at sentencing.
+- **Saves**: version 10 (`toSouls`): no souls anywhere, nothing haunted, no
+  lich fed, nobody held. A 0.4.1 save is kept as a fixture.
+
 ---
 
 ## 5. UI ↔ simulation boundary

@@ -16,6 +16,8 @@ import { considerCrime } from './outlaws';
 import { newsDay } from './notoriety';
 import { justiceDay } from './justice';
 import { scheduleMoonRise, werewolvesDay } from './lycanthropy';
+import { soulsDay } from './souls';
+import { kidnapDay } from './kidnapping';
 import { hearTownLanguages } from './social';
 
 /** The daily job runs in the morning, so newcomers arrive by day, and markets clear. */
@@ -42,6 +44,7 @@ export function daily(ctx: SimContext, targetPopulation: number): void {
   weatherDay(ctx);
   wildsDay(ctx);
   werewolvesDay(ctx);
+  soulsDay(ctx);
 
   for (const location of ctx.world.locations.values()) {
     // Commoners grow, more slowly as the town fills up.
@@ -57,6 +60,7 @@ export function daily(ctx: SimContext, targetPopulation: number): void {
   justiceDay(ctx);
   lordsDay(ctx);
   dreadDay(ctx);
+  kidnapDay(ctx);
   // A full moon tonight, if anyone carries the werewolf's curse (0.4.1).
   scheduleMoonRise(ctx);
 

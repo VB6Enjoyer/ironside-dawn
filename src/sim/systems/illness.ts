@@ -109,7 +109,8 @@ function atRest(c: Character): boolean {
     kind === 'resting' ||
     kind === 'living' ||
     kind === 'convalescing' ||
-    kind === 'jailed'
+    kind === 'jailed' ||
+    kind === 'held'
   );
 }
 

@@ -16,6 +16,7 @@ import { MarketPanel } from '../components/MarketPanel';
 import { formatCount } from '../format';
 import { Prose, type LinkClick, type ProseLinks } from '../components/Prose';
 import { useQuery } from '../useHost';
+import { Restless } from '../components/Restless';
 
 export const KIND_NAMES = {
   town: 'Town',
@@ -252,6 +253,8 @@ export function PlacePage({
           </p>
         </section>
       )}
+
+      <Restless view={view} {...links} />
 
       {Object.keys(location.roaming).length > 0 && (
         <section className="card-section">

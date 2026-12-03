@@ -176,6 +176,73 @@ export type EventBody =
       }
     >
   | Body<'beast.cured', CharacterAt & { readonly by: 'priest' | 'wise' }>
+  /**
+   * Souls (0.4.2): a named soul lingers where they died; enough souls at a
+   * place raise its restless dead; souls are laid to rest; a lich grows from
+   * the souls its horde takes.
+   */
+  | Body<'soul.linger', CharacterAt>
+  | Body<
+      'soul.haunt',
+      { readonly locationId: LocationId; readonly creature: CreatureId; readonly souls: number }
+    >
+  | Body<
+      'soul.rest',
+      {
+        readonly locationId: LocationId;
+        readonly count: number;
+        /** A priest's visit, a faithful passer-by, a killer's end, or the fall of one of the dread. */
+        readonly by: 'priest' | 'faithful' | 'justice' | 'freed';
+        /** The faithful one, or the named soul at rest now its killer is dead. */
+        readonly characterId?: CharacterId;
+      }
+    >
+  | Body<'dread.feed', CharacterAt & { readonly level: number; readonly souls: number }>
+  /**
+   * Kidnapping (0.4.2): `characterId` is the kidnapper throughout, `victimId`
+   * the captive if named (else one of the nameless of `townId`). They take
+   * someone; the ransom is paid (by `payerId`, or the town); the captive is
+   * let go unpaid, killed, rescued (by `rescuerId`) or slips away.
+   */
+  | Body<
+      'kidnap.take',
+      CharacterAt & {
+        readonly victimId?: CharacterId;
+        readonly townId: LocationId;
+        readonly ransom: number;
+        /** Off the road, from their house in town, or beaten in a fight. */
+        readonly from: 'road' | 'house' | 'fight';
+      }
+    >
+  | Body<
+      'kidnap.ransom',
+      CharacterAt & {
+        readonly victimId?: CharacterId;
+        readonly townId: LocationId;
+        readonly gold: number;
+        readonly payerId?: CharacterId;
+      }
+    >
+  | Body<
+      'kidnap.release',
+      CharacterAt & { readonly victimId?: CharacterId; readonly townId: LocationId }
+    >
+  | Body<
+      'kidnap.death',
+      CharacterAt & { readonly victimId?: CharacterId; readonly townId: LocationId }
+    >
+  | Body<
+      'kidnap.rescue',
+      CharacterAt & {
+        readonly victimId?: CharacterId;
+        readonly townId: LocationId;
+        readonly rescuerId: CharacterId;
+      }
+    >
+  | Body<
+      'kidnap.escape',
+      CharacterAt & { readonly victimId: CharacterId; readonly townId: LocationId }
+    >
   | Body<'character.convalesce', CharacterAt & Decided>
   | Body<'character.levelup', CharacterAt & { readonly level: number }>
   | Body<'character.skill', CharacterAt & { readonly skill: SkillId; readonly rank: string }>
@@ -746,6 +813,16 @@ export const EVENT_IMPORTANCE: Record<EventType, Importance> = {
   'ally.left': Importance.Trivial,
   'ally.scout': Importance.Normal,
   'beast.afflicted': Importance.Normal,
+  'soul.linger': Importance.Normal,
+  'kidnap.take': Importance.Notable,
+  'kidnap.ransom': Importance.Notable,
+  'kidnap.release': Importance.Normal,
+  'kidnap.death': Importance.Notable,
+  'kidnap.rescue': Importance.Notable,
+  'kidnap.escape': Importance.Notable,
+  'soul.haunt': Importance.Notable,
+  'soul.rest': Importance.Normal,
+  'dread.feed': Importance.Notable,
   'beast.turn': Importance.Normal,
   'beast.suspected': Importance.Notable,
   'beast.cured': Importance.Notable,

@@ -28,15 +28,14 @@ town's market, or watch a dungeon's population change over time.
 
 ## Status
 
-The current version is **0.4.1, Body and Soul: beasts and storms**. War
-hounds fight at their owners' sides and hawks scout the roads, lords lend
-soldiers against raids, werewolves pass their curse to those they bite, and
-the afflicted turn beast under the full moon. Weather can settle over one
-place for a while: squalls, fog, a calm, or the gloom the dread draw over
-their lairs. It builds on **0.4.0, Body and Soul: the body**, which brought
-lasting effects, faith, sickness, plague, curses and a hardship setting, and
-on **0.3.0, the Outlaws Update**, which made crime a living part of every
-world. What changed in each version is in [`CHANGELOG.md`](CHANGELOG.md),
+The current version is **0.4.2, Body and Soul: the dead and the taken**,
+which completes Body and Soul. The unburied dead may linger where they fell
+and rise to haunt the place until their souls are laid to rest; liches feed
+on the souls their hordes take; and outlaws take people for ransom. **0.4.1**
+brought war hounds and hawks, werewolves and the full moon, and weather over
+one place; **0.4.0** lasting effects, faith, sickness, plague, curses and a
+hardship setting. Before them, **0.3.0, the Outlaws Update** made crime a
+living part of every world. What changed in each version is in [`CHANGELOG.md`](CHANGELOG.md),
 and players see it under "What's new" in the app.
 
 Phase 11 (Scale & Ship), the last of the plan, is built; the final name is

@@ -15,6 +15,7 @@ import { formatCount } from '../format';
 import { DANGER, KIND_NAMES, People, placeName, WEATHER_NAMES } from '../pages/PlacesPage';
 import { useQuery } from '../useHost';
 import { Prose, type ProseLinks } from './Prose';
+import { Restless } from './Restless';
 
 /** How many of those here, and of the latest events, the card shows. */
 const PEOPLE_SHOWN = 8;
@@ -172,6 +173,7 @@ export function PlaceCard({
           </>
         )}
       </section>
+      <Restless view={view} {...links} />
 
       {outlaws.length > 0 && (
         <section className="card-section">

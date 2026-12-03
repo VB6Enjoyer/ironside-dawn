@@ -1592,36 +1592,83 @@ same history event for event).
 **Goal:** The dead leave souls that linger or pass, and the living can be
 taken and held for ransom.
 
+Its questions were settled on 2026-12-03 (`BODY-AND-SOUL-0.4.md` §3), with
+one addition: a captive let go without the ransom paid comes back heavily
+weakened and wounded.
+
 ### Steps
 
-1. **Measure.** The world audit adds lingering souls by place, ghosts raised
-   and laid to rest, what the dread gain from souls, and kidnappings by how
-   they end.
+1. **Measure.** The world audit reports what 0.4.2 touches before it is
+   built: where people die (in town, in the wilds, in dungeons) and how many
+   bodies are hidden, murders by place, the dread (liches above all: their
+   levels, hordes, raids and how long they last), myths, and robberies and
+   ambushes; `npm run bench` times it. As they come, the audit adds
+   lingering souls by place, ghosts raised and laid to rest, what liches
+   gain from souls, and kidnappings by how they end. _Done:_ the
+   baseline is in `BODY-AND-SOUL-0.4.md` §7.
 
-2. **Souls and the restless dead.** When a sapient being dies, their soul
-   passes on or lingers: it lingers where many die and lie unburied
-   (battlefields, murder sites, hidden bodies, dungeons). Lingering souls
-   haunt (ghosts as creatures; myths grow there), and can be laid to rest at
-   shrines by priests. The dread feed on them: a lich grows stronger from the
-   souls of those its horde slays. Souls are what 0.5.0's dark magic absorbs.
+2. **Souls and the restless dead.** About half of those who die unburied in
+   a dungeon or the wilds leave a lingering soul, and the murdered and the
+   hidden dead always do; faith helps a soul pass on. Each place keeps a
+   count, and named characters who died so are kept as named souls (capped),
+   who haunt until their killer is dead. About ten souls at a place raise a
+   ghost there (yūrei in Japonic lands, draugar in Norse ones), and its myth
+   grows. Liches feed on the souls of those their horde kills, gaining levels
+   and a faster-growing horde, up to a cap. A sacked town keeps its dead's
+   souls for a while. Priests from nearby towns, faithful adventurers, and
+   the fall of one of the dread lay them to rest. _Done_ (`src/sim/systems/souls.ts`).
+   Small worlds leave few souls (about twenty named ones a century), so the
+   dead rise from three souls rather than ten, and a place stays haunted
+   until its last soul is laid, its ghosts bound to it. In the audit a small
+   world is haunted about three times a century and a large one about twenty
+   times in fifty years, each haunting lasting a year or so; liches gained
+   one to seventeen levels from souls across eight small worlds' centuries,
+   and still fell after six to eleven years on average.
 
-3. **Kidnapping.** Outlaws take people for ransom: mostly the unnamed (a
-   traveler off the road, a townsperson from their house), a crime in the
-   0.3.0 system; rarely a named character, beaten in a fight and taken, like
-   a capture but riskier for the kidnapper. Captives are held at a hideout;
-   ransom is asked of their family or town; paid, they are let go; hunters
-   may rescue them, and a rescue has a good chance of an immediate bounty on
-   the kidnapper. A captive may escape, or die. Much harder than murder, and
-   rarer. 0.5.0 turns it to dark magic's sacrifices.
+3. **Kidnapping.** Greedy, hard-hearted outlaws, gangs above all, take
+   people for ransom: mostly the unnamed (a traveler off the road, a
+   townsperson from their house), rarely a named adventurer or merchant
+   beaten in a fight and taken alive; never children. Captives are held at a
+   hideout in a wild place near the outlaw's haunts; ransom is asked of their
+   family, or their town for the unnamed, with about two weeks to pay. Paid,
+   they come home; unpaid, most are let go, heavily weakened and wounded, and
+   a few are killed. Hunters may rescue them, a rescue likely bringing an
+   immediate bounty, and a captive may slip away. Kidnapping weighs near a
+   murder in justice: years in prison, and death if the captive died. _Done_
+   (`src/sim/systems/kidnapping.ts`). Greedy, hard-hearted outlaws are
+   seldom short of gold, so it is wanting more, not need, that moves them,
+   rarely. In the audit eight small worlds over a century saw 12 kidnappings
+   against 21 murders, seven ransomed, three let go broken, one killed and
+   one escape; four large worlds over half a century saw 9 against 98
+   murders, seven ransomed or rescued.
 
 4. **Seen and told.** Haunted places on the map and in place pages, souls laid
-   to rest, the dread growing; kidnappings, ransoms, rescues and escapes in
-   the feed, life stories, justice records and the Halls.
+   to rest, liches growing; kidnappings, ransoms, rescues and escapes in the
+   feed, life stories, justice records and the Halls. The moon symbols beside
+   the date are drawn lighter, so every phase shows. _Done:_ haunted places are ringed on
+   the map and named on place cards and pages with their souls and any
+   captive held there; the Halls list the Haunted and those Taken for
+   Ransom; a lich's card counts the souls it fed on; life stories tell of
+   captivity, a soul that found no rest, and a lich's feeding; kidnapping
+   is among the charges a court reads out. The moon is drawn lighter.
 
 5. **Balance and release.** Targets: kidnappings rarer than murders, most
    ending in ransom or rescue; haunted places a handful per world, not
-   everywhere; liches stronger but beatable. Release 0.4.2 with a 0.4.1 save
-   as a fixture, and the architecture notes for all of 0.4.
+   everywhere; liches stronger but beatable; large worlds no more than about
+   10% slower than 0.4.1. Release 0.4.2 with a 0.4.1 save as a fixture, and
+   the architecture notes for all of 0.4. _Done:_ released as 0.4.2 on
+   2026-12-03. The last balancing found that ghosts waiting at a haunted
+   dungeon's door made it safer, not deadlier, so a dungeon's dead now walk
+   its chambers. Across eight small worlds over a century: 19 kidnappings
+   against 21 murders, 16 of them ransomed or rescued; liches fell after
+   about fourteen years on average; a place was haunted 25 times. Four large
+   worlds over half a century: 11 kidnappings against 97 murders. Adventurer
+   deaths match the code before souls within noise (792 against 835 on a
+   second set of eight seeds). Timed back to back with 0.4.1, large worlds
+   ran as fast (5,349 ms a world-year against 5,325) and small ones about 4%
+   slower (1,340 against 1,287). A 0.4.1 save is kept as a fixture, the
+   architecture notes cover all of 0.4, and `BODY-AND-SOUL-0.4.md` is
+   retired.
 
 ## 0.5.0 — The Magic Update
 

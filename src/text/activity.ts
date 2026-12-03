@@ -61,6 +61,15 @@ export function describeActivity(character: Character, names: NameResolver): Seg
       return [{ text: 'Delving in ' }, here, { text: `, chamber ${activity.room}` }];
     case 'fighting':
       return [{ text: 'Fighting for their life in ' }, here];
+    case 'held': {
+      const name = names.character(activity.kidnapperId)?.name ?? 'outlaws';
+      return [
+        { text: 'Held for ransom by ' },
+        { text: name, ref: { kind: 'character', id: activity.kidnapperId } },
+        { text: ' in ' },
+        here,
+      ];
+    }
     case 'jailed':
       if (activity.sentence === 'trial') return [{ text: 'In jail awaiting trial in ' }, here];
       return activity.sentence === 'death'

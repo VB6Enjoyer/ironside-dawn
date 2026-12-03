@@ -111,7 +111,7 @@ Species shift the odds; individuals decide.
 
 ---
 
-## 3b. Body and soul (0.4.0)
+## 3b. Body and soul (0.4)
 
 What happens to a person, beyond wounds:
 
@@ -131,8 +131,32 @@ What happens to a person, beyond wounds:
   dread, or a murdered soul's last breath. Priests and wise folk can lift
   them, time eases the lesser ones.
 
-Allies, beast shapes and local weather come in 0.4.1; souls and kidnapping
-in 0.4.2; magic acts through all of it in 0.5.0.
+- **Allies (0.4.1).** War hounds and hawks bought in town, wolves and wargs
+  tamed on the hunt, and soldiers a lord lends against raids and to hunters.
+  A hound fights at its owner's side and grows loyal; a hawk spots danger on
+  the road. They eat, grow old, are mourned, and pass to the family.
+- **The moon and the werewolf's curse (0.4.1).** One moon for the world, full
+  three nights in thirty. A werewolf's bite can pass its curse; under the
+  full moon the afflicted turn beast and may kill, unless they lock
+  themselves away. Their killings are the beast's, not murders, but towns
+  that learn of them grow wary, and hunters come. Priests can cure it, if
+  not too late.
+- **Weather over one place (0.4.1).** Squalls, fog and calms over a single
+  place for hours or days, and the unnatural gloom the dread draw over their
+  lairs and the towns they raid. It slows or speeds the roads, hides
+  ambushes, sways fights and harvests, and emboldens the undead.
+- **Souls (0.4.2).** The unburied dead, and the murdered above all, may
+  linger where they fell; faith helps a soul pass on. Where enough gather,
+  the dead rise (ghosts, or yūrei and draugar in their own lands) and stay
+  until every soul is laid to rest by priests, the faithful, or the fall of
+  the dread. A murdered soul rests when its killer dies. Liches feed on the
+  souls their hordes take.
+- **Kidnapping (0.4.2).** Greedy, hard-hearted outlaws take people for
+  ransom: mostly the nameless, now and then someone beaten in an ambush.
+  Paid, the captive comes home; unpaid, most are let go broken by it, and a
+  few are killed. Hunters can free them, and some slip away.
+
+Magic acts through all of it in 0.5.0.
 
 ## 4. Magic
 

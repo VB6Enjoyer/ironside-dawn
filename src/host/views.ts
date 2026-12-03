@@ -6,8 +6,10 @@ import {
   type ProfessionId,
 } from '../content';
 import {
+  ghostOf,
   goingPrice,
   houseQuote,
+  isHaunted,
   Importance,
   moneyHeld,
   priceIndex,
@@ -34,6 +36,8 @@ import type {
   FamilyTree,
   GoodQuote,
   HallsView,
+  HauntedEntry,
+  KidnapEntry,
   PrisonerEntry,
   HeroEntry,
   HouseEntry,
@@ -191,6 +195,18 @@ export function locationView(sim: Simulation, id: LocationId): LocationView | nu
       ? { id: region.id, name: region.name, biome: region.biome, weather: region.weather }
       : null,
     localWeather: localWeather(location, world.time),
+    souls: location.souls,
+    haunted: isHaunted(location),
+    namedSouls: world.namedSouls
+      .filter((s) => s.locationId === id)
+      .map((s) => summarize(world.characters.get(s.characterId)!)),
+    captives: world.kidnappings
+      .filter((k) => k.hideoutId === id)
+      .map((k) => ({
+        kidnapper: summarize(world.characters.get(k.kidnapperId)!),
+        victim: k.victimId ? summarize(world.characters.get(k.victimId)!) : null,
+        townId: k.townId,
+      })),
     lord: living(location.fortress?.lordId),
     territory: (location.fortress?.territory ?? []).map((t) => placeEntry(world.locations.get(t)!)),
     heldBy: holder ? placeEntry(holder) : null,
@@ -416,7 +432,77 @@ export function hallsView(sim: Simulation): HallsView {
       .sort((a, b) => b.startedAt - a.startedAt)
       .slice(0, HALL_SIZE)
       .map((p) => ({ ...p, raging: p.until > sim.world.time })),
+    haunted: hauntedOf(sim),
+    kidnappings: kidnappingsOf(sim),
   };
+}
+
+/** Places where the dead have risen, the most souls first (0.4.2). */
+function hauntedOf(sim: Simulation): HauntedEntry[] {
+  const world = sim.world;
+  return [...world.locations.values()]
+    .filter(isHaunted)
+    .sort((a, b) => b.souls - a.souls)
+    .slice(0, HALL_SIZE)
+    .map((l) => ({
+      placeId: l.id,
+      souls: l.souls,
+      ghost: ghostOf(l),
+      named: world.namedSouls
+        .filter((s) => s.locationId === l.id)
+        .map((s) => summarize(world.characters.get(s.characterId)!)),
+    }));
+}
+
+const KIDNAP_ENDS = {
+  'kidnap.ransom': 'ransomed',
+  'kidnap.release': 'let go',
+  'kidnap.death': 'killed',
+  'kidnap.rescue': 'rescued',
+  'kidnap.escape': 'escaped',
+} as const;
+
+/** Kidnappings: those held now, then how the latest ended, from the chronicle (0.4.2). */
+function kidnappingsOf(sim: Simulation): KidnapEntry[] {
+  const world = sim.world;
+  const person = (id: CharacterId) => summarize(world.characters.get(id)!);
+  const held: KidnapEntry[] = world.kidnappings.map((k) => ({
+    kidnapper: person(k.kidnapperId),
+    victim: k.victimId ? person(k.victimId) : null,
+    townId: k.townId,
+    hideoutId: k.hideoutId,
+    outcome: 'held',
+    at: k.since,
+    gold: k.ransom,
+    rescuer: null,
+  }));
+  const ended = sim.events
+    .query({ types: Object.keys(KIDNAP_ENDS) as (keyof typeof KIDNAP_ENDS)[], limit: HALL_SIZE })
+    .reverse()
+    .flatMap((e): KidnapEntry[] => {
+      if (!(e.type in KIDNAP_ENDS)) return [];
+      const data = e.data as {
+        characterId: CharacterId;
+        locationId: LocationId;
+        victimId?: CharacterId;
+        townId: LocationId;
+        gold?: number;
+        rescuerId?: CharacterId;
+      };
+      return [
+        {
+          kidnapper: person(data.characterId),
+          victim: data.victimId ? person(data.victimId) : null,
+          townId: data.townId,
+          hideoutId: data.locationId,
+          outcome: KIDNAP_ENDS[e.type as keyof typeof KIDNAP_ENDS],
+          at: e.t,
+          gold: data.gold ?? null,
+          rescuer: data.rescuerId ? person(data.rescuerId) : null,
+        },
+      ];
+    });
+  return [...held, ...ended];
 }
 
 /** Behind Bars lists the condemned first, then those awaiting trial, then those serving years. */
@@ -595,6 +681,7 @@ export function mapView(sim: Simulation): MapView {
       roaming: Object.values(l.roaming).reduce<number>((a, n) => a + (n ?? 0), 0),
       folk: Object.values(l.population).reduce<number>((a, n) => a + (n ?? 0), 0),
       weather: localWeather(l, world.time),
+      haunted: isHaunted(l),
     })),
     roads: [...world.routes.values()].map((r) => ({ a: r.a, b: r.b })),
     travelers,

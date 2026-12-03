@@ -85,6 +85,14 @@ export interface World {
   readonly heroes: CharacterId[];
   /** Local legends grown out of what happened (Phase 10), oldest first. */
   readonly myths: Myth[];
+  /**
+   * Named characters whose souls linger where they died (0.4.2; see
+   * `systems/souls.ts`), oldest first, capped: each also counts in its
+   * place's `souls`.
+   */
+  namedSouls: NamedSoul[];
+  /** Captives held for ransom now (0.4.2; see `systems/kidnapping.ts`). */
+  kidnappings: Kidnapping[];
   /** Deaths so far to each creature at each wild place, by "place|creature", toward a myth. */
   readonly omens: Record<string, number>;
 }
@@ -93,6 +101,32 @@ export interface World {
  * A local legend: something that has killed people at a place, as the folk
  * of the land tell it ("the kappa of the Yanagi Ford").
  */
+/**
+ * Someone held for ransom at an outlaw's hideout (0.4.2): a named character,
+ * or one of the nameless, from `townId`.
+ */
+export interface Kidnapping {
+  readonly kidnapperId: CharacterId;
+  /** The captive, if named; null for one of the nameless. */
+  readonly victimId: CharacterId | null;
+  /** The captive's town: asked to pay for the nameless, and where they go home to. */
+  readonly townId: LocationId;
+  readonly hideoutId: LocationId;
+  readonly since: number;
+  /** When, unpaid, the captive is let go or killed. */
+  readonly deadline: number;
+  readonly ransom: number;
+}
+
+/** A named character's soul, lingering where they died until laid to rest (0.4.2). */
+export interface NamedSoul {
+  readonly characterId: CharacterId;
+  readonly locationId: LocationId;
+  readonly since: number;
+  /** Whoever killed them: the soul haunts until they are dead. */
+  readonly killerId: CharacterId | null;
+}
+
 export interface Myth {
   readonly id: number;
   readonly locationId: LocationId;

@@ -38,12 +38,14 @@ const CHARGES: Record<CrimeKind, readonly [string, string]> = {
   holdup: ['a robbery at blade point', 'robberies at blade point'],
   extortion: ['extortion', 'extortion'],
   vandalism: ['vandalism', 'vandalism'],
+  kidnapping: ['a kidnapping', 'kidnappings'],
 };
 
 /** "two murders, three burglaries and a theft", gravest first; or empty. */
 export function chargesPhrase(charges: Charges): string {
   const order: CrimeKind[] = [
     'murder',
+    'kidnapping',
     'robbery',
     'holdup',
     'waylay',

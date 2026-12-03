@@ -115,6 +115,25 @@ describe('save files from earlier releases', () => {
     expect(everyone.some((c) => c.effects.some((e) => e.kind === 'ill-luck'))).toBe(true);
   });
 
+  it('carry a 0.4.1 world on with its allies and curse, and no souls or captives yet', () => {
+    const game = open('save-0.4.1.json.gz');
+    expect(game.madeWith).toBe('0.4.1');
+    const sim = createSimulation({ seed: game.seed, restore: game.world, watch: 'none' });
+    const everyone = [...sim.world.characters.values()];
+    // What 0.4.1 carried comes along: the save was made with allies kept, the curse
+    // carried, and weather over a place.
+    expect(everyone.some((c) => c.allies.length > 0)).toBe(true);
+    expect(everyone.some((c) => c.lycanthropy !== null)).toBe(true);
+    expect([...sim.world.locations.values()].some((l) => l.localWeather !== null)).toBe(true);
+    for (const c of everyone) expect(c.soulsFed).toBe(0);
+    for (const place of sim.world.locations.values()) {
+      expect(place.souls).toBe(0);
+      expect(place.haunted).toBe(false);
+    }
+    expect(sim.world.namedSouls).toEqual([]);
+    expect(sim.world.kidnappings).toEqual([]);
+  });
+
   it('refuse, saying why, what this version cannot load', () => {
     const game = open('save-0.1.0.json.gz');
     const file = (world: object) =>

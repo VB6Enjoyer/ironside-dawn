@@ -182,6 +182,16 @@ export interface LocationView {
   } | null;
   /** Weather lying over it for a while, over its region's (0.4.1). */
   readonly localWeather: LocalWeatherId | null;
+  /** Souls lingering here, whether its dead have risen, and the named among them (0.4.2). */
+  readonly souls: number;
+  readonly haunted: boolean;
+  readonly namedSouls: readonly CharacterSummary[];
+  /** Kidnappers holding captives here now (0.4.2). */
+  readonly captives: readonly {
+    readonly kidnapper: CharacterSummary;
+    readonly victim: CharacterSummary | null;
+    readonly townId: LocationId;
+  }[];
   /** Fortresses: who holds it, and the places it protects. */
   readonly lord: CharacterSummary | null;
   readonly territory: readonly PlaceEntry[];
@@ -331,6 +341,33 @@ export interface HallsView {
   readonly hanged: readonly FallenEntry[];
   /** Plagues, raging and past, the latest first (0.4.0). */
   readonly plagues: readonly PlagueEntry[];
+  /** Places where the dead have risen, the most souls first (0.4.2). */
+  readonly haunted: readonly HauntedEntry[];
+  /** Kidnappings: those held now, then how the latest ended (0.4.2). */
+  readonly kidnappings: readonly KidnapEntry[];
+}
+
+/** A haunted place (0.4.2): its souls, the restless dead risen there, and named souls among them. */
+export interface HauntedEntry {
+  readonly placeId: LocationId;
+  readonly souls: number;
+  readonly ghost: CreatureId;
+  readonly named: readonly CharacterSummary[];
+}
+
+/** One kidnapping (0.4.2), held now or ended. */
+export interface KidnapEntry {
+  readonly kidnapper: CharacterSummary;
+  /** The captive, if named; else one of the nameless of `townId`. */
+  readonly victim: CharacterSummary | null;
+  readonly townId: LocationId;
+  readonly hideoutId: LocationId;
+  readonly outcome: 'held' | 'ransomed' | 'let go' | 'killed' | 'rescued' | 'escaped';
+  /** When it began, if held; when it ended, otherwise. */
+  readonly at: number;
+  /** The ransom asked, or paid. */
+  readonly gold: number | null;
+  readonly rescuer: CharacterSummary | null;
 }
 
 export interface PlagueEntry {
@@ -489,6 +526,8 @@ export interface MapPlace extends PlaceEntry {
   readonly folk: number;
   /** Weather lying over it for a while, over its region's (0.4.1). */
   readonly weather: LocalWeatherId | null;
+  /** Haunted by its dead (0.4.2). */
+  readonly haunted: boolean;
 }
 
 export interface MapTraveler {

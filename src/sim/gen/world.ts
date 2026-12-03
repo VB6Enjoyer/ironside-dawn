@@ -85,6 +85,8 @@ export function createWorldState(
       roaming: def.haunt ? { [def.haunt.creature]: Math.ceil(def.haunt.max / 2) } : {},
       haunt: def.haunt ?? null,
       localWeather: null,
+      souls: 0,
+      haunted: false,
       fortress:
         def.kind === 'fortress'
           ? {
@@ -148,6 +150,8 @@ export function createWorldState(
     ledger: { minted: {}, burned: {} },
     heroes: [],
     myths: [],
+    namedSouls: [],
+    kidnappings: [],
     omens: {},
   };
   for (const location of locations.values()) {

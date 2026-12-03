@@ -35,6 +35,7 @@ import { adventurerFighter } from './condition';
 import { isNight } from '../core/moon';
 import { localWeatherAt, stormAt } from './weather';
 import { afflictBitten, beastKilled, inForm, isWerewolf } from './lycanthropy';
+import { carryOff, rescueAfterHunt, takeAlive } from './kidnapping';
 import { die } from './death';
 import { dreadFell, dreadKilled } from './dread';
 import { anyCurse, layCurse } from './curses';
@@ -533,6 +534,15 @@ function reportAttack(
     return;
   }
   const victim = world.characters.get(target.id)!;
+  // A kidnapper may take them alive instead (0.4.2).
+  if (
+    attacker.kind === 'character' &&
+    attacker.side === 1 &&
+    takeAlive(ctx, encounter, world.characters.get(attacker.id)!, victim)
+  ) {
+    fighters[action.target]!.out = 'fled';
+    return;
+  }
   encounter.out[victim.id] = 'dead';
   if (attacker.kind === 'character') {
     killCharacter(ctx, victim, world.characters.get(attacker.id)!, encounter);
@@ -889,18 +899,24 @@ function end(ctx: SimContext, encounter: Encounter, winner: Side | null): void {
   }
 
   // Taken alive in a hunt the hunters won: led away. If the outlaws won, their own free them.
-  const captured = everyoneIn(encounter).filter((id) => encounter.out[id] === 'captured');
+  const captured = everyoneIn(encounter).filter(
+    (id) => encounter.out[id] === 'captured' && !encounter.taken?.[id],
+  );
   if (captured.length > 0 && winner === 0) {
     const place = world.locations.get(encounter.locationId)!;
     const captors = standingOn(0).map((id) => world.characters.get(id)!);
     for (const id of captured) capture(ctx, world.characters.get(id)!, captors, place, 'takedown');
   }
+  // Captives taken in an ambush the outlaws won are carried off; a hunt won
+  // frees a kidnapper's captive (0.4.2).
+  carryOff(ctx, encounter, winner);
+  rescueAfterHunt(ctx, encounter, winner);
   // Everywhere else, survivors pick up their lives where they are. A hunt,
   // won or not, scratches the same itch as a delve.
   for (const id of everyoneIn(encounter)) {
     if (!alive(id)) continue;
     const c = world.characters.get(id)!;
-    if (c.captive) continue;
+    if (c.captive || c.activity.kind === 'held') continue;
     if (encounter.kind === 'hunt') satisfy(c, 'purpose', 0.6);
     if (settleAfterFight(ctx, c)) continue;
     moveTo(world, c, encounter.locationId);

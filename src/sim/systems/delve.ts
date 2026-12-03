@@ -3,6 +3,7 @@ import { MINUTE } from '../core/time';
 import type { SimContext } from '../context';
 import type { Character, DelveProgress, Dungeon, Item, Location, LootItem, Motive } from '../model';
 import { fetchFromInn, leaveAtInn } from './allies';
+import { ghostOf, isHaunted } from './souls';
 import { startDelveFight } from './combat';
 import { isDizzy, modifier, retreatThreshold } from './condition';
 import { die } from './death';
@@ -73,9 +74,9 @@ export function enterDelve(
   drinkDraughts(ctx, character, location);
   // A hound may be left at the inn before a place that frightens its owner (0.4.1).
   leaveAtInn(ctx, [character, ...companions], location);
-  // A place with dark tales told of it may leave its mark (0.4.0).
+  // A place with dark tales told of it, or haunted by its dead (0.4.2), may leave its mark (0.4.0).
   if (
-    ctx.world.myths.some((m) => m.locationId === location.id) &&
+    (isHaunted(location) || ctx.world.myths.some((m) => m.locationId === location.id)) &&
     ctx.rng.people.chance(curseOdds(ctx.world, HAUNTED))
   ) {
     layCurse(ctx, character, 'ill-luck', 'haunt', location.id);
@@ -168,7 +169,7 @@ export function delveStep(ctx: SimContext, character: Character): void {
   const outcome = rng.weighted(roomOdds(dungeon));
   switch (outcome) {
     case 'fight': {
-      const species = pickInhabitant(ctx, dungeon, room);
+      const species = pickInhabitant(ctx, location, room);
       if (species) {
         const def = creatureDef(species);
         const available = dungeon.population[species] ?? 0;
@@ -338,14 +339,19 @@ function avoidFight(
   return success;
 }
 
-function pickInhabitant(ctx: SimContext, dungeon: Dungeon, room: number): CreatureId | null {
+function pickInhabitant(ctx: SimContext, location: Location, room: number): CreatureId | null {
+  const dungeon = location.dungeon!;
   const options: [CreatureId, number][] = [];
-  for (const { creature } of dungeon.def.inhabitants) {
+  const consider = (creature: CreatureId) => {
     const count = dungeon.population[creature] ?? 0;
-    if (count <= 0) continue;
+    if (count <= 0) return;
     const bias = 1 + DEPTH_BIAS * (room - 1) * (creatureDef(creature).level - 1);
     options.push([creature, count * bias]);
-  }
+  };
+  for (const { creature } of dungeon.def.inhabitants) consider(creature);
+  // The restless dead of a haunted dungeon walk its chambers too (0.4.2).
+  const ghost = ghostOf(location);
+  if (!dungeon.def.inhabitants.some((i) => i.creature === ghost)) consider(ghost);
   return options.length > 0 ? ctx.rng.delve.weighted(options) : null;
 }
 

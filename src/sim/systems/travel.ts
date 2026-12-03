@@ -11,6 +11,7 @@ import { travelFactor } from './weather';
 import { waylay } from './wilds';
 import { captiveOf, tryEscape } from './justice';
 import { moveTo } from './whereabouts';
+import { faithfulPass } from './souls';
 
 export type TravelReason = EventOfType<'travel.depart'>['data']['reason'];
 
@@ -87,6 +88,8 @@ export function finishLeg(
       [character.id, ...companions.map((c) => c.id)],
       here,
     );
+    // The faithful may lay a lingering soul to rest (0.4.2).
+    faithfulPass(ctx, character, place);
     // A long march wears out everyone on it (0.4.0).
     const setOutAt = activity.setOutAt ?? activity.leg.departedAt;
     if (ctx.world.time - setOutAt >= LONG_MARCH) {

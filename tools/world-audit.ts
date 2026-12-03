@@ -15,6 +15,7 @@ import { availableParallelism } from 'node:os';
 import { parseArgs } from 'node:util';
 
 import { SPECIES } from '../src/content';
+import { isHaunted } from '../src/sim/systems/souls';
 import {
   ageOf,
   createSimulation,
@@ -141,6 +142,46 @@ interface WorldReport {
   };
   /** Local weather (0.4.1): spells of it by kind and source, and hours under each kind. */
   readonly localWeather: { spells: Tally<string>; hours: Tally<string> };
+  /**
+   * What 0.4.2 touches (souls, kidnapping), from its 0.4.1 baseline: where
+   * people die and how many bodies are hidden, murders by place, the dread by
+   * kind (risen, fallen, years held, raids led, people killed, levels), myths,
+   * and robbery.
+   */
+  readonly deathPlaces: { all: Tally<string>; murders: Tally<string>; hidden: number };
+  readonly dreadKinds: Record<
+    string,
+    {
+      risen: number;
+      fallen: number;
+      years: number;
+      raids: number;
+      killed: number;
+      /** Killed by its horde: named folk in its lair, and townsfolk lost to its sackings. */
+      hordeKilled: number;
+      levels: number[];
+    }
+  >;
+  readonly myths: { born: number; ended: number };
+  /**
+   * Souls (0.4.2): named souls left lingering, places haunted, souls laid to
+   * rest by whom, levels liches gained from souls, and at the end the places
+   * with souls, haunted places, and named souls still kept.
+   */
+  readonly souls: {
+    lingered: number;
+    haunted: number;
+    rested: Tally<string>;
+    fed: number;
+    withSouls: number;
+    hauntedAtEnd: number;
+    namedAtEnd: number;
+    /** Haunted places summed over the monthly looks, for how many there are at a time. */
+    hauntedLooks: number;
+  };
+  readonly robbery: { ambushes: number; robberies: number; crimes: Tally<string>; claimed: number };
+  /** Kidnappings (0.4.2): taken (by how, named or not), and how each ended. */
+  readonly kidnappings: { taken: Tally<string>; ended: Tally<string>; ransoms: number };
   /** Fights adventurers were in, how they ended, and how many died in them. */
   readonly fights: { started: number; won: number; escaped: number; deaths: number };
   /** Delves begun, fled, and deaths in dungeons. */
@@ -225,6 +266,31 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
     keptAtEnd: {},
   };
   const withAllies = new Set<CharacterId>();
+  const deathPlaces: WorldReport['deathPlaces'] = { all: {}, murders: {}, hidden: 0 };
+  const dreadKinds: WorldReport['dreadKinds'] = {};
+  const dreadOf = (species: string) =>
+    (dreadKinds[species] ??= {
+      risen: 0,
+      fallen: 0,
+      years: 0,
+      raids: 0,
+      killed: 0,
+      hordeKilled: 0,
+      levels: [],
+    });
+  const myths = { born: 0, ended: 0 };
+  const souls: WorldReport['souls'] = {
+    lingered: 0,
+    haunted: 0,
+    rested: {},
+    fed: 0,
+    withSouls: 0,
+    hauntedAtEnd: 0,
+    namedAtEnd: 0,
+    hauntedLooks: 0,
+  };
+  const robbery: WorldReport['robbery'] = { ambushes: 0, robberies: 0, crimes: {}, claimed: 0 };
+  const kidnappings: WorldReport['kidnappings'] = { taken: {}, ended: {}, ransoms: 0 };
   const localWeather: WorldReport['localWeather'] = { spells: {}, hours: {} };
   const beasts: WorldReport['beasts'] = {
     met: 0,
@@ -258,6 +324,58 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
         if (e.data.foes.some((f) => f.kind === 'creature' && f.ref.species === 'werewolf')) {
           beasts.met++;
         }
+        break;
+      case 'soul.linger':
+        souls.lingered++;
+        break;
+      case 'soul.haunt':
+        souls.haunted++;
+        break;
+      case 'soul.rest':
+        add(souls.rested, e.data.by, e.data.count);
+        break;
+      case 'dread.feed':
+        souls.fed++;
+        break;
+      case 'kidnap.take':
+        add(kidnappings.taken, e.data.from);
+        break;
+      case 'kidnap.ransom':
+        add(kidnappings.ended, 'ransomed');
+        kidnappings.ransoms += e.data.gold;
+        break;
+      case 'kidnap.release':
+        add(kidnappings.ended, 'let go');
+        break;
+      case 'kidnap.death':
+        add(kidnappings.ended, 'killed');
+        break;
+      case 'kidnap.rescue':
+        add(kidnappings.ended, 'rescued');
+        break;
+      case 'kidnap.escape':
+        add(kidnappings.ended, 'escaped');
+        break;
+      case 'myth.born':
+        myths.born++;
+        break;
+      case 'myth.end':
+        myths.ended++;
+        break;
+      case 'outlaw.ambush':
+        robbery.ambushes++;
+        break;
+      case 'crime.robbery':
+        robbery.robberies++;
+        break;
+      case 'crime.commit':
+        add(robbery.crimes, e.data.crime);
+        break;
+      case 'crime.conceal':
+        deathPlaces.hidden++;
+        break;
+      case 'bounty.claim':
+        robbery.claimed++;
         break;
       case 'weather.local':
         add(
@@ -315,17 +433,28 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
         break;
       }
       case 'raid.sack':
-        raids.sacked++;
+      case 'raid.repelled': {
+        if (e.type === 'raid.sack') raids.sacked++;
+        else raids.repelled++;
+        const leader = e.data.leaderId ? sim.world.characters.get(e.data.leaderId) : undefined;
+        if (leader) {
+          dreadOf(leader.species).raids++;
+          if (e.type === 'raid.sack') dreadOf(leader.species).hordeKilled += e.data.lost;
+        }
         break;
-      case 'raid.repelled':
-        raids.repelled++;
-        break;
+      }
       case 'dread.rise':
         raids.risen++;
+        dreadOf(sim.world.characters.get(e.data.characterId)!.species).risen++;
         break;
-      case 'dread.fall':
+      case 'dread.fall': {
         raids.fallen++;
+        const kind = dreadOf(sim.world.characters.get(e.data.characterId)!.species);
+        kind.fallen++;
+        kind.years += (e.t - e.data.since) / (360 * 86_400);
+        kind.levels.push(sim.world.characters.get(e.data.characterId)!.level);
         break;
+      }
       case 'market.shock':
         if (e.data.shock === 'failed-harvest') failedHarvests++;
         break;
@@ -356,6 +485,20 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
         const c = sim.world.characters.get(e.data.characterId)!;
         const cause = causeOf(e.data.cause);
         withAllies.delete(c.id);
+        if (cause !== 'departed') {
+          const placeKind = sim.world.locations.get(e.data.locationId)?.kind ?? 'unknown';
+          add(deathPlaces.all, placeKind);
+          if (cause === 'murder') add(deathPlaces.murders, placeKind);
+        }
+        if (e.data.cause.kind === 'character') {
+          const killer = sim.world.characters.get(e.data.cause.characterId);
+          if (killer?.calling === 'dread') dreadOf(killer.species).killed++;
+        }
+        if (e.data.cause.kind === 'creature') {
+          const masterId = sim.world.locations.get(e.data.locationId)?.dungeon?.masterId;
+          const master = masterId ? sim.world.characters.get(masterId) : undefined;
+          if (master) dreadOf(master.species).hordeKilled++;
+        }
         if (e.data.cause.kind === 'character' && e.data.cause.ally) allies.killedPeople++;
         if (e.data.cause.kind === 'character' && e.data.cause.form) beasts.kills++;
         if (c.lycanthropy) beasts.afflictedDied++;
@@ -437,6 +580,9 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
       }
       if (c.activity.kind === 'convalescing') looks.laidUp++;
     }
+    for (const place of sim.world.locations.values()) {
+      if (isHaunted(place)) souls.hauntedLooks++;
+    }
     if (month % (LOOK_YEARS * 12) === 0) lookAtEra();
   }
   const ms = Math.round(performance.now() - began);
@@ -452,6 +598,8 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
     if (word) add(faith, word);
     if (!c.death) for (const a of c.allies) add(allies.keptAtEnd, `${c.calling} ${a.species}`);
     if (!c.death && c.lycanthropy) beasts.livingAtEnd++;
+    // The dread still standing, by their level now.
+    if (!c.death && c.calling === 'dread') dreadOf(c.species).levels.push(c.level);
   }
   return {
     seed,
@@ -475,6 +623,17 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
     allies,
     beasts,
     localWeather,
+    deathPlaces,
+    kidnappings,
+    dreadKinds,
+    myths,
+    souls: {
+      ...souls,
+      withSouls: [...sim.world.locations.values()].filter((l) => l.souls > 0).length,
+      hauntedAtEnd: [...sim.world.locations.values()].filter(isHaunted).length,
+      namedAtEnd: sim.world.namedSouls.length,
+    },
+    robbery,
     fights,
     delves,
     eras,
@@ -716,6 +875,65 @@ function report(reports: readonly WorldReport[], adventurers: number, years: num
   const d = reports.map((r) => r.delves);
   const started = sum(f.map((x) => x.started));
   const entered = sum(d.map((x) => x.entered));
+  console.log('\nWhat 0.4.2 touches (all worlds)');
+  const dp = reports.map((x) => x.deathPlaces);
+  const places = merge(dp.map((d) => d.all));
+  const placeShares = (t: Tally<string>) => {
+    const n = total(t);
+    if (n === 0) return 'none';
+    return Object.entries(t)
+      .sort((a, b) => (b[1] as number) - (a[1] as number))
+      .map(([k, v]) => `${k} ${v} (${pct((v as number) / Math.max(1, n))})`)
+      .join(', ');
+  };
+  console.log(`  deaths by place: ${placeShares(places)}`);
+  console.log(
+    `  murders by place: ${placeShares(merge(dp.map((d) => d.murders)))}; bodies hidden ${sum(dp.map((d) => d.hidden))}`,
+  );
+  const dreadSpecies = new Set(reports.flatMap((x) => Object.keys(x.dreadKinds)));
+  for (const kind of dreadSpecies) {
+    const all = reports.map((x) => x.dreadKinds[kind]).filter((k) => k !== undefined);
+    const fallen = sum(all.map((k) => k.fallen));
+    const levels = all.flatMap((k) => k.levels);
+    console.log(
+      `  the dread, ${kind}: risen ${sum(all.map((k) => k.risen))}, fallen ${fallen} after ${(
+        sum(all.map((k) => k.years)) / Math.max(1, fallen)
+      ).toFixed(
+        1,
+      )} years on average; raids led ${sum(all.map((k) => k.raids))}; people killed ${sum(
+        all.map((k) => k.killed),
+      )}, by its horde ${sum(all.map((k) => k.hordeKilled))}; levels at the fall or the end ${levels.length > 0 ? `${Math.min(...levels)}–${Math.max(...levels)}` : 'none'}`,
+    );
+  }
+  const so = reports.map((x) => x.souls);
+  console.log(
+    `  souls: ${sum(so.map((x) => x.lingered))} named souls lingered; places haunted ${sum(
+      so.map((x) => x.haunted),
+    )} times; laid to rest ${listed(merge(so.map((x) => x.rested)))}; levels liches gained from souls ${sum(
+      so.map((x) => x.fed),
+    )}; at the end ${sum(so.map((x) => x.withSouls))} places with souls, ${sum(
+      so.map((x) => x.hauntedAtEnd),
+    )} haunted, ${sum(so.map((x) => x.namedAtEnd))} named souls; haunted places at a time in each world ${(
+      sum(so.map((x) => x.hauntedLooks)) / Math.max(1, sum(reports.map((r) => r.years * 12)))
+    ).toFixed(1)}`,
+  );
+  const kd = reports.map((x) => x.kidnappings);
+  const ransoms = sum(kd.map((x) => x.ransoms));
+  const ransomed = sum(kd.map((x) => x.ended.ransomed ?? 0));
+  console.log(
+    `  kidnappings: taken ${listed(merge(kd.map((x) => x.taken)))}; ended ${listed(
+      merge(kd.map((x) => x.ended)),
+    )}; ransoms ${ransomed > 0 ? Math.round(ransoms / ransomed) : 0} gold on average`,
+  );
+  const my = reports.map((x) => x.myths);
+  console.log(`  myths born ${sum(my.map((m) => m.born))}, ended ${sum(my.map((m) => m.ended))}`);
+  const rb = reports.map((x) => x.robbery);
+  console.log(
+    `  ambushes ${sum(rb.map((r) => r.ambushes))}, travelers robbed ${sum(rb.map((r) => r.robberies))}; other crimes: ${listed(
+      merge(rb.map((r) => r.crimes)),
+    )}; bounties claimed ${sum(rb.map((r) => r.claimed))}`,
+  );
+
   console.log('\nFights and delves (all worlds)');
   console.log(
     `  fights ${started}: won ${pct(sum(f.map((x) => x.won)) / started)}, escaped ${pct(

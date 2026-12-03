@@ -155,6 +155,8 @@ export interface Character {
    * a werewolf's, from moonrise to dawn. Null in their own.
    */
   form: { readonly creature: CreatureId; readonly until: number } | null;
+  /** The dread: souls a lich has fed on, of those its horde killed (0.4.2). */
+  soulsFed: number;
   /** Healing draughts carried, drunk when a fight goes badly. */
   potions: number;
   /**
@@ -380,6 +382,13 @@ export type Activity =
       readonly since: number;
       readonly until: number;
       readonly sentence: 'trial' | 'prison' | 'death';
+    }
+  /** Held for ransom by `kidnapperId` at their hideout, until let go, rescued or escaped (0.4.2). */
+  | {
+      readonly kind: 'held';
+      readonly kidnapperId: CharacterId;
+      readonly since: number;
+      readonly until: number;
     }
   | { readonly kind: 'dead' };
 

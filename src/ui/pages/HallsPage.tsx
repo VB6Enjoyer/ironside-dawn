@@ -8,11 +8,16 @@ import {
   type NameResolver,
 } from '../../text';
 import { formatCount, lifeYears } from '../format';
+import { creatureDef } from '../../content';
+import type { KidnapEntry } from '../../host';
 import { Prose, type ProseLinks } from '../components/Prose';
 import { useQuery } from '../useHost';
 import type { CharacterId } from '../../sim';
 
-/** Hall of Heroes, the Dread, Legends, Great Houses, Most Wanted, Behind Bars, the Gallows, the Plagues, and the Graveyard. */
+/**
+ * Hall of Heroes, the Dread, Legends, Great Houses, Most Wanted, Behind Bars,
+ * the Gallows, the Plagues, the Haunted, Taken for Ransom, and the Graveyard.
+ */
 export function HallsPage({
   host,
   names,
@@ -333,6 +338,73 @@ export function HallsPage({
       </section>
 
       <section className="hall">
+        <h2>The Haunted</h2>
+        <p className="muted">Places where the dead have risen, the most restless first.</p>
+        {halls.haunted.length === 0 ? (
+          <p className="muted">The dead rest, for now.</p>
+        ) : (
+          <ol className="graveyard">
+            {halls.haunted.map((h) => (
+              <li key={h.placeId}>
+                <div>
+                  {place(h.placeId)}
+                  <span className="muted">
+                    {' '}
+                    · {creatureDef(h.ghost).plural} · {formatCount(h.souls)}{' '}
+                    {h.souls === 1 ? 'soul' : 'souls'}
+                  </span>
+                </div>
+                {h.named.length > 0 && (
+                  <div className="epitaph muted">
+                    Among them{' '}
+                    {h.named.map((c, i) => (
+                      <span key={c.id}>
+                        {i > 0 && (i === h.named.length - 1 ? ' and ' : ', ')}
+                        {who(c.id, c.name)}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+      <section className="hall">
+        <h2>Taken for Ransom</h2>
+        <p className="muted">Those held now, then how the latest kidnappings ended.</p>
+        {halls.kidnappings.length === 0 ? (
+          <p className="muted">Nobody has been taken.</p>
+        ) : (
+          <ol className="graveyard">
+            {halls.kidnappings.map((k) => (
+              <li key={`${k.kidnapper.id}-${k.at}`}>
+                <div>
+                  {k.victim ? (
+                    who(k.victim.id, k.victim.name)
+                  ) : (
+                    <>A captive from {place(k.townId)}</>
+                  )}
+                  <span className="muted">, taken by </span>
+                  {who(k.kidnapper.id, k.kidnapper.name)}
+                </div>
+                <div className="epitaph">
+                  <span className={OUTCOME_MARKS[k.outcome]}>{OUTCOME_WORDS[k.outcome]}</span>
+                  {k.rescuer && <> by {who(k.rescuer.id, k.rescuer.name)}</>}
+                  <span className="muted">
+                    {k.gold !== null &&
+                      ` · ${formatCount(k.gold)} gold${k.outcome === 'held' ? ' asked' : ''}`}{' '}
+                    · {place(k.hideoutId)} · {formatTimestamp(k.at)}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+      <section className="hall">
         <h2>The Graveyard</h2>
         <p className="muted">The most recently fallen.</p>
         {halls.fallen.length === 0 ? (
@@ -361,3 +433,19 @@ export function HallsPage({
     </div>
   );
 }
+
+/** How a kidnapping stands, in a word or two, and its mark (0.4.2). */
+const OUTCOME_WORDS: Record<KidnapEntry['outcome'], string> = {
+  held: 'Held now',
+  ransomed: 'Ransomed',
+  'let go': 'Let go, unransomed',
+  killed: 'Killed',
+  rescued: 'Rescued',
+  escaped: 'Escaped',
+};
+const OUTCOME_MARKS: Partial<Record<KidnapEntry['outcome'], string>> = {
+  held: 'mark mark-crime',
+  killed: 'mark mark-death',
+  rescued: 'mark mark-living',
+  escaped: 'mark mark-living',
+};

@@ -34,6 +34,8 @@ const HEAT: Record<CrimeKind, number> = {
   holdup: 1.5,
   extortion: 1,
   vandalism: 0.8,
+  // Near a murder (0.4.2).
+  kidnapping: 3,
 };
 /** Each this much gold taken or ruined weighs like one more crime. */
 const HEAT_PER_GOLD = 1 / 100;
@@ -197,6 +199,7 @@ const BOUNTY: Record<CrimeKind, number> = {
   holdup: 20,
   extortion: 10,
   vandalism: 5,
+  kidnapping: 50,
 };
 const BOUNTY_SHARE = 0.25;
 /** The most a town will put on anyone's head, and what each murder adds to that. */

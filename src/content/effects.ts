@@ -63,6 +63,8 @@ export const EFFECTS = {
   weakened: { name: 'weakened', cost: false, mods: { health: -0.15, recovery: -0.25 }, hours: [72, 48] },
   /** Worn out by a long march: slower in a fight, and slow to recover. */
   worn: { name: 'worn out', cost: false, mods: { attack: -1, defense: -1, recovery: -0.2 }, hours: [8, 8] },
+  /** Let go by kidnappers with no ransom paid (0.4.2): starved, beaten and shaken, for weeks. */
+  broken: { name: 'broken by captivity', cost: false, mods: { health: -0.3, attack: -2, defense: -2, recovery: -0.3, nerve: -0.15 }, hours: [240, 240] },
 } as const satisfies Record<string, EffectDef>;
 
 export type EffectId = keyof typeof EFFECTS;
@@ -72,7 +74,17 @@ export const DIZZY_PENALTY = 2;
 
 /** Where a lasting effect came from (0.4.0), as the log tells it. */
 export type EffectSource =
-  'inn' | 'home' | 'feast' | 'meal' | 'luck' | 'shrine' | 'tonic' | 'near-death' | 'march';
+  | 'inn'
+  | 'home'
+  | 'feast'
+  | 'meal'
+  | 'luck'
+  | 'shrine'
+  | 'tonic'
+  | 'near-death'
+  | 'march'
+  /** Held for ransom, and let go unpaid (0.4.2). */
+  | 'captivity';
 
 /** The curses (0.4.0): lasting effects laid on someone, lifted by time, priests or wise folk. */
 export const CURSES = ['ill-luck', 'wasting', 'weakness', 'marked'] as const;

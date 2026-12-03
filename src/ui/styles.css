@@ -237,6 +237,11 @@ code {
   font-style: italic;
 }
 
+/* Drawn lighter so every phase shows on the dark clock, the new moon too (0.4.2). */
+.clock .moon > [aria-hidden='true'] {
+  filter: grayscale(0.2) brightness(1.7);
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -1693,6 +1698,15 @@ button.link-button {
   width: 14px;
   height: 14px;
   border-radius: 3px;
+}
+
+/* A haunted place (0.4.2): a pale ring, as on the map. */
+.map-legend .ring {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid;
+  border-radius: 50%;
 }
 
 /* Weather over one place (0.4.1): a soft halo, as on the map. */
