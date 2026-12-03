@@ -2,7 +2,7 @@ import { creatureDef, type CreatureId } from '../../content';
 import type { SimContext } from '../context';
 import type { Character, Location } from '../model';
 import { hawkSpots } from './allies';
-import { hordeGrowth } from './souls';
+import { ghostOf, hordeGrowth, isHaunted } from './souls';
 import { startCreatureFight, type Horde } from './combat';
 import { raidTown } from './raids';
 import { roadsFrom } from './roads';
@@ -100,10 +100,13 @@ function roam(ctx: SimContext, location: Location): void {
   const species = Object.keys(location.roaming) as CreatureId[];
   if (species.length === 0) return;
   const rng = ctx.rng.ecology;
+  // The restless dead are bound to the place they haunt, and don't drift away (0.4.2).
+  const bound = isHaunted(location) ? ghostOf(location) : null;
   let total = 0;
   for (const creature of species) {
     const count = location.roaming[creature] ?? 0;
-    const left = count - stochasticRound(rng.next(), count * ROAMING_DECAY);
+    const drift = creature === bound ? 0 : stochasticRound(rng.next(), count * ROAMING_DECAY);
+    const left = count - drift;
     if (left > 0) location.roaming[creature] = left;
     else delete location.roaming[creature];
     total += Math.max(0, left);
