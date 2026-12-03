@@ -176,6 +176,8 @@ interface WorldReport {
     withSouls: number;
     hauntedAtEnd: number;
     namedAtEnd: number;
+    /** Haunted places summed over the monthly looks, for how many there are at a time. */
+    hauntedLooks: number;
   };
   readonly robbery: { ambushes: number; robberies: number; crimes: Tally<string>; claimed: number };
   /** Fights adventurers were in, how they ended, and how many died in them. */
@@ -283,6 +285,7 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
     withSouls: 0,
     hauntedAtEnd: 0,
     namedAtEnd: 0,
+    hauntedLooks: 0,
   };
   const robbery: WorldReport['robbery'] = { ambushes: 0, robberies: 0, crimes: {}, claimed: 0 };
   const localWeather: WorldReport['localWeather'] = { spells: {}, hours: {} };
@@ -554,6 +557,9 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
         add(carrying, kind);
       }
       if (c.activity.kind === 'convalescing') looks.laidUp++;
+    }
+    for (const place of sim.world.locations.values()) {
+      if (place.kind !== 'town' && place.souls >= GHOST_SOULS) souls.hauntedLooks++;
     }
     if (month % (LOOK_YEARS * 12) === 0) lookAtEra();
   }
@@ -886,7 +892,9 @@ function report(reports: readonly WorldReport[], adventurers: number, years: num
       so.map((x) => x.fed),
     )}; at the end ${sum(so.map((x) => x.withSouls))} places with souls, ${sum(
       so.map((x) => x.hauntedAtEnd),
-    )} haunted, ${sum(so.map((x) => x.namedAtEnd))} named souls`,
+    )} haunted, ${sum(so.map((x) => x.namedAtEnd))} named souls; haunted places at a time in each world ${(
+      sum(so.map((x) => x.hauntedLooks)) / Math.max(1, sum(reports.map((r) => r.years * 12)))
+    ).toFixed(1)}`,
   );
   const my = reports.map((x) => x.myths);
   console.log(`  myths born ${sum(my.map((m) => m.born))}, ended ${sum(my.map((m) => m.ended))}`);
