@@ -1,5 +1,10 @@
 # Body and Soul (0.4): working notes
 
+> **Retired with 0.4.2 (2026-12-03).** What was built is in `ARCHITECTURE.md`
+> §4.15–4.17 and `WORLD.md` §3b. This file is kept, unchanged from here on, for
+> the decisions (§3) and the baselines each release was measured against
+> (§5–7).
+
 A temporary working document for Body and Soul (a working name), built in
 three releases: **0.4.0, the body** (lasting effects, faith, illness, curses),
 **0.4.1, beasts and storms** (allies, shapeshifting, local weather) and
