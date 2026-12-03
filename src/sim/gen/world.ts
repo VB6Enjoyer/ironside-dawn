@@ -86,6 +86,7 @@ export function createWorldState(
       haunt: def.haunt ?? null,
       localWeather: null,
       souls: 0,
+      haunted: false,
       fortress:
         def.kind === 'fortress'
           ? {

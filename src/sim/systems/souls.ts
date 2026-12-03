@@ -54,15 +54,14 @@ export function ghostOf(place: Location): CreatureId {
  * until every soul there is laid to rest.
  */
 export function isHaunted(place: Location): boolean {
-  if (place.kind === 'town' || place.souls <= 0) return false;
-  return place.souls >= GHOST_SOULS || (place.roaming[ghostOf(place)] ?? 0) > 0;
+  return place.haunted && place.souls > 0;
 }
 
 /** Adds souls to a place, telling of it when the restless dead first gather there. */
 function addSouls(ctx: SimContext, place: Location, n: number): void {
-  const before = place.souls;
   place.souls += n;
-  if (place.kind !== 'town' && before < GHOST_SOULS && place.souls >= GHOST_SOULS) {
+  if (place.kind !== 'town' && !place.haunted && place.souls >= GHOST_SOULS) {
+    place.haunted = true;
     ctx.emit(
       {
         type: 'soul.haunt',
@@ -176,6 +175,7 @@ function layToRest(
   const n = Math.min(count, place.souls);
   if (n <= 0) return;
   place.souls -= n;
+  if (place.souls === 0) place.haunted = false;
   // Named souls are among the counted: never more of them than souls are left.
   const world = ctx.world;
   let named = world.namedSouls.filter((s) => s.locationId === place.id).length;
@@ -241,6 +241,7 @@ export function soulsDay(ctx: SimContext): void {
     const place = world.locations.get(soul.locationId);
     if (!place || place.souls <= 0) continue;
     place.souls--;
+    if (place.souls === 0) place.haunted = false;
     ctx.emit(
       {
         type: 'soul.rest',

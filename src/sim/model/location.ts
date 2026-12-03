@@ -43,6 +43,8 @@ export interface Location {
    * ghosts. A town's are the dead of a sacking, and fade as they are buried.
    */
   souls: number;
+  /** Its dead have risen (0.4.2): until the last soul here is laid to rest. */
+  haunted: boolean;
 }
 
 /**

@@ -85,6 +85,7 @@ describe('souls', () => {
     const ctx = testContext('ghosts');
     const place = wilds(ctx);
     place.souls = GHOST_SOULS * 2;
+    place.haunted = true;
     for (let day = 0; day < 60; day++) soulsDay(ctx);
     const ghost = ghostOf(place);
     expect(place.roaming[ghost] ?? 0).toBeGreaterThan(0);
@@ -95,12 +96,16 @@ describe('souls', () => {
   it('keep a place haunted once its dead have risen, until every soul is laid', () => {
     const ctx = testContext('linger');
     const place = wilds(ctx);
-    const ghost = ghostOf(place);
-    place.souls = 2;
-    expect(isHaunted(place)).toBe(false);
-    place.roaming[ghost] = 1;
+    const killer = testCharacter(ctx);
+    for (let i = 0; i < GHOST_SOULS; i++) {
+      soulOnDeath(ctx, testCharacter(ctx), murderBy(killer.id), place);
+    }
     expect(isHaunted(place)).toBe(true);
-    place.souls = 0;
+    expect(ctx.events.some((e) => e.type === 'soul.haunt')).toBe(true);
+    // Laid down to a few, it stays haunted; laid to the last, it is quiet.
+    place.souls = 2;
+    expect(isHaunted(place)).toBe(true);
+    freeLair(ctx, place);
     expect(isHaunted(place)).toBe(false);
   });
 

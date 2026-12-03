@@ -214,7 +214,10 @@ function toSouls(save: SaveData): Record<string, unknown> {
   const characters = (world.characters as { $map: [unknown, Encoded][] }).$map;
   for (const [, c] of characters) c.soulsFed = 0;
   const locations = (world.locations as { $map: [unknown, Encoded][] }).$map;
-  for (const [, l] of locations) l.souls = 0;
+  for (const [, l] of locations) {
+    l.souls = 0;
+    l.haunted = false;
+  }
   return { ...save, world: { ...world, namedSouls: [] } };
 }
 
