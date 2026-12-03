@@ -8,6 +8,10 @@ The public notes players see under "What's new" are kept in `src/ui/releases.ts`
 
 ## [Unreleased]
 
+### Added
+
+- The world audit (`tools/world-audit.ts`) reports what 0.4.2 touches: where people die and how many bodies are hidden, murders by place, the dread by kind (risen, fallen, years held, raids led, people killed by them and their hordes, levels), myths, and robbery.
+
 ## [0.4.1] - 2026-12-02
 
 ### Added
