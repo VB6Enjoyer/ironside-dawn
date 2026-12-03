@@ -1656,7 +1656,19 @@ weakened and wounded.
    ending in ransom or rescue; haunted places a handful per world, not
    everywhere; liches stronger but beatable; large worlds no more than about
    10% slower than 0.4.1. Release 0.4.2 with a 0.4.1 save as a fixture, and
-   the architecture notes for all of 0.4.
+   the architecture notes for all of 0.4. _Done:_ released as 0.4.2 on
+   2026-12-03. The last balancing found that ghosts waiting at a haunted
+   dungeon's door made it safer, not deadlier, so a dungeon's dead now walk
+   its chambers. Across eight small worlds over a century: 19 kidnappings
+   against 21 murders, 16 of them ransomed or rescued; liches fell after
+   about fourteen years on average; a place was haunted 25 times. Four large
+   worlds over half a century: 11 kidnappings against 97 murders. Adventurer
+   deaths match the code before souls within noise (792 against 835 on a
+   second set of eight seeds). Timed back to back with 0.4.1, large worlds
+   ran as fast (5,349 ms a world-year against 5,325) and small ones about 4%
+   slower (1,340 against 1,287). A 0.4.1 save is kept as a fixture, the
+   architecture notes cover all of 0.4, and `BODY-AND-SOUL-0.4.md` is
+   retired.
 
 ## 0.5.0 — The Magic Update
 
