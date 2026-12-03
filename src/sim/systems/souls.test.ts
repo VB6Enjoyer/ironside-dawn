@@ -106,10 +106,10 @@ describe('souls', () => {
     Object.assign(lich, { species: 'lich', calling: 'dread' });
     lich.level = 20;
     lair.dungeon!.masterId = lich.id;
-    expect(feedLich(ctx, lich, 65, lair)).toBe(true);
+    expect(feedLich(ctx, lich, 85, lair)).toBe(true);
     expect(lich.level).toBe(22);
     expect(ctx.events.at(-1)).toMatchObject({ type: 'dread.feed', data: { level: 22 } });
-    expect(hordeGrowth(ctx.world, lair.dungeon!)).toBeCloseTo(1.2);
+    expect(hordeGrowth(ctx.world, lair.dungeon!)).toBeCloseTo(1.06);
     feedLich(ctx, lich, 10_000, lair);
     expect(lich.level).toBe(30);
     // Its horde's victims feed it rather than linger.

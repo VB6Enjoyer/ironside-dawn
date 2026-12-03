@@ -33,13 +33,13 @@ const TOWN_FADE = 0.05;
 /** A day's chance priests come to a haunted place from the nearest town, before its piety. */
 const PRIEST_VISIT = 0.02;
 const PRIEST_LAYS: readonly [number, number] = [2, 5];
-/** Chance a faithful passer-by lays a soul to rest, at full faith. */
-const FAITHFUL = 0.1;
+/** Chance a faithful passer-by at a haunted place lays a soul to rest, at full faith. */
+const FAITHFUL = 0.03;
 /** Souls a lich feeds on for each level, and the most levels souls can give it. */
-const SOULS_PER_LEVEL = 30;
+const SOULS_PER_LEVEL = 40;
 const MOST_LEVELS = 10;
 /** How much faster a lich's horde regrows for each level souls gave it. */
-const GROWTH_PER_LEVEL = 0.1;
+const GROWTH_PER_LEVEL = 0.03;
 
 /** The restless dead of a place, by the land's own tales. */
 export function ghostOf(place: Location): CreatureId {
@@ -239,9 +239,9 @@ export function soulsDay(ctx: SimContext): void {
   }
 }
 
-/** A faithful traveler at a place where souls linger may lay one to rest. */
+/** A faithful traveler at a haunted place may lay one of its souls to rest. */
 export function faithfulPass(ctx: SimContext, c: Character, place: Location): void {
-  if (place.souls <= 0 || place.kind === 'town' || !hasFaith(c)) return;
+  if (place.souls < GHOST_SOULS || place.kind === 'town' || !hasFaith(c)) return;
   if (!ctx.rng.people.chance(FAITHFUL * c.faith)) return;
   layToRest(ctx, place, 1, 'faithful', c.id);
 }
