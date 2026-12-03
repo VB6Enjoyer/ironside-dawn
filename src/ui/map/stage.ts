@@ -3,7 +3,8 @@
 import 'pixi.js/unsafe-eval';
 import { Application, Container, Graphics, Text, type FederatedPointerEvent } from 'pixi.js';
 
-import type { BiomeId } from '../../content';
+import type { BiomeId, LocalWeatherId } from '../../content';
+import { LOCAL_WEATHER_PHRASES } from '../../text';
 import type { MapPlace, MapTraveler, MapView } from '../../host';
 import type { CharacterId, LocationId } from '../../sim';
 import { voronoiCell, type Point } from './voronoi';
@@ -41,6 +42,15 @@ const TRAVELER: Record<'adventurer' | 'merchant' | 'outlaw' | 'other', number> =
   other: 0xbfbfbf,
 };
 const FOLLOWED = 0xffffff;
+/** A soft halo over a place under weather of its own (0.4.1). */
+export const LOCAL_WEATHER_COLORS: Record<LocalWeatherId, number> = {
+  storm: 0x6a7fae,
+  downpour: 0x4f86c0,
+  fog: 0xd6dbe0,
+  calm: 0xf0dc8c,
+  gloom: 0x3a2350,
+};
+const HALO_RADIUS = 2.4;
 
 /** What the map is asked to show: a traveler's dot, or a place. */
 export type StageFocus =
@@ -293,6 +303,16 @@ export class MapStage {
   private drawPlaces(view: MapView): void {
     this.places.removeChildren().forEach((c) => c.destroy());
     for (const place of view.places) {
+      if (place.weather) {
+        const halo = new Graphics();
+        halo.circle(0, 0, HALO_RADIUS).fill({
+          color: LOCAL_WEATHER_COLORS[place.weather],
+          alpha: place.weather === 'gloom' ? 0.6 : 0.35,
+        });
+        halo.position.set(place.x, place.y);
+        halo.eventMode = 'none';
+        this.places.addChild(halo);
+      }
       const mark = new Graphics();
       shape(mark, place);
       mark.position.set(place.x, place.y);
@@ -425,6 +445,7 @@ function describePlace(p: MapPlace): string {
   if (p.kind === 'fortress') parts.push(p.lord ? `held by ${p.lord}` : 'without a lord');
   if (p.garrison !== null) parts.push(`${p.garrison} soldiers`);
   if (p.roaming > 0) parts.push(`${p.roaming} creatures roaming`);
+  if (p.weather) parts.push(LOCAL_WEATHER_PHRASES[p.weather]);
   return parts.join(' · ');
 }
 

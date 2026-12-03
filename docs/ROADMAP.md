@@ -1491,42 +1491,101 @@ Ten steps, each small enough to be looked over before the next begins.
 **Goal:** Characters fight beside allied beasts, may change shape, and see
 the weather turn over one place.
 
+Also in 0.4.1, done after 0.4.0 shipped: a harsh world brings curses 1.4
+times as often (sickness and plague 1.6), and the hottest daily and market
+paths spare their allocations (a 20-adventurer world about 4% faster, the
+same history event for event).
+
 ### Steps
 
-1. **Measure.** The world audit adds allies (bought, tamed, lost), fights won
-   and lost with and without them, the afflicted and their kills, and time
-   under local weather.
+1. **Measure.** _Done:_ the world audit (`npm run audit:world`) reports fights
+   by the size of the side, journeys, raids and the dread, deaths by night
+   and by day, failed harvests and the regions' weather; `npm run bench`
+   (`tools/bench.ts`) times worlds built as the app ships them. The baseline
+   is in `BODY-AND-SOUL-0.4.md` §6. As they come, the audit adds allies
+   (bought, tamed, lost, mourned), the afflicted and their nights and kills,
+   and time under local weather.
 
-2. **Allies in battle.** Creatures that fight on a character's side: war
-   hounds and hawks bought in town, beasts tamed by those with the skill, and
-   lords' soldiers riding with a band against a threat. Allies follow their
-   owner, fight as ordinary fighters (fights already allow creatures on either
-   side), can be hurt and die, and grow more useful as they last. The same
-   mechanism carries 0.5.0's summoned beasts.
+2. **Allies in battle.** Named allies that fight on a character's side, as
+   ordinary fighters (fights already allow creatures on either side): war
+   hounds, which fight, and hawks, which scout (warn of ambushes, spot what
+   lies ahead), bought as a service at the trading house; beasts tamed by
+   those who hunt and track; and lords' soldiers riding with a band for one
+   hunt or raid. At most one hound or tamed beast and one hawk each, for a
+   little food money a day (unpaid, they're lost); they come on delves but
+   are sometimes left at the inn before a dangerous lair. They can be hurt
+   and die, grow better and more loyal as they last, and are mourned; at the
+   owner's death a hound goes to a spouse or grown child or runs off. The
+   same mechanism carries 0.5.0's summoned beasts. _Done_
+   (`src/sim/systems/allies.ts`): at the end of the audit runs a quarter
+   (large worlds) to two fifths (small) of adventurers keep a hound, and a
+   third to three fifths a hawk, since hawks never fight; a hound's kills
+   are not its owner's. Lords lend two soldiers to defenders against every raid and to
+   hunters half the time. Against the baseline, adventurers die about a
+   fifth less in small worlds and as often in large ones, and fewer towns
+   are sacked (204 against 347, and 752 against 918). Left for step 6: hawks
+   are perhaps too common, many allies are given up unpaid, and large worlds run about 11% slower than
+   0.4.0 (`npm run bench`), just over the budget.
 
 3. **Shapeshifting.** A form: for a while a character fights with another set
-   of numbers, as a beast. The first source is lycanthropy: werewolves as
-   creatures, whose bite can pass the curse (a curse, from 0.4.0); the
-   afflicted turn under the full moon (a moon cycle on the calendar), lose
-   control, may kill (a killing the towns may blame them for, or may not know
-   of), and can be cured by priests or wise folk, with luck. The same
-   mechanism carries 0.5.0's druid beast forms.
+   of numbers, as a beast. The first source is lycanthropy: werewolves, a new
+   creature of forests and wild hills, strongest at night, whose wounding bite
+   passes the curse about 1 time in 5 (scaled by hardship). The world's moon
+   runs a 30-day cycle with a full moon of three nights; then the afflicted
+   leave town if they can, run wild and may attack whoever they meet, unless
+   compassion or faith has them locked away. A town that learns of a killing
+   holds them suspected, a second puts a bounty on them; they are hunted, but
+   are not outlaws. Priests (by the afflicted's faith) and rare wise folk can
+   cure it, harder after three moons, never after a year. The same mechanism
+   carries 0.5.0's druid beast forms. _Done_ (`src/sim/core/moon.ts`,
+   `src/sim/systems/lycanthropy.ts`): werewolves come now and then to wild
+   places of forest and hills; a beast caught on the road runs to the nearer
+   end of it to find prey. In the audit, four large worlds over half a
+   century had 24 afflicted, 167 nights as the beast (40 more locked away), 5
+   killings, each learned by a town, and one bounty; four small worlds over a
+   century had 3 afflicted. Deaths by night rose to 32% in large worlds
+   (27% before) and 14% in small (9%). Step 3 costs no measurable time.
 
 4. **Local weather.** Weather at one place overriding its region's for a
-   while: a storm, a fog, a calm, a downpour. Sources now: the dread drawing
-   gloom over their lairs and the towns they raid, and rare natural squalls. It
-   slows travel, hides ambushes and escapes (fog), spoils or saves a harvest.
-   The mechanism carries 0.5.0's weather magic, which will be local and
-   costly.
+   while: fog, downpour, calm, and the dread's gloom; a natural squall can
+   bring a storm or downpour, a few a year in each region, hours to two days.
+   Gloom lies over a lair while its master lives and over a town while its
+   horde raids it. Storms and downpours slow travel, calm speeds it; fog
+   helps ambushes and escapes; downpours and storms help or hurt the harvest;
+   fights are a little harder in storms; gloom shakes nerve and strengthens
+   the dread's undead. The mechanism carries 0.5.0's weather magic, which
+   will be local and costly. _Done_ (`src/sim/systems/weather.ts`): about
+   six spells of local weather a year in each region, a third of them
+   downpours and a quarter each fog and storms, besides the lairs' gloom and
+   the hordes'. In the audit long journeys rose a little (9.2% of them in
+   small worlds, from 8.6%; 13.5% in large, from 12.9%), escapes rose with
+   the fog (2.0% of fights in small worlds, from 1.3%), and failed harvests
+   held steady. It costs no measurable time; the bench drifts by up to a
+   tenth on this machine through a day, so step 6 times 0.4.0 and 0.4.1 side
+   by side.
 
 5. **Seen and told.** Allies on the card and in life stories (and mourned when
-   they fall), the afflicted's nights and kills, the moon on the calendar,
-   weather on the map and in the feed.
+   they fall), the afflicted's nights and kills, the moon's phase by the date
+   in the status bar ("full moon" on its nights), weather on the map and in
+   the feed. _Done:_ the moon sits by the date on the clock; the map
+   rings places under local weather with a halo, and the place card and
+   page name it; the character card lists allies and marks the curse; life
+   stories tell of both, with a cure kept as a deed; and the log names
+   allies as a fight opens.
 
 6. **Balance and release.** Targets: allies helping without making bands
    unbeatable; lycanthropy rare, a few afflicted a century; local weather felt
-   where the dread are without slowing the world. Release 0.4.1 with a 0.4.0
-   save as a fixture.
+   where the dread are; large worlds no more than about 10% slower than 0.4.0.
+   Release 0.4.1 with a 0.4.0 save as a fixture. _Done:_ released as 0.4.1 on
+   2026-12-02. Allies now grow old after some eight years of service, hawks
+   are bought half as often, and buying asks more in hand, which keeps them
+   to about a third of adventurers for hawks and a quarter for hounds and
+   made unpaid losses rare. Across eight small worlds over a century,
+   adventurers died about as often as before 0.4.1 (485 against 473) and
+   won about as many fights (98.2% against 98.4%); 24 were afflicted, about
+   three a century in each world. Timed back to back with 0.4.0, large
+   worlds ran as fast (4,785 ms a world-year against 4,800) and small ones
+   too (1,064 against 1,083). A 0.4.0 save is kept as a fixture.
 
 ## 0.4.2 — Body and Soul: the dead and the taken
 

@@ -772,6 +772,46 @@ and the 0.3.2 baseline in `BODY-AND-SOUL-0.4.md`):_
   `takeGear` and lifting a cursed thing do), or a world run straight on and
   one saved and loaded would part ways.
 
+### 4.16 Beasts and storms: allies, shapes, local weather (0.4.1)
+
+_As built (0.4.1, ROADMAP.md "0.4.1 — Body and Soul: beasts and storms";
+decisions and the baseline in `BODY-AND-SOUL-0.4.md`):_
+
+- **Allies** (`systems/allies.ts`, kinds in `content/allies.ts`, creatures
+  in `content/creatures.ts`). `Character.allies` holds at most one fighter
+  (a war hound or tamed wolf or warg) and one scout (a hawk), each with a
+  name, health, fights lived through and food money owed. Bought at the
+  trading house as a service (`payHouse`, not a good), tamed on the hunt
+  pastime, inherited by kin. A fight's sides carry them as ordinary creatures
+  with a `tie` (`AllyTie`: a character's own, or a soldier `lent` by the lord
+  whose lands these are, for raids and some hunts); `alliesBreakOff` sends
+  them off when their owner is out; their kills credit nobody's tally
+  (`combat.kill` with `ally`). `alliesDay` heals, feeds (paid in town; lost
+  unpaid) and ages them. A hawk may spot an ambush or a waylaying ahead
+  (`hawkSpots`).
+- **The moon** (`core/moon.ts`): pure, a 30-day cycle from world time,
+  full on the nights of days 14 to 16; a night belongs to the day it begins.
+- **Forms** (`Character.form`): another creature's fighting numbers until a
+  moment; `adventurerFighter` uses them, and a character in a form casts no
+  spells and drinks no draughts. Some creatures are stronger by night
+  (`CreatureDef.nocturnal`).
+- **Lycanthropy** (`systems/lycanthropy.ts`). Werewolves come and go in the
+  wild places of forest and hills (`werewolvesDay`). A wounding bite is noted
+  on the encounter (`bitten`) and may pass the curse at the fight's end
+  (`Character.lycanthropy`). The daily job schedules a `moon.rise` job on
+  full-moon days while anyone carries it; then each turns or is locked away,
+  and may `prowl`. A killing in a form goes to `beastKilled`, not
+  `onCharacterKilled`: notoriety without a crime, then a bounty, and hunters
+  treat the hunted afflicted as they do outlaws (`huntOptions`), except that
+  they never take them alive. A cure is kept as a deed.
+- **Local weather** (`systems/weather.ts`, kinds in `content/biomes.ts`).
+  `Location.localWeather` overrides the region's for a while: squalls (storm,
+  downpour, fog, calm), a lair's gloom while its master lives (renewed
+  daily), and a raiding horde's. `travelFactor`, `harvestFactor` and the
+  fight (storms, gloom; fog's `cover` in `fightRound`) read it; nothing ticks.
+- **Saves**: version 9 (`toBeastsAndStorms`): no allies, no curse, no forms
+  and clear skies. A 0.4.0 save is kept as a fixture.
+
 ---
 
 ## 5. UI ↔ simulation boundary

@@ -140,6 +140,21 @@ export interface Character {
   /** Expecting a child with `withId`, due at `dueAt`; kept on both parents (0.3.0). */
   expecting?: { readonly withId: CharacterId; readonly since: number; readonly dueAt: number };
 
+  /**
+   * Creatures that fight or scout for them (0.4.1; see `systems/allies.ts`):
+   * at most one hound or tamed beast, and one hawk.
+   */
+  allies: Ally[];
+  /**
+   * Bitten by a werewolf and cursed to turn under the full moon (0.4.1; see
+   * `systems/lycanthropy.ts`), or null.
+   */
+  lycanthropy: Lycanthropy | null;
+  /**
+   * Another shape, with a creature's fighting numbers, until a moment (0.4.1):
+   * a werewolf's, from moonrise to dawn. Null in their own.
+   */
+  form: { readonly creature: CreatureId; readonly until: number } | null;
   /** Healing draughts carried, drunk when a fight goes badly. */
   potions: number;
   /**
@@ -201,6 +216,42 @@ export interface Effect {
   readonly itemId?: ItemId;
 }
 
+/**
+ * A named creature that fights or scouts for a character (0.4.1): a war
+ * hound or hawk bought in town, or a beast they tamed. It fights with its
+ * creature's numbers, a little better for every fight it lives through.
+ */
+export interface Ally {
+  readonly name: string;
+  readonly species: CreatureId;
+  /** When it came to them, and how. */
+  readonly since: number;
+  readonly how: 'bought' | 'tamed' | 'inherited';
+  hp: number;
+  maxHp: number;
+  /** Fights lived through: it grows better, and more loyal, with each. */
+  fights: number;
+  /** Food money owed, paid in the next town with a trading house. */
+  owed: number;
+  /** Left at the inn while its owner went into a dangerous place. */
+  waiting?: boolean;
+}
+
+/** The werewolf's curse, carried (0.4.1). */
+export interface Lycanthropy {
+  /** When they were bitten, and by whom, if by someone. */
+  readonly since: number;
+  readonly byId?: CharacterId;
+  /** Full moons they have turned under, or spent locked away; after the first, they know. */
+  moons: number;
+  /** People killed as the beast. */
+  kills: number;
+  /** Where the beast was last seen, for hunters. */
+  lastSeenAt: LocationId;
+  /** Wanted: a bounty is up and hunters go after them, though they are no outlaw. */
+  hunted: boolean;
+}
+
 /** Something carried to sell: a trophy or a piece of gear not worth wearing. */
 export type LootItem =
   | { readonly loot: LootId; readonly value: number }
@@ -218,6 +269,14 @@ export type Deed =
       readonly at: number;
       readonly characterId: CharacterId;
       readonly name: string;
+    }
+  /** Freed of the werewolf's curse (0.4.1), after so many full moons and killings. */
+  | {
+      readonly kind: 'cured';
+      readonly at: number;
+      readonly since: number;
+      readonly moons: number;
+      readonly kills: number;
     };
 
 export interface Death {
@@ -241,6 +300,10 @@ export type DeathCause =
       readonly spell?: SpellId;
       /** Killed by an outlaw: murder (0.3.0). */
       readonly murder?: boolean;
+      /** Brought down by the killer's hound or beast, rather than by their own hand (0.4.1). */
+      readonly ally?: CreatureRef;
+      /** Killed by the killer in another shape: a werewolf under the full moon (0.4.1). */
+      readonly form?: CreatureId;
     }
   | { readonly kind: 'trap'; readonly trap: TrapId }
   | { readonly kind: 'magic'; readonly spell: SpellId }

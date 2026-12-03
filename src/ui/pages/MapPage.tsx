@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MapView, SimHost } from '../../host';
 import { HOUR, type Character, type CharacterId } from '../../sim';
 import type { ProseLinks } from '../components/Prose';
-import { BIOME_COLORS, MapStage, type StageFocus } from '../map/stage';
+import { capitalize, LOCAL_WEATHER_NAMES } from '../../text';
+import { BIOME_COLORS, LOCAL_WEATHER_COLORS, MapStage, type StageFocus } from '../map/stage';
 import type { MapFocus } from '../route';
 import { useQuery } from '../useHost';
 
@@ -122,6 +123,12 @@ export default function MapPage({
         <li>
           <span className="symbol symbol-wild" /> Wild place (ringed: creatures roam)
         </li>
+        {(Object.keys(LOCAL_WEATHER_COLORS) as (keyof typeof LOCAL_WEATHER_COLORS)[]).map((w) => (
+          <li key={w}>
+            <span className="halo" style={{ background: hex(LOCAL_WEATHER_COLORS[w]) }} />
+            {capitalize(LOCAL_WEATHER_NAMES[w])}
+          </li>
+        ))}
         <li>
           <span className="dot dot-adventurer" /> Adventurers
         </li>

@@ -1,5 +1,6 @@
 dist/
 coverage/
+.bench/
 node_modules/
 package-lock.json
 src-tauri/target/

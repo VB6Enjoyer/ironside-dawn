@@ -19,6 +19,7 @@ import { faithWord, type FaithWord } from '../sim';
 import { spellName } from './items';
 import { chargesPhrase, EXECUTED, SENTENCED_TO, withMeans } from './justice';
 import { personalitySummary } from './mind';
+import { allyKind } from './beasts';
 import { SPECIES_NAMES, type NameResolver } from './names';
 import { aCreature, article, capitalize, countWord, listOf, TRAP_NAMES } from './words';
 
@@ -289,8 +290,22 @@ export function biography(
   }
   if (mourned.length > 0) {
     bonds.push({ text: 'They mourned ' }, ...people([...new Set(mourned)].slice(0, 3), names), {
-      text: '.',
+      text: '. ',
     });
+  }
+  // Allies kept, and those who fell (0.4.1).
+  if (alive && c.allies.length > 0) {
+    bonds.push({
+      text: `They keep ${listOf(c.allies.map((a) => `${a.name}, ${allyKind(a)}`))}. `,
+    });
+  }
+  const lost = [
+    ...new Map(
+      c.memories.flatMap((m) => (m.kind === 'loss' ? [[m.ally.name ?? '', m.ally] as const] : [])),
+    ).values(),
+  ];
+  if (lost.length > 0) {
+    bonds.push({ text: `They lost ${listOf(lost.slice(0, 3).map((ref) => aCreature(ref)))}.` });
   }
   paragraphs.push(bonds);
 
@@ -450,6 +465,10 @@ export function biography(
   }
   if (family.length > 0) paragraphs.push(family);
 
+  // The werewolf's curse (0.4.1): carried, or lifted.
+  const beast = curseStory(c, alive, names);
+  if (beast.length > 0) paragraphs.push(beast);
+
   // The end.
   if (c.death?.cause.kind === 'departed') {
     paragraphs.push([
@@ -477,6 +496,40 @@ export function biography(
 }
 
 const YEAR = 360 * 86_400;
+
+/** The werewolf's curse in someone's life (0.4.1): when it came, what it came to, whether it was lifted. */
+function curseStory(c: Character, alive: boolean, names: NameResolver): Segment[] {
+  const out: Segment[] = [];
+  const nights = (moons: number, kills: number, ran: string) =>
+    moons === 0
+      ? ''
+      : ` ${ran} as the beast under ${moons === 1 ? 'one full moon' : `${moons} full moons`}${
+          kills > 0 ? ` and killed ${countWord(kills)}` : ''
+        }.`;
+  for (const deed of c.deeds) {
+    if (deed.kind !== 'cured') continue;
+    out.push({
+      text: `In ${whenIn(deed.since)} a werewolf's bite cursed them.${nights(deed.moons, deed.kills, 'They ran')} In ${whenIn(deed.at)} they were freed of it. `,
+    });
+  }
+  const curse = c.lycanthropy;
+  if (curse) {
+    out.push(
+      { text: `In ${whenIn(curse.since)} ` },
+      ...(curse.byId
+        ? [person(curse.byId, names), { text: ', in the shape of a werewolf, bit them' }]
+        : [{ text: 'a werewolf bit them' }]),
+      { text: ', and they ' },
+      { text: alive ? 'carry its curse' : 'carried its curse', mark: 'crime' },
+      {
+        text: `.${nights(curse.moons, curse.kills, alive ? 'They have run' : 'They ran')}${
+          alive && curse.moons === 0 ? ' They do not know it yet.' : ''
+        }${curse.hunted ? " A bounty was posted on them for the beast's killings." : ''}`,
+      },
+    );
+  }
+  return out;
+}
 
 /** One step in someone's dealings with justice, told for their life story. */
 function judgment(

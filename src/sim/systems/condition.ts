@@ -1,4 +1,5 @@
-import { itemBase, type StatId } from '../../content';
+import { creatureDef, itemBase, type StatId } from '../../content';
+import { isNight } from '../core/moon';
 import { HOUR } from '../core/time';
 import type { Character, Encounter, FighterState, Side } from '../model';
 import { WOUNDED_BELOW } from './combat-core';
@@ -99,6 +100,32 @@ export function adventurerFighter(
   side: Side,
   foesStanding: number,
 ): FighterState {
+  // In another shape, they fight with its numbers, a little better for their years (0.4.1).
+  if (character.form && character.form.until > now) {
+    const def = creatureDef(character.form.creature);
+    const night = def.nocturnal && isNight(now) ? def.nocturnal : null;
+    return {
+      side,
+      attack:
+        def.attack +
+        levelAttackBonus(character) +
+        (night?.attack ?? 0) +
+        Math.round(aspectOf(character, 'attack', now)),
+      damage: def.damage,
+      damageBonus: modifier(character, 'might', now) + (night?.damageBonus ?? 0),
+      defense:
+        def.defense +
+        levelDefenseBonus(character) +
+        Math.round(aspectOf(character, 'defense', now)),
+      agility: def.agility,
+      fleeBelow: def.fleeBelow,
+      hp: character.hp,
+      maxHp: character.maxHp,
+      stamina: null,
+      ward: 0,
+      out: null,
+    };
+  }
   const gear = gearTotals(character);
   const weapon = itemBase(character.equipment.weapon.base);
   const quickened = encounter.quickened[character.id];

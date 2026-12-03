@@ -8,6 +8,7 @@ import {
   describeEvent,
   formatTimestamp,
   legendTitle,
+  LOCAL_WEATHER_PHRASES,
   type NameResolver,
   SPECIES_NAMES,
 } from '../../text';
@@ -170,7 +171,8 @@ export function PlacePage({
           ) : (
             view.region.name
           )}
-          , {view.region.biome}; {WEATHER_NAMES[view.region.weather]} today.
+          , {view.region.biome}; {WEATHER_NAMES[view.region.weather]} today
+          {view.localWeather && <>, and {LOCAL_WEATHER_PHRASES[view.localWeather]}</>}.
           {view.heldBy && (
             <>
               {' '}

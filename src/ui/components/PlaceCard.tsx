@@ -3,7 +3,14 @@ import { useEffect } from 'react';
 import { creatureDef, type CreatureId, type SpeciesId } from '../../content';
 import type { SimHost } from '../../host';
 import type { LocationId } from '../../sim';
-import { describeEvent, formatTimestamp, SPECIES_NAMES, type NameResolver } from '../../text';
+import {
+  capitalize,
+  describeEvent,
+  formatTimestamp,
+  LOCAL_WEATHER_PHRASES,
+  SPECIES_NAMES,
+  type NameResolver,
+} from '../../text';
 import { formatCount } from '../format';
 import { DANGER, KIND_NAMES, People, placeName, WEATHER_NAMES } from '../pages/PlacesPage';
 import { useQuery } from '../useHost';
@@ -82,7 +89,11 @@ export function PlaceCard({
                 view.region.name
               )}
               , {view.region.biome}; {WEATHER_NAMES[view.region.weather]} today
+              {view.localWeather && <>, and {LOCAL_WEATHER_PHRASES[view.localWeather]}</>}
             </p>
+          )}
+          {!view.region && view.localWeather && (
+            <p className="card-subtitle">{capitalize(LOCAL_WEATHER_PHRASES[view.localWeather])}</p>
           )}
         </div>
         <button type="button" className="card-close" onClick={onClose} aria-label="Close">

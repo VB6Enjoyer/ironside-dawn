@@ -21,6 +21,7 @@ import { raiseInitialDread } from './systems/dread';
 import { seatLords } from './systems/lords';
 import { beginSeason, scheduleNextSeason } from './systems/calendar';
 import { runRound } from './systems/combat';
+import { moonRise } from './systems/lycanthropy';
 import { daily, scheduleDaily } from './systems/ecology';
 import { sampleHistory } from './systems/history';
 import {
@@ -231,6 +232,9 @@ export function createSimulation(options: SimulationOptions): Simulation {
         return;
       case 'calendar.season':
         beginSeason(ctx);
+        return;
+      case 'moon.rise':
+        moonRise(ctx);
         return;
     }
   }

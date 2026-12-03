@@ -3,7 +3,10 @@ import { HOUR } from '../core/time';
 import type { SimContext } from '../context';
 import { createCharacter } from '../gen/people';
 import type { Character, CharacterId, Location, OutlawReason, World } from '../model';
+import { hawkSpots, soldiersFor } from './allies';
+import { localWeatherAt } from './weather';
 import { anyCurse, layCurse } from './curses';
+import { curseOdds } from './hardship';
 import { startBrawl } from './combat';
 import { isAlive } from './condition';
 import { remember, vividness, wealthNeed } from './mind';
@@ -54,6 +57,8 @@ const YEAR = 360 * 86_400;
 const ROBBERY_TAKE = 0.6;
 /** Outlaws try their luck against parties up to this much stronger than theirs. */
 const NERVE = 0.7;
+/** In fog, outlaws need this much less of an edge to strike (0.4.1). */
+const FOG_NERVE = 0.8;
 /** Compassion below which an outlaw may attack without a demand, more often the crueler. */
 const CRUELTY = 0.25;
 const DAY = 86_400;
@@ -227,9 +232,13 @@ export function ambush(ctx: SimContext, traveler: Character, location: Location)
 
   // Strike only if the odds look good, and not at people they like.
   const strength = (group: readonly Character[]) => group.reduce((s, c) => s + 2 + c.level, 0);
-  const nerve = NERVE + 0.5 * leader.traits.bravery;
+  // Fog hides them until they strike, and emboldens them (0.4.1).
+  const fog = localWeatherAt(ctx.world, location) === 'fog';
+  const nerve = (NERVE + 0.5 * leader.traits.bravery) * (fog ? FOG_NERVE : 1);
   if (strength(lurkers) < strength(victims) * nerve) return false;
   if (hostility(leader, traveler) < 0) return false;
+  // A hawk circling ahead may give them away (0.4.1).
+  if (hawkSpots(ctx, rng, victims, location, 'ambush')) return false;
 
   const understood = communication(leader, traveler) >= 0.3;
   // The cruel don't always bother to ask.
@@ -340,7 +349,8 @@ export function onCharacterKilled(
   },
 ): void {
   const locationId = victim.death?.locationId ?? killer.locationId ?? killer.homeId;
-  if (victim.outlaw && !killer.outlaw) {
+  // An outlaw, or one of the afflicted hunted for the beast's killings (0.4.1).
+  if ((victim.outlaw || victim.lycanthropy?.hunted) && !killer.outlaw) {
     // The bounty stands until the head is brought to a town that knows it (0.3.0).
     if (ctx.world.bounties.has(victim.id)) takeHead(ctx, killer, victim, locationId);
     return;
@@ -350,7 +360,7 @@ export function onCharacterKilled(
   if (killer.outlaw) {
     ctx.world.tally.murders++;
     // With their last breath, a victim may curse their killer: the faithful likelier (0.4.0).
-    if (ctx.rng.people.chance(DYING_CURSE * (0.5 + victim.faith))) {
+    if (ctx.rng.people.chance(curseOdds(ctx.world, DYING_CURSE * (0.5 + victim.faith)))) {
       layCurse(
         ctx,
         killer,
@@ -462,6 +472,7 @@ export function confrontQuarry(
           c.activity.kind !== 'traveling',
       ),
   ];
-  startBrawl(ctx, 'hunt', hunters, outlaws, location);
+  // In a lord's lands, soldiers may ride with the hunters (0.4.1).
+  startBrawl(ctx, 'hunt', hunters, outlaws, location, soldiersFor(ctx, location.id, 'hunt'));
   return true;
 }

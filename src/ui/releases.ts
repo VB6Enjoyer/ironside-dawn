@@ -16,6 +16,20 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.4.1',
+    date: '2026-12-02',
+    title: 'Body and Soul: beasts and storms',
+    intro:
+      'Hounds and hawks at people’s sides, werewolves under the full moon, and weather that settles over one place for a while.',
+    changes: [
+      'Allies: adventurers doing well buy a war hound or a hawk at the trading house, and keen-eyed hunters may tame a wolf or a warg. A hound fights at its owner’s side and grows better and more loyal with every fight; a hawk spots outlaws lying in wait and creatures on the road in time to steer clear. They cost a little food money, are mourned when they fall or grow old, and pass to the family when their owner dies. The character card and life stories show them.',
+      'Lords send soldiers down from the walls to fight beside a town’s defenders when it is raided, and now and then to ride with hunters in their lands.',
+      'The moon: its phase shows beside the date, and the clock says “full moon” on its nights.',
+      'Werewolves roam the forests and hills now and then, stronger by night, and their bite can pass the curse. Under the full moon the afflicted turn beast until dawn and may fall on whoever is about, unless they lock themselves away. A town that learns whose the beast was grows wary of them, and a second killing brings a bounty and hunters. Priests, and now and then wise folk, can cure it, if not too late.',
+      'Local weather: squalls bring storms and downpours to one place, fog rolls in, or a calm clears foul weather, and the dread draw an unnatural gloom over their lairs and the towns their hordes raid. It slows or speeds the roads, hides ambushes and covers escapes, makes fights harder, sways the harvest, and emboldens the undead. The map shows it as a halo over the place.',
+    ],
+  },
+  {
     version: '0.4.0',
     date: '2026-11-22',
     title: 'Body and Soul: the body',

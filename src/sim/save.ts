@@ -10,7 +10,7 @@ import type { World, WorldSettings } from './model';
 
 export const SAVE_FORMAT = 'ironside-dawn/world';
 /** Bump when the world's shape changes in a way old saves can't be read as. */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 export interface WorldSave {
   readonly format: typeof SAVE_FORMAT;
@@ -89,6 +89,7 @@ type SaveData = Record<string, unknown> & { version: number };
 const MIGRATIONS: Readonly<Record<number, (save: SaveData) => Record<string, unknown>>> = {
   6: toCrimesThatTravel,
   7: toLastingEffects,
+  8: toBeastsAndStorms,
 };
 
 type Encoded = Record<string, unknown>;
@@ -181,6 +182,25 @@ function toLastingEffects(save: SaveData): Record<string, unknown> {
       }
     }
   }
+  return save;
+}
+
+/**
+ * 0.4.1: characters can keep allies, a hound or beast and a hawk, and carry
+ * the werewolf's curse, turning into another shape; nobody has either yet.
+ * Places can have weather of their own.
+ */
+function toBeastsAndStorms(save: SaveData): Record<string, unknown> {
+  const world = save.world as Encoded;
+  const characters = (world.characters as { $map: [unknown, Encoded][] }).$map;
+  for (const [, c] of characters) {
+    c.allies = [];
+    c.lycanthropy = null;
+    c.form = null;
+  }
+  // And weather may lie over one place for a while: nowhere yet.
+  const locations = (world.locations as { $map: [unknown, Encoded][] }).$map;
+  for (const [, l] of locations) l.localWeather = null;
   return save;
 }
 

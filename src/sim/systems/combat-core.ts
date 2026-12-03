@@ -45,7 +45,13 @@ export function fightRound(
   {
     idle = new Set<number>(),
     cornered = null,
-  }: { idle?: ReadonlySet<number>; cornered?: Side | null } = {},
+    cover = 0,
+  }: {
+    idle?: ReadonlySet<number>;
+    cornered?: Side | null;
+    /** Easier escapes, as in fog (0.4.1). */
+    cover?: number;
+  } = {},
 ): FightAction[] {
   const order = fighters
     .map((fighter, index) => ({ index, fighter }))
@@ -62,7 +68,7 @@ export function fightRound(
 
     if (self.hp < self.maxHp * self.fleeBelow) {
       const fastest = Math.max(...enemies.map((i) => fighters[i]!.agility));
-      const difficulty = FLEE_DIFFICULTY + (self.side === cornered ? CORNERED_PENALTY : 0);
+      const difficulty = FLEE_DIFFICULTY + (self.side === cornered ? CORNERED_PENALTY : 0) - cover;
       const success = rng.int(1, 20) + self.agility >= difficulty + fastest;
       if (success) self.out = 'fled';
       actions.push({ kind: 'flee', who: index, success });

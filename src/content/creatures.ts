@@ -28,6 +28,8 @@ export interface CreatureDef {
   readonly group: readonly [min: number, max: number];
   readonly gold: { readonly dice: string; readonly chance: number } | null;
   readonly drops: readonly { readonly loot: LootId; readonly chance: number }[];
+  /** Stronger by night (0.4.1): added to attack and damage from dusk to dawn. */
+  readonly nocturnal?: { readonly attack: number; readonly damageBonus: number };
 }
 
 // prettier-ignore
@@ -140,6 +142,24 @@ export const CREATURES = [
     id: 'soldier', culture: 'generic', name: 'garrison soldier', plural: 'garrison soldiers', family: 'mortal',
     level: 3, hp: '3d6+6', attack: 3, damage: '1d8', defense: 14, agility: 0, fleeBelow: 0.3,
     group: [2, 4], gold: { dice: '1d6', chance: 0.5 }, drops: [],
+  },
+  // A man or woman cursed to run as a wolf under the moon (0.4.1): rare, in forests and hills.
+  {
+    id: 'werewolf', culture: 'generic', name: 'werewolf', plural: 'werewolves', family: 'beast',
+    level: 4, hp: '4d8+4', attack: 4, damage: '1d8+1', defense: 13, agility: 2, fleeBelow: 0.15,
+    group: [1, 1], gold: null, drops: [{ loot: 'wolf-pelt', chance: 0.5 }],
+    nocturnal: { attack: 2, damageBonus: 2 },
+  },
+  // Allies only (0.4.1): bought at a trading house, never met in the wild.
+  {
+    id: 'war-hound', culture: 'generic', name: 'war hound', plural: 'war hounds', family: 'beast',
+    level: 2, hp: '2d6+4', attack: 3, damage: '1d6', defense: 13, agility: 2, fleeBelow: 0.5,
+    group: [1, 1], gold: null, drops: [],
+  },
+  {
+    id: 'hawk', culture: 'generic', name: 'hawk', plural: 'hawks', family: 'beast',
+    level: 1, hp: '1d4+2', attack: 2, damage: '1d3', defense: 15, agility: 4, fleeBelow: 0.5,
+    group: [1, 1], gold: null, drops: [],
   },
 ] as const satisfies readonly CreatureDef[];
 

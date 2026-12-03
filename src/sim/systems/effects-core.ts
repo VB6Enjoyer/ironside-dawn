@@ -27,18 +27,23 @@ export function strengthAt(effect: Effect, now?: number): number {
 export function aspectOf(character: Character, aspect: Aspect, now?: number): number {
   if (character.effects.length === 0) return 0;
   let total = 0;
-  const costs = new Map<string, number>();
+  // Read often (every decision, every fight): nothing is allocated unless a cost touches it.
+  let costs: Record<string, number> | undefined;
   for (const effect of character.effects) {
     const mod = effect.mods[aspect];
     if (!mod) continue;
     const value = mod * strengthAt(effect, now);
     const def: EffectDef = EFFECTS[effect.kind];
-    if (def.cost) costs.set(effect.kind, (costs.get(effect.kind) ?? 0) + value);
-    else total += value;
+    if (def.cost) {
+      costs ??= {};
+      costs[effect.kind] = (costs[effect.kind] ?? 0) + value;
+    } else total += value;
   }
-  for (const [kind, sum] of costs) {
-    const cap = (EFFECTS[kind as keyof typeof EFFECTS] as EffectDef).cap ?? Infinity;
-    total += Math.max(-cap, Math.min(cap, sum));
+  if (costs) {
+    for (const kind in costs) {
+      const cap = (EFFECTS[kind as keyof typeof EFFECTS] as EffectDef).cap ?? Infinity;
+      total += Math.max(-cap, Math.min(cap, costs[kind]!));
+    }
   }
   return total;
 }

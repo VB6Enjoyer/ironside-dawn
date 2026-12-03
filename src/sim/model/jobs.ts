@@ -13,5 +13,7 @@ export type Job =
   | { readonly kind: 'combat.round'; readonly encounterId: EncounterId }
   /** Once a day at midnight: creature populations regrow, newcomers arrive. */
   | { readonly kind: 'world.daily' }
+  /** A full moon rises: the afflicted turn (0.4.1). */
+  | { readonly kind: 'moon.rise' }
   /** A new season begins. */
   | { readonly kind: 'calendar.season' };

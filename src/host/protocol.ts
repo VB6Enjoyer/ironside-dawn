@@ -7,6 +7,7 @@ import type {
   GoodId,
   Goods,
   ItemBaseId,
+  LocalWeatherId,
   LocationKind,
   ProfessionId,
   SpeciesId,
@@ -179,6 +180,8 @@ export interface LocationView {
     readonly biome: BiomeId;
     readonly weather: WeatherId;
   } | null;
+  /** Weather lying over it for a while, over its region's (0.4.1). */
+  readonly localWeather: LocalWeatherId | null;
   /** Fortresses: who holds it, and the places it protects. */
   readonly lord: CharacterSummary | null;
   readonly territory: readonly PlaceEntry[];
@@ -484,6 +487,8 @@ export interface MapPlace extends PlaceEntry {
   readonly roaming: number;
   /** Towns: commoners. */
   readonly folk: number;
+  /** Weather lying over it for a while, over its region's (0.4.1). */
+  readonly weather: LocalWeatherId | null;
 }
 
 export interface MapTraveler {

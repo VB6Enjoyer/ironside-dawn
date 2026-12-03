@@ -12,6 +12,7 @@ import { gearScore, generateItem, takeGear } from './items';
 import { mint } from './ledger';
 import { townsfolkAt } from './lifecycle';
 import { buyFromHouse, goingPrice, payHouse, priceToBuy, sellToHouse, terms } from './market';
+import { buyAllies } from './allies';
 import { fence } from './crime';
 import { grant } from './effects';
 import { isShunned } from './notoriety';
@@ -190,6 +191,8 @@ function shop(ctx: SimContext, market: Market, character: Character, town: Locat
   }
   const item = buyGear(ctx, market, character, town);
   if (item) spent += item.price;
+  // Now and then a war hound, or a hawk to scout the roads (0.4.1), told of on its own.
+  buyAllies(ctx, market, character, town);
   if (potions === 0 && !item && draughts.vigor + draughts.calm === 0) return;
   if (item) takeGear(ctx, character, item.item, town.id);
   ctx.emit(

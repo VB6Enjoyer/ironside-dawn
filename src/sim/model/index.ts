@@ -1,6 +1,8 @@
 export type {
   Activity,
+  Ally,
   Calling,
+  Lycanthropy,
   Character,
   Death,
   DeathCause,
@@ -12,7 +14,15 @@ export type {
   Occupation,
   TravelLeg,
 } from './character';
-export type { CreatureRef, Encounter, EncounterSide, FighterState, Herd, Side } from './encounter';
+export type {
+  AllyTie,
+  CreatureRef,
+  Encounter,
+  EncounterSide,
+  FighterState,
+  Herd,
+  Side,
+} from './encounter';
 export { EVENT_IMPORTANCE, Importance } from './events';
 export type { Combatant, EventBody, EventOfType, EventType, SimEvent } from './events';
 export type {
@@ -28,7 +38,7 @@ export type {
 } from './ids';
 export type { Equipment, Item, Legend } from './item';
 export type { Job } from './jobs';
-export type { Dungeon, Fortress, Location, Region, Route } from './location';
+export type { Dungeon, Fortress, LocalWeather, Location, Region, Route } from './location';
 export type { Myth, Plague, Tally, World, WorldSample } from './world';
 export type { WorldSettings, WorldSize } from './settings';
 export type { DriveId, Drives, Expectation, Goal, Memory, MemoryEvent, Motive } from './mind';

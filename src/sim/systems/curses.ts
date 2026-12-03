@@ -4,7 +4,6 @@ import type { SimContext } from '../context';
 import type { Character, Effect, Item, LocationId } from '../model';
 import { addEffect } from './effects';
 import { priestsIn } from './faith-core';
-import { hardshipOf } from './hardship';
 import { payHouse } from './market';
 
 /**
@@ -61,8 +60,6 @@ export function layCurse(
   item?: Item,
 ): void {
   if (c.calling === 'dread') return;
-  // A gentle world spares some, a harsh one none (item curses always come with the item).
-  if (!item && !ctx.rng.people.chance(Math.min(1, hardshipOf(ctx.world)))) return;
   const now = ctx.world.time;
   const def: EffectDef = EFFECTS[curse];
   const [least, most] = DAYS[curse];
@@ -135,6 +132,14 @@ export function seekPriest(ctx: SimContext, c: Character, townId: LocationId): v
  */
 export function cursesDay(ctx: SimContext, c: Character): void {
   if (c.calling === 'dread') return;
+  // Most people, most days: nothing cursed worn, no curse carried.
+  if (
+    c.equipment.armor?.curse === undefined &&
+    c.equipment.trinket?.curse === undefined &&
+    !c.effects.some((e) => e.itemId !== undefined || isCurse(e))
+  ) {
+    return;
+  }
   const now = ctx.world.time;
   const worn = [c.equipment.armor, c.equipment.trinket].filter(
     (item): item is Item => item !== null && item.curse !== undefined,

@@ -6,6 +6,7 @@ import type {
   EffectSource,
   Goods,
   LanguageId,
+  LocalWeatherId,
   PastimeId,
   ShockId,
   SicknessId,
@@ -112,6 +113,69 @@ export type EventBody =
         readonly scale?: number;
       }
     >
+  /**
+   * Allies (0.4.1): one comes to someone, bought, tamed or inherited (from
+   * `fromId`); falls in a fight; is lost, unpaid or run off at its owner's
+   * death; is left at the inn before a dangerous place; or, a hawk, spots
+   * danger ahead in time to steer clear of it.
+   */
+  | Body<
+      'ally.gain',
+      CharacterAt & {
+        readonly ally: CreatureRef;
+        readonly how: 'bought' | 'tamed' | 'inherited';
+        readonly fromId?: CharacterId;
+        readonly gold?: number;
+      }
+    >
+  | Body<
+      'ally.death',
+      CharacterAt & {
+        readonly ally: CreatureRef;
+        /** Who killed it; none for one that died of old age. */
+        readonly killer: Combatant | null;
+        /** Fights it lived through. */
+        readonly fights: number;
+      }
+    >
+  | Body<
+      'ally.lost',
+      CharacterAt & { readonly ally: CreatureRef; readonly reason: 'unpaid' | 'ran-off' }
+    >
+  | Body<'ally.left', CharacterAt & { readonly ally: CreatureRef }>
+  | Body<
+      'ally.scout',
+      CharacterAt & {
+        readonly ally: CreatureRef;
+        /** Outlaws lying in wait, or creatures roaming the place. */
+        readonly danger: 'ambush' | 'creatures';
+      }
+    >
+  /**
+   * Lycanthropy (0.4.1): bitten by a werewolf, someone carries its curse;
+   * under the full moon they turn, or spend the night locked away; a town
+   * that learns whose the beast was holds them suspected; and a priest or
+   * the wise folk may cure them.
+   */
+  | Body<'beast.afflicted', CharacterAt & { readonly byId?: CharacterId }>
+  | Body<
+      'beast.turn',
+      CharacterAt & {
+        /** Locked or chained away, harming no one. */
+        readonly restrained: boolean;
+        /** The first time: now they know. */
+        readonly first?: boolean;
+      }
+    >
+  | Body<
+      'beast.suspected',
+      CharacterAt & {
+        /** Known killings so far. */
+        readonly kills: number;
+        readonly victimId: CharacterId;
+      }
+    >
+  | Body<'beast.cured', CharacterAt & { readonly by: 'priest' | 'wise' }>
   | Body<'character.convalesce', CharacterAt & Decided>
   | Body<'character.levelup', CharacterAt & { readonly level: number }>
   | Body<'character.skill', CharacterAt & { readonly skill: SkillId; readonly rank: string }>
@@ -180,7 +244,9 @@ export type EventBody =
         /** The side that was attacked or went in: the party, or the travelers. */
         readonly characterIds: readonly CharacterId[];
         readonly foes: readonly Combatant[];
-        readonly kind: 'delve' | 'ambush' | 'hunt' | 'waylay' | 'raid' | 'patrol';
+        readonly kind: 'delve' | 'ambush' | 'hunt' | 'waylay' | 'raid' | 'patrol' | 'beast';
+        /** Hounds, beasts and lent soldiers fighting beside them (0.4.1). */
+        readonly allies?: readonly CreatureRef[];
       }
     >
   | Body<
@@ -195,6 +261,8 @@ export type EventBody =
         readonly absorbed: number;
         readonly targetHp: number;
         readonly targetMaxHp: number;
+        /** The attacker's other shape, if they are in one: a werewolf (0.4.1). */
+        readonly form?: CreatureId;
       }
     >
   | Body<
@@ -203,6 +271,11 @@ export type EventBody =
         readonly foe: CreatureRef;
         /** The spell that dealt the killing blow (0.3.2). */
         readonly spell?: SpellId;
+        /**
+         * The ally that dealt it, fighting at `characterId`'s side (0.4.1): the
+         * kill isn't counted as theirs.
+         */
+        readonly ally?: CreatureRef;
       }
     >
   | Body<'combat.flee', { readonly who: Combatant; readonly success: boolean }>
@@ -525,6 +598,17 @@ export type EventBody =
       'weather.turn',
       { readonly regionId: RegionId; readonly region: string; readonly weather: WeatherId }
     >
+  /** Weather sets in over one place for a while (0.4.1): a squall, fog, a calm, or the dread's gloom. */
+  | Body<
+      'weather.local',
+      {
+        readonly locationId: LocationId;
+        readonly weather: LocalWeatherId;
+        readonly source: 'squall' | 'lair' | 'raid';
+        /** How long it will last, in seconds. */
+        readonly duration: number;
+      }
+    >
   /** Creatures crowded out of `locationId` move to `toId`: into another dungeon, or loose on the roads. */
   | Body<
       'creature.migrate',
@@ -656,6 +740,15 @@ export const EVENT_IMPORTANCE: Record<EventType, Importance> = {
   'plague.end': Importance.Notable,
   'character.recover': Importance.Trivial,
   'character.convalesce': Importance.Trivial,
+  'ally.gain': Importance.Normal,
+  'ally.death': Importance.Normal,
+  'ally.lost': Importance.Normal,
+  'ally.left': Importance.Trivial,
+  'ally.scout': Importance.Normal,
+  'beast.afflicted': Importance.Normal,
+  'beast.turn': Importance.Normal,
+  'beast.suspected': Importance.Notable,
+  'beast.cured': Importance.Notable,
   'character.levelup': Importance.Normal,
   'character.skill': Importance.Normal,
   'character.death': Importance.Notable,
@@ -729,6 +822,7 @@ export const EVENT_IMPORTANCE: Record<EventType, Importance> = {
   'character.avenger': Importance.Notable,
   'market.shock': Importance.Notable,
   'weather.turn': Importance.Normal,
+  'weather.local': Importance.Normal,
   'creature.migrate': Importance.Normal,
   'raid.sack': Importance.Notable,
   'raid.repelled': Importance.Notable,

@@ -147,5 +147,7 @@ export function describeDeed(deed: Deed): string {
       return `Became ${article(deed.rank)} ${deed.rank} ${SKILL_PHRASES[deed.skill]}`;
     case 'vanquish':
       return `Helped destroy ${deed.name}`;
+    case 'cured':
+      return "Freed of the werewolf's curse";
   }
 }

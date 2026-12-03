@@ -42,6 +42,8 @@ export type MemoryEvent =
   | { readonly kind: 'level'; readonly level: number }
   /** A friend died. */
   | { readonly kind: 'grief'; readonly characterId: CharacterId }
+  /** Their hound, hawk or beast fell (0.4.1). */
+  | { readonly kind: 'loss'; readonly ally: CreatureRef }
   /** Robbed or attacked by someone. */
   | {
       readonly kind: 'wronged';

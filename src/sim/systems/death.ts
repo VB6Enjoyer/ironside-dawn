@@ -1,5 +1,6 @@
 import type { SimContext } from '../context';
 import type { Character, DeathCause, Item, LocationId } from '../model';
+import { alliesOnDeath } from './allies';
 import { carriedGear, takeGear } from './items';
 import { burn } from './ledger';
 import { justiceOnDeath } from './justice';
@@ -72,6 +73,8 @@ export function die(ctx: SimContext, character: Character, cause: DeathCause): v
     mournDeath(ctx, character, cause.kind === 'character' ? cause.characterId : null);
   }
   bequeath(ctx, character, heirs, purse, bequest, locationId);
+  // A hound or hawk goes to the family, or runs off (0.4.1).
+  alliesOnDeath(ctx, character, cause.kind === 'departed');
   if (isLegendary(ctx, character)) {
     world.heroes.push(character.id);
     ctx.emit(

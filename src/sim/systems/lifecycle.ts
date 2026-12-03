@@ -6,6 +6,8 @@ import { merchantsFor } from '../gen/world';
 import type { Character, Location, LocationId, Occupation, World } from '../model';
 import { driftFaith, shiftFaith } from './faith-core';
 import { illnessDay, sicknessLevels } from './illness';
+import { alliesDay } from './allies';
+import { lycanthropyDay } from './lycanthropy';
 import { cursesDay } from './curses';
 import { plagueDay } from './plague';
 import { isAlive } from './condition';
@@ -83,6 +85,8 @@ export function lifecycleDay(ctx: SimContext, targetPopulation: number): void {
     );
     if (!isAlive(c)) continue;
     cursesDay(ctx, c);
+    alliesDay(ctx, c);
+    lycanthropyDay(ctx, c);
     const def = SPECIES[c.species];
     if (!(def as SpeciesDef).ageless) {
       grow(ctx, c);

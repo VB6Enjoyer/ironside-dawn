@@ -39,3 +39,5 @@ export type { EventCategory } from './categories';
 export { goodsAmount, goodsList, SHOCK_NAMES } from './goods';
 export { describeMods, effectLines } from './effects';
 export type { EffectLine } from './effects';
+export { LOCAL_WEATHER_NAMES, LOCAL_WEATHER_PHRASES, moonAt } from './sky';
+export { allyKind, allyLine, curseLine, loyaltyWord } from './beasts';

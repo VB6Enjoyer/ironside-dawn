@@ -15,6 +15,7 @@ import {
 import type {
   CharacterId,
   Combatant,
+  CreatureRef,
   EventOfType,
   EventType,
   LocationId,
@@ -211,6 +212,9 @@ const CREATURE_VERBS: Record<CreatureId, readonly string[]> = {
   oni: ['clubs', 'batters'],
   draugr: ['batters', 'claws at'],
   jotunn: ['smashes', 'tramples'],
+  werewolf: ['savages', 'tears into'],
+  'war-hound': ['bites', 'savages'],
+  hawk: ['rakes', 'stoops on'],
 };
 
 /** "a troll", "six wolves". */
@@ -219,11 +223,13 @@ function herd(creature: CreatureId, count: number): string {
   return count === 1 ? `${article(def.name)} ${def.name}` : `${countWord(count)} ${def.plural}`;
 }
 
-function attackVerb(h: Helpers, attacker: Combatant): string {
+function attackVerb(h: Helpers, attacker: Combatant, form?: CreatureId): string {
   if (attacker.kind === 'creature') {
     // Creatures from content packs have no verbs of their own.
     return h.pick(CREATURE_VERBS[attacker.ref.species] ?? ['strikes', 'attacks']);
   }
+  // One of the afflicted, in the beast's shape (0.4.1).
+  if (form) return h.pick(CREATURE_VERBS[form] ?? ['savages']);
   const weapon = h.weaponOf(attacker.id);
   const verbs = weapon ? WEAPON_VERBS[weapon as WeaponId] : undefined;
   return verbs ? h.pick(verbs) : 'strikes';
@@ -318,6 +324,30 @@ function describeCrime(e: EventOfType<'crime.commit'>, h: Helpers): Part[] {
 }
 
 /** A prison term in whole years: "a year", "seven years". */
+/** "with Grip and two garrison soldiers at their side,": allies going into a fight (0.4.1). */
+function alongside(allies: readonly CreatureRef[]): string {
+  const named = allies.filter((a) => a.name).map((a) => a.name!);
+  const others = allies.filter((a) => !a.name);
+  const parts = [...named, ...(others.length > 0 ? [creatureGroup(others)] : [])];
+  return `with ${listOf(parts)} at their side,`;
+}
+
+/** "a war hound, Grip": an ally, its kind first, as it comes or goes. */
+function namedAlly(ref: CreatureRef): string {
+  const kind = creatureDef(ref.species).name;
+  return ref.name ? `${article(kind)} ${kind}, ${ref.name}` : `${article(kind)} ${kind}`;
+}
+
+/** An ally's kill, struck for its owner (0.4.1): "Aldo's war hound, Grip, brings down the wolf." */
+function allyKill(ally: CreatureRef, foe: CreatureRef, owner: Part): Part[] {
+  return ally.name
+    ? [
+        owner,
+        `'s ${creatureDef(ally.species).name}, ${ally.name}, brings down ${theCreature(foe)}.`,
+      ]
+    : [capitalize(theCreature(ally)), ' riding with ', owner, ` cuts down ${theCreature(foe)}.`];
+}
+
 function backlash(c: Part, spell: string, health: number): Part[] {
   return [`The ${spell} backlashes on `, c, `, who loses ${health} health and reels.`];
 }
@@ -421,6 +451,164 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
         ? ` burns itself out, having taken ${e.data.dead.toLocaleString('en-US')} of its people.`
         : ' burns itself out.',
     ],
+  ],
+  'ally.gain': [
+    (e, h) => {
+      const c = h.c(e.data.characterId);
+      const ally = namedAlly(e.data.ally);
+      switch (e.data.how) {
+        case 'bought':
+          return [c, ` buys ${ally}`, ...(e.data.gold ? [`, for ${e.data.gold} gold`] : []), '.'];
+        case 'tamed':
+          return [c, ` wins over a wild beast out hunting: ${ally}.`];
+        case 'inherited':
+          return e.data.fromId
+            ? [c, ` takes in ${ally}, left behind by `, h.c(e.data.fromId), '.']
+            : [c, ` takes in ${ally}.`];
+      }
+    },
+  ],
+  'ally.death': [
+    (e, h) => {
+      const c = h.c(e.data.characterId);
+      const kind = creatureDef(e.data.ally.species).name;
+      const name = theCreature(e.data.ally);
+      const years = e.data.fights >= 10 ? ', after many fights at their side' : '';
+      const killer = e.data.killer;
+      if (!killer) return [c, `'s ${kind}, ${name}, dies of old age${years}.`];
+      return h.pick<Part[]>([
+        [c, `'s ${kind}, ${name}, falls to `, h.who(killer), `${years}.`],
+        [h.who(killer), ' kills ', c, `'s ${kind}, ${name}${years}.`],
+      ]);
+    },
+  ],
+  'ally.lost': [
+    (e, h) => {
+      const c = h.c(e.data.characterId);
+      const kind = creatureDef(e.data.ally.species).name;
+      const name = theCreature(e.data.ally);
+      return e.data.reason === 'unpaid'
+        ? [c, ` can't keep ${name} fed any longer, and gives up their ${kind}.`]
+        : [`${capitalize(name)}, `, c, `'s ${kind}, runs off with nobody left to keep it.`];
+    },
+  ],
+  'ally.left': [
+    (e, h) => [
+      h.c(e.data.characterId),
+      ` leaves ${theCreature(e.data.ally)} at the inn rather than take it into `,
+      h.l(e.data.locationId),
+      '.',
+    ],
+  ],
+  'ally.scout': [
+    (e, h) => {
+      const c = h.c(e.data.characterId);
+      const hawk = theCreature(e.data.ally);
+      return e.data.danger === 'ambush'
+        ? [
+            c,
+            `'s hawk, ${hawk}, spots outlaws lying in wait near `,
+            h.l(e.data.locationId),
+            ', and the travelers steer clear.',
+          ]
+        : [
+            c,
+            `'s hawk, ${hawk}, sights creatures ahead near `,
+            h.l(e.data.locationId),
+            ', and the travelers go around.',
+          ];
+    },
+  ],
+  'beast.afflicted': [
+    (e, h) =>
+      e.data.byId
+        ? [
+            h.c(e.data.characterId),
+            "'s wound from ",
+            h.c(e.data.byId),
+            "'s teeth will not close clean.",
+          ]
+        : [h.c(e.data.characterId), "'s wound from the werewolf's teeth will not close clean."],
+  ],
+  'beast.turn': [
+    (e, h) => {
+      const c = h.c(e.data.characterId);
+      if (e.data.restrained) {
+        return [
+          c,
+          ' spends the full moon locked away in ',
+          h.l(e.data.locationId),
+          ', and harms no one.',
+        ];
+      }
+      return e.data.first
+        ? [
+            c,
+            ' turns beast for the first time under the full moon in ',
+            h.l(e.data.locationId),
+            '.',
+          ]
+        : [c, ' turns beast under the full moon in ', h.l(e.data.locationId), '.'];
+    },
+  ],
+  'beast.suspected': [
+    (e, h) =>
+      e.data.kills >= 2
+        ? [
+            h.place(e.data.locationId),
+            ' learns that ',
+            h.c(e.data.characterId),
+            ' was the beast that killed ',
+            h.c(e.data.victimId),
+            ', and posts a bounty.',
+          ]
+        : [
+            h.place(e.data.locationId),
+            ' whispers that ',
+            h.c(e.data.characterId),
+            ' was the beast that killed ',
+            h.c(e.data.victimId),
+            '.',
+          ],
+  ],
+  'beast.cured': [
+    (e, h) =>
+      e.data.by === 'priest'
+        ? [
+            h.c(e.data.characterId),
+            " is freed of the werewolf's curse by a priest in ",
+            h.place(e.data.locationId),
+            '.',
+          ]
+        : [
+            h.c(e.data.characterId),
+            " is freed of the werewolf's curse by the wise folk of ",
+            h.place(e.data.locationId),
+            '.',
+          ],
+  ],
+  'weather.local': [
+    (e, h) => {
+      const at = h.l(e.data.locationId);
+      switch (e.data.weather) {
+        case 'storm':
+          return ['A sudden storm breaks over ', at, '.'];
+        case 'downpour':
+          return ['A downpour drenches ', at, '.'];
+        case 'fog':
+          return ['A thick fog rolls in over ', at, '.'];
+        case 'calm':
+          return ['The skies clear over ', at, ', calm amid the foul weather around.'];
+        case 'gloom':
+          return e.data.source === 'raid'
+            ? ['An unnatural gloom falls over ', at, ' as the horde of the dread descends.']
+            : [
+                'An unnatural gloom settles over ',
+                at,
+                ', where one of the dread has made its lair.',
+              ];
+      }
+    },
   ],
   'character.cursed': [
     (e, h) => {
@@ -547,6 +735,16 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
       }
       if (cause.kind === 'magic') {
         return [c, ` is consumed by a backfiring ${spellName(cause.spell)} in `, l, `${legacy}.`];
+      }
+      if (cause.kind === 'character' && cause.form) {
+        return [
+          c,
+          ' is torn apart by ',
+          h.c(cause.characterId),
+          ', turned beast under the full moon, in ',
+          l,
+          `${legacy}.`,
+        ];
       }
       if (cause.kind === 'character') {
         const weapon = withMeans(cause);
@@ -798,7 +996,14 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
   'combat.start': [
     (e, h) => {
       const party = e.data.characterIds;
-      const us = party.length === 1 ? h.introduce(party[0]!) : h.group(party);
+      const named = party.length === 1 ? h.introduce(party[0]!) : h.group(party);
+      // Their hounds, beasts and lent soldiers (0.4.1), after any description already set off.
+      const last = named.at(-1);
+      const setOff = typeof last === 'string' && last.endsWith(',');
+      const us: Part[] =
+        e.data.allies && e.data.allies.length > 0
+          ? [...named, `${setOff ? ' ' : ', '}${alongside(e.data.allies)}`]
+          : named;
       const them = h.foes(e.data.foes);
       const many = party.length > 1;
       switch (e.data.kind) {
@@ -840,6 +1045,16 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
             h.l(e.data.locationId),
             '.',
           ];
+        case 'beast':
+          return [
+            'Under the full moon, ',
+            ...them,
+            ', turned beast, falls on ',
+            ...us,
+            ' in ',
+            h.l(e.data.locationId),
+            '.',
+          ];
         case 'delve':
           return h.pick<Part[]>([
             [...us, many ? ' are attacked by ' : ' is attacked by ', ...them, '.'],
@@ -874,7 +1089,7 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
       }
       return [
         h.who(attacker),
-        ` ${attackVerb(h, attacker)} `,
+        ` ${attackVerb(h, attacker, e.data.form)} `,
         h.who(target),
         ` for ${damage}${status}.`,
       ];
@@ -887,9 +1102,17 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
             h.c(e.data.characterId),
             `'s ${spellName(e.data.spell)} kills ${theCreature(e.data.foe)}.`,
           ]
-        : [h.c(e.data.characterId), ` slays ${theCreature(e.data.foe)}.`],
-    (e, h) => [h.c(e.data.characterId), ` cuts down ${theCreature(e.data.foe)}.`],
-    (e, h) => [`${theCreature(e.data.foe)} falls before `, h.c(e.data.characterId), '.'],
+        : e.data.ally
+          ? allyKill(e.data.ally, e.data.foe, h.c(e.data.characterId))
+          : [h.c(e.data.characterId), ` slays ${theCreature(e.data.foe)}.`],
+    (e, h) =>
+      e.data.ally
+        ? allyKill(e.data.ally, e.data.foe, h.c(e.data.characterId))
+        : [h.c(e.data.characterId), ` cuts down ${theCreature(e.data.foe)}.`],
+    (e, h) =>
+      e.data.ally
+        ? allyKill(e.data.ally, e.data.foe, h.c(e.data.characterId))
+        : [`${theCreature(e.data.foe)} falls before `, h.c(e.data.characterId), '.'],
   ],
   'combat.flee': [
     (e, h) => {
