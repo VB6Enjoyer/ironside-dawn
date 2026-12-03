@@ -27,10 +27,10 @@ import { moveTo } from './whereabouts';
  */
 
 /** A day's chance an outlaw fit for it takes someone, a gang's twice that. */
-const TAKE_DAY = 0.002;
+const TAKE_DAY = 0.008;
 /** Who has it in them: hard of heart, and greedy. */
-const MOST_COMPASSION = 0.35;
-const LEAST_GREED = 0.6;
+const MOST_COMPASSION = 0.4;
+const LEAST_GREED = 0.55;
 /** And who needs it: an outlaw this rich has no call to. */
 const RICH = 400;
 /** Chance an outlaw fit for it takes a beaten named victim alive rather than kill them. */
