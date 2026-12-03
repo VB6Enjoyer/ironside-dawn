@@ -72,6 +72,18 @@ interface WorldReport {
   readonly eras: Record<number, Record<string, { born: number; gifted: number }>>;
   /** The living at the end, by people: how many, and how many gifted. */
   readonly livingAtEnd: Record<string, { born: number; gifted: number }>;
+  /**
+   * What 0.5.0 changes (the 0.4.2 baseline): who held magic by culture; casts
+   * by target (themselves, a creature, a person) and in or out of a fight;
+   * how many spells each caster knew; and how often a living caster carried
+   * a spell's cost (dizziness, a drain) at the monthly looks.
+   */
+  readonly byCulture: Record<string, PeopleCount>;
+  readonly targets: Record<string, number>;
+  readonly outOfFight: number;
+  readonly breadth: Record<string, number>;
+  readonly costLooks: number;
+  readonly casterLooks: number;
 }
 
 /** Years in each generation the gift is counted by. */
@@ -96,6 +108,8 @@ function runWorld(
   let backlashDeaths = 0;
   let magicEvents = 0;
   let seenAtSpeed = 0;
+  const targets: Record<string, number> = {};
+  let outOfFight = 0;
   let sim: ReturnType<typeof createSimulation> | null = null;
   const onEvent = (e: SimEvent) => {
     if (!sim) return;
@@ -114,6 +128,15 @@ function runWorld(
         if (caster.calling === 'dread') dreadCasts++;
         else byCaster.set(caster.id, (byCaster.get(caster.id) ?? 0) + 1);
         if (caster.activity.kind === 'fighting') fightsWithCast.add(caster.activity.encounterId);
+        else outOfFight++;
+        const target = !data.target
+          ? 'themselves'
+          : data.target.kind === 'creature'
+            ? 'a creature'
+            : data.target.id === data.characterId
+              ? 'themselves'
+              : 'a person';
+        targets[target] = (targets[target] ?? 0) + 1;
         break;
       }
       case 'magic.learn':
@@ -139,12 +162,21 @@ function runWorld(
   let looks = 0;
   let casterSum = 0;
   let adventurerSum = 0;
+  let costLooks = 0;
+  let casterLooks = 0;
   for (let month = 0; month < years * 12; month++) {
     sim.advance(sim.world.time + 30 * DAY);
     looks++;
     for (const c of sim.world.characters.values()) {
       if (c.death || c.calling === 'dread') continue;
-      if (c.spells.length > 0) casterSum++;
+      if (c.spells.length > 0) {
+        casterSum++;
+        casterLooks++;
+        const now = sim.world.time;
+        if (c.effects.some((e) => (e.kind === 'dizzy' || e.kind === 'drained') && e.until > now)) {
+          costLooks++;
+        }
+      }
       if (c.calling === 'adventurer') adventurerSum++;
     }
   }
@@ -154,9 +186,19 @@ function runWorld(
   const known: Record<string, number> = {};
   const eras: WorldReport['eras'] = {};
   const livingAtEnd: WorldReport['livingAtEnd'] = {};
+  const byCulture: WorldReport['byCulture'] = {};
+  const breadth: Record<string, number> = {};
   for (const c of sim.world.characters.values()) {
     if (c.calling === 'dread') continue;
     for (const spell of c.spells) known[spell] = (known[spell] ?? 0) + 1;
+    const culture = (byCulture[c.culture] ??= { lived: 0, gifted: 0, casters: 0 });
+    culture.lived++;
+    if (c.gifted) culture.gifted++;
+    if (c.spells.length > 0) {
+      culture.casters++;
+      const k = c.spells.length >= 4 ? '4+' : String(c.spells.length);
+      breadth[k] = (breadth[k] ?? 0) + 1;
+    }
     if (!(PEOPLES as readonly string[]).includes(c.species)) continue;
     const era =
       c.parents.length === 0
@@ -200,6 +242,12 @@ function runWorld(
     arcana: arcana.sort((a, b) => a - b),
     eras,
     livingAtEnd,
+    byCulture,
+    targets,
+    outOfFight,
+    breadth,
+    costLooks,
+    casterLooks,
   };
 }
 
@@ -303,6 +351,42 @@ function report(
       ).toFixed(1)}% gifted)  ${casters} casters`,
     );
   }
+
+  console.log('\nBy culture (all worlds): gifted / lived, casters');
+  const cultures = new Set(reports.flatMap((r) => Object.keys(r.byCulture)));
+  for (const culture of [...cultures].sort()) {
+    const lived = sum(reports.map((r) => r.byCulture[culture]?.lived ?? 0));
+    const gifted = sum(reports.map((r) => r.byCulture[culture]?.gifted ?? 0));
+    const casters = sum(reports.map((r) => r.byCulture[culture]?.casters ?? 0));
+    console.log(
+      `  ${culture.padEnd(9)} ${String(gifted).padStart(4)} / ${String(lived).padEnd(5)} (${(
+        (100 * gifted) /
+        Math.max(1, lived)
+      ).toFixed(
+        1,
+      )}% gifted)  ${casters} casters (${((100 * casters) / Math.max(1, lived)).toFixed(1)}%)`,
+    );
+  }
+
+  const tally = (pick: (r: WorldReport) => Record<string, number>) => {
+    const out: Record<string, number> = {};
+    for (const r of reports)
+      for (const [k, n] of Object.entries(pick(r))) out[k] = (out[k] ?? 0) + n;
+    return Object.entries(out)
+      .sort((a, b) => b[1] - a[1])
+      .map(([k, n]) => `${k} ${n}`)
+      .join(', ');
+  };
+  const allCasts = sum(reports.map((r) => sum(r.byCaster) + r.dreadCasts));
+  console.log('\nWhat 0.5.0 changes (all worlds)');
+  console.log(`  casts on: ${tally((r) => r.targets)}`);
+  console.log(`  casts outside a fight: ${sum(reports.map((r) => r.outOfFight))} of ${allCasts}`);
+  console.log(`  spells known by each caster: ${tally((r) => r.breadth)}`);
+  console.log(
+    `  living casters carrying a spell's cost at a look: ${pct(
+      sum(reports.map((r) => r.costLooks)) / Math.max(1, sum(reports.map((r) => r.casterLooks))),
+    )}`,
+  );
 
   console.log(
     '\nCasts by spell (all worlds): total, success / partial / failure / backlash, known by',

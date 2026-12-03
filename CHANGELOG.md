@@ -8,6 +8,10 @@ The public notes players see under "What's new" are kept in `src/ui/releases.ts`
 
 ## [Unreleased]
 
+### Added
+
+- The magic audit (`tools/magic-audit.ts`) reports what 0.5.0 changes: who holds magic by culture, casts by target and in or out of a fight, how many spells each caster knows, and how often a caster carries a spell's cost.
+
 ## [0.4.2] - 2026-12-03
 
 ### Added
