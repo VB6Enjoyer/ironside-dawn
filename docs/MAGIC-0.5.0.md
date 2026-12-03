@@ -502,9 +502,64 @@ newcomers, or a closed-world setting), check this again.
   ordinary fighters, and a beast form swaps the caster's fighting numbers for
   a while. (The mechanisms are built in 0.4.1.)
 
+### Third round (2026-12-03)
+
+The last open questions, and seven that came up once 0.4 was built, settled
+with the split into three releases.
+
+- **Which kind a blessing is:** the chance of a blessing is by people, and its
+  kind is drawn from the culture's affinities (a blessed elf is most likely
+  druidic). The dread and bosses are apart from it.
+- **What an affinity does:** it makes someone likelier to take up a kind
+  (study it, seek it out), quicker to learn it, and likelier to be blessed in
+  it.
+- **How many blessings:** at most one at birth; any number of kinds may be
+  learned later, never both holy and dark.
+- **Backlash and backfire:** both kept, backfire the rarer.
+- **The spell list for each kind** is drafted in 0.5.0, with costs and
+  durations, and reviewed before it is built.
+- **Today's mages:** the gifted become blessed in the kind their culture leans
+  to; the arcana skill becomes high magic; the spells they know keep working
+  under their new kinds. Old saves load so.
+- **Dark magic and lingering souls (0.4.2):** a dark caster can feed on the
+  souls lingering at a place, emptying it, so haunted places become dark
+  mages' feeding grounds; they also take the souls of those they kill.
+  Feeding on a haunting is a dark act, counted toward shunning if known.
+- **Summoned beasts:** a temporary ally (0.4.1's allies), fighting for the
+  spell's duration, then gone; one at a time, beside a kept hound or hawk.
+- **Druids' weather:** calm, fog and downpour over one place (0.4.1's local
+  weather), local and costly; gloom stays the dread's, and storms stay
+  natural for now.
+- **Magic and the werewolf's curse (0.4.1):** divine magic can cure it as a
+  priest does, by the caster's power and the afflicted's faith, with the same
+  limits (harder after three moons, never after a year); low magic can try,
+  and seldom succeeds.
+- **Sacrifice through kidnapping (0.4.2):** a dark mage uses the same
+  machinery but asks no ransom: the captive is held a few days, then
+  sacrificed (a murder), unless rescued or escaped; the soul feeds them,
+  worth more for an adventurer, a mage, a divine mage.
+
+#### Three releases
+
+0.5.0 is split into three releases, each playable and released on its own,
+built on one branch and sent to `main` in one release pull request, as 0.4
+was; each keeps large worlds no more than about 10% slower than the release
+before.
+
+- **0.5.0, the five kinds:** who holds each kind, learning and mastery, the
+  spell list, effects and costs, and casting on others, in battle and in
+  daily life.
+- **0.5.1, magic in the world:** the townsfolk's low magic, curses laid and
+  lifted by magic, cures (sickness, the werewolf's curse), summoned beasts,
+  beast forms, druids' weather, and the trades' better magic.
+- **0.5.2, holy and dark:** shunning dark casters, dark magic fed by souls and
+  sacrifice, divine power and sin, holy and dark at odds, divine casters
+  against the dread, illusions and outlaws, and creatures that cast.
+
 ## 5. Open questions
 
-What is left, with how it was read until decided otherwise.
+All settled (§4, third round). The questions below are kept as they were read
+before they were settled.
 
 - **Which kind a blessing is.** Read as: the chance of a blessing is by people
   (second round), and its kind is drawn by the culture's affinities (so a
@@ -519,4 +574,5 @@ What is left, with how it was read until decided otherwise.
   and burns) and the new backfire (the opposite effect) are both kept, or
   backfire replaces backlash. Read as: both kept, backfire the rarer.
 - **The spell list for each kind.** To be drafted at step 4, with costs and
-  durations, and reviewed before it is built.
+  durations, and reviewed before it is built. (Settled: drafted in 0.5.0,
+  reviewed before it is built.)

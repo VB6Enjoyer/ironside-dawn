@@ -1670,7 +1670,7 @@ weakened and wounded.
    architecture notes cover all of 0.4, and `BODY-AND-SOUL-0.4.md` is
    retired.
 
-## 0.5.0 — The Magic Update
+## 0.5 — The Magic Update
 
 **Goal:** Magic of five kinds (high, divine, druidic, dark and low), each
 learned its own way, held by different peoples, with its own effects and
@@ -1686,112 +1686,155 @@ what it needs of the world. It is built on 0.3.2 (magic seen and measured) and
 the three 0.4 releases: 0.4.0 (lasting effects, faith, illness, curses), 0.4.1
 (allies, shapeshifting, local weather) and 0.4.2 (souls, kidnapping).
 
-Each step is its own pull request, keeps saves loading, and is checked with
-the magic audit.
+**Three releases** (settled 2026-12-03, `MAGIC-0.5.0.md` §4, third round),
+each playable and released on its own, built on one branch and sent to `main`
+in one release pull request, keeping saves loading, checked with the magic
+audit, and with large worlds no more than about 10% slower than the release
+before:
+
+- **0.5.0, the five kinds:** who holds each kind, learning and mastery, the
+  spell list, effects and costs, and casting on others, in battle and in
+  daily life.
+- **0.5.1, magic in the world:** the townsfolk's low magic, curses, cures,
+  summoned beasts, beast forms, druids' weather, and the trades' magic.
+- **0.5.2, holy and dark:** shunning, souls and sacrifice, divine power and
+  sin, holy against dark, illusions, and creatures that cast.
+
+## 0.5.0 — The Magic Update: the five kinds
+
+**Goal:** Five kinds of magic, held by different peoples and learned their own
+ways, mastered spell by spell over a lifetime, with spells that work on others
+as well as oneself, in battle and in daily life, and costs that always bite.
 
 ### Steps
 
-1. **Measure again.** The magic audit (from 0.3.2) grows to the five kinds:
-   who holds each and how (blessing, study, faith, nature, affinity), by
-   people and culture; spells learned, cast and mastered, by kind and effect;
-   casts in and out of combat and on whom; effects carried, faded and
-   backfired; costs felt; dark casters, sacrifices and corruption. It records
+1. **Measure again.** The magic audit (from 0.3.2) reports magic as 0.4.2
+   leaves it, and grows with each step: who holds each kind and how
+   (blessing, study, faith, nature, affinity), by people and culture; spells
+   learned, cast and mastered, by kind and effect; casts in and out of combat
+   and on whom; effects carried, faded and backfired; costs felt. It records
    the 0.4.2 baseline.
 
 2. **Five kinds of magic, and who holds them.** High, divine, druidic, dark
    and low magic as content, each with how it is obtained and how hard it is
    to learn. Each culture's affinities (druidic for the sylvan, low and high
-   for the deephold, dark for the grave and infernal, and so on: see the
-   working notes) make its people likelier to take up and be blessed in
-   certain kinds; any people may learn any kind, except that the grave and
-   infernal can never learn divine. Blessings at birth by people (humans 7.5%,
-   elves 20%, centaurs 4%, dwarves 3%, confirmed by the 0.3.2 audit), half of
-   them passed on to children, of a kind drawn by culture. Faith (from 0.4.0)
-   for divine magic. Nobody may hold both holy and dark. The world's magic
-   setting stays one dial. The eight spells keep their names, catalogued under
-   kinds, so saves and old events still read; content packs get defaults.
-   Saves move to a new version; the old gift and arcana map onto the new.
+   for the deephold, dark for the grave and infernal, and so on) make its
+   people likelier to take up a kind, quicker to learn it, and likelier to be
+   blessed in it; any people may learn any kind, except that the grave and
+   infernal can never learn divine. Blessings at birth by people (humans
+   7.5%, elves 20%, centaurs 4%, dwarves 3%), at most one, of a kind drawn by
+   culture, half of them passed on to children. Faith (0.4.0) for divine
+   magic. Nobody holds both holy and dark. The world's magic setting stays one
+   dial. The eight spells keep their names under kinds, so saves and old
+   events still read; today's gifted become blessed in their culture's kind
+   and arcana becomes high magic. Saves move to a new version.
 
 3. **Ways to learn, and mastery.** High magic only by study (academies,
    spellbooks, teachers), slow and demanding logic and willpower; divine by
-   blessing or strong faith, grown by devotion and vows, and only for the clean
-   of crime and sin; druidic by blessing, study or a bond with nature (time in
+   blessing or strong faith, grown by devotion, and only for the clean of
+   crime and sin; druidic by blessing, study or a bond with nature (time in
    the wilds); dark by a dark blessing or study; low by simple learning or an
-   affinity. Many spells of many kinds may be learned in one life, but breadth
-   costs depth. Mastery is per spell: study and time bring up to about half of
-   it; the rest only comes from casting it; years of disuse wear it down. A
-   mage who gives their life to it, an elf above all, becomes formidable.
+   affinity. Many spells of many kinds may be learned in one life, but
+   breadth costs depth. Mastery is per spell: study and time bring up to
+   about half of it, the rest only comes from casting it, and years of disuse
+   wear it down.
 
-4. **Spells, effects and costs.** On top of 0.4's lasting effects, allies,
-   forms and local weather: healing and buffing others and the whole party,
-   debuffs, area spells, illusions, curses and their lifting, cures, easing
-   fatigue, summoned beasts, beast forms, weather. One effect of each type at a
-   time, never stacking. Costs by kind, always something, and lasting as long
-   as the effect (a six-hour buff leaves its caster weakened for six hours).
-   Effects fade before they end, from a moment set by mastery (a weak mage's
-   six-hour buff starts fading after two hours, a strong mage's after five).
-   Any spell may backfire, doing the opposite of what was meant (about 5%,
-   likelier for the inexperienced, the weak in power, the cursed and the
-   debuffed; never zero). High magic needs casting time and concentration, and
-   a blow can break it. Spells for each kind, flavored by culture.
+4. **The spell list.** Spells for each kind, flavored by culture, with their
+   effects, targets, costs and durations, drafted and reviewed before they
+   are built.
 
-5. **Magic in everyday life.** Casting outside combat: healing after a fight,
-   easing fatigue on the road, curing the sick, a party buff before a delve
-   that lasts hours, low magic in town (healing rites, lifting curses, burning
-   a lock of hair to sever a bond, voodoo against a grudge that leaves its
-   target weaker in their next fight), druids turning the weather over one
-   place at a steep cost. Townsfolk practice low magic in aggregate (wise folk
-   per town, by the culture's affinity), weakly and rarely: blessing a liked or
+5. **Spells, effects and costs.** On top of 0.4's lasting effects: healing and
+   buffing others and the whole party, debuffs, and spells on all foes. One
+   effect of each type at a time, never stacking. Costs by kind, always
+   something, and lasting as long as the effect. Effects fade before they
+   end, from a moment set by mastery. Any spell may backfire, doing the
+   opposite of what was meant (about 5%, never zero), besides today's
+   backlash. High magic needs casting time and concentration, and a blow can
+   break it.
+
+6. **Casting in battle and in daily life.** Party heals and buffs, debuffs and
+   area spells in fights; outside them, healing after a fight, easing fatigue
+   on the road, and a party buff before a delve that lasts hours, as one more
+   choice among a character's decisions.
+
+7. **Seen and told.** Each kind of magic in the live feed, colored by kind;
+   great spells and backfires in the chronicle; the character card and life
+   stories show each character's kinds, spells and mastery.
+
+8. **Balance and release.** Targets across world sizes: mages in every world,
+   of every kind where its peoples live; blessing rates confirmed; magic in a
+   fair share of fights and of daily life; costs that bite (backfires, fading
+   and lingering weakness felt, deaths rare but real); a lifelong mage
+   outclassing a young one; no power creep in deaths, delves or the healing
+   trade. Release 0.5.0 with a 0.4.2 save as a fixture.
+
+## 0.5.1 — The Magic Update: magic in the world
+
+**Goal:** Magic reaches past the adventurers: the townsfolk's folk magic,
+curses and cures, beasts called and forms taken, and weather turned.
+
+### Steps
+
+1. **Measure.** The magic audit adds what 0.5.1 touches: low magic in town,
+   curses laid and lifted, cures, summons, forms and weather.
+2. **The townsfolk's low magic.** Wise folk per town, by the culture's low
+   affinity, acting as the town, weakly and rarely: blessing a liked or
    famous adventurer, and trying to curse a visiting outlaw or controversial
-   figure (about 1 in 20 visits), leaving them slightly weaker for a few hours.
-   Herbalists' and alchemists' magic is of a higher quality than the average
-   adventurer's, so their trade stays worth paying for.
+   figure (about 1 in 20 visits), leaving them slightly weaker for a few
+   hours. Burning a lock of hair to sever a bond; voodoo against a grudge.
+3. **Curses and cures by magic.** Low and dark magic lay curses (0.4.0); low,
+   divine and druidic lift them. Healing magic cures sickness; divine magic
+   cures the werewolf's curse as a priest does, low magic seldom.
+4. **Beasts and forms.** Druids call wild beasts to fight beside them, a
+   temporary ally (0.4.1's allies) for the spell's duration, one at a time;
+   and take a beast's shape (0.4.1's forms).
+5. **Druids' weather.** Calm, fog and downpour over one place (0.4.1's local
+   weather), local and costly.
+6. **The trades' magic.** Herbalists' and alchemists' magic is of a higher
+   quality than the average adventurer's, so their goods stay worth buying.
+7. **Seen and told.**
+8. **Balance and release**, with a 0.5.0 save as a fixture.
 
-6. **Magic in battle.** Party heals and buffs, debuffs and area spells; high
-   magic's concentration and the risk of being cut down mid-spell; divine
-   magic strong against demons and the undead, its casters central to bands
-   against the dread and so the dread's first targets; dark magic's
-   destruction, and its power to restore the undead and demons; wild beasts
-   called to fight; a druid's beast form. Creatures that cast: intelligent
-   creatures now and then, weakly and in kinds that suit them (some skeletons
-   with basic dark spells), never beasts like a giant rat; bosses, demons and
-   undead above all, likely to, and with decent power.
+## 0.5.2 — The Magic Update: holy and dark
 
-7. **Holy and dark in society.** Most humanoid peoples fear dark magic.
-   Shunning goes through the towns' standing, weighed against all that is
-   known of the caster: some command of dark magic makes them suspected, a
-   known dark mage is unwelcome in most places, only one known to have killed
-   or sacrificed for power is barred, and heroic deeds can win some
-   neutrality. Dark magic grows by absorbing souls (0.4.2) of the dead
-   (humans, dwarves, elves, centaurs, high-level demons) and through rituals,
-   sacrifice and murder, so a dark caster who prizes their power may turn
-   outlaw. Sacrifices come through 0.4.2's kidnapping: mostly unnamed people,
-   much harder than murder, a rescue likely to raise a bounty at once; very
-   rarely an adventurer beaten and taken (more dangerous for the dark mage
-   than a hunter's capture). An adventurer's soul is worth far more than a
-   townsperson's, a mage's more, a divine mage's most. Told with restraint but
-   plainly: the feed makes clear someone was sacrificed, and a dark mage's
-   life story counts their sacrifices. Holy and dark casters almost never
-   befriend each other. Divine power follows faith and morality: small crimes
-   make it fade until time, penance, prayer and restitution bring it back; the
-   deliberate murder of an innocent takes it away (over 90%) or corrupts it
-   into dark magic (under 10%, by knowledge and traits). Illusions can help an
-   outlaw slip past a barred gate or go unrecognized, but cost, can be seen
-   through, wear off and give them away when they fail, so nobody stays
-   uncaught forever.
+**Goal:** Holy and dark magic woven into society: dark casters shunned and
+tempted toward murder, divine power bound to faith and morality, and magic
+on both sides of the fight against the dread.
 
-8. **Seen and told.** Every kind of magic in the live feed, colored by kind;
-   great spells, backfires, sacrifices and corruptions in the chronicle; life
-   stories, the character card and the Halls (great mages) show each
-   character's kinds of magic, their mastery and their deeds.
+### Steps
 
-9. **Balance and release.** Targets across world sizes: mages in every world,
-   of every kind where its peoples live, dark casters rare; blessing rates
-   confirmed; magic in a fair share of fights and of everyday life; costs that
-   bite (backfires, fading and lingering weakness felt, deaths rare but real);
-   a lifelong mage outclassing a young one; the world's magic setting meaning
-   more than gift odds; no power creep in deaths, delves or the healing trade.
-   Then release 0.5.0: players' notes, changelog, a 0.4.2 save kept as a
+1. **Measure.** The magic audit adds dark casters, souls fed on, sacrifices
+   and corruption, divine power lost and regained, and creatures casting.
+2. **Shunning dark casters.** Through the towns' standing, weighed against all
+   that is known of them: some command of dark magic makes them suspected, a
+   known dark mage is unwelcome in most places, and only one known to have
+   killed or sacrificed for power is barred; heroic deeds can win some
+   neutrality. Holy and dark casters almost never befriend each other.
+3. **Dark magic fed by souls and sacrifice.** A dark caster grows by the souls
+   of those they kill and by feeding on the souls lingering at a place (0.4.2),
+   emptying hauntings; and through sacrifice, by 0.4.2's kidnapping with no
+   ransom asked: the captive is sacrificed after a few days unless rescued or
+   escaped, an adventurer's soul worth far more than a townsperson's, a mage's
+   more, a divine mage's most. A dark caster who prizes their power may turn
+   outlaw. Told with restraint but plainly.
+4. **Divine power and sin.** Small crimes make divine power fade until time,
+   penance, prayer and restitution bring it back; the deliberate murder of an
+   innocent takes it away (over 90%) or corrupts it into dark magic (under
+   10%, by knowledge and traits).
+5. **Magic against the dread.** Divine magic strong against demons and the
+   undead, its casters central to bands against the dread and so the
+   dread's first targets; dark magic's power to restore the undead and
+   demons.
+6. **Illusions and outlaws.** Illusions help an outlaw slip past a barred gate
+   or go unrecognized, but cost, can be seen through, wear off and give them
+   away when they fail.
+7. **Creatures that cast.** Intelligent creatures now and then, weakly and in
+   kinds that suit them (some skeletons with basic dark spells), never beasts;
+   bosses, demons and undead above all, with decent power.
+8. **Seen and told.** Sacrifices and corruptions in the chronicle; a dark
+   mage's life story counts their sacrifices; the Halls list great mages.
+9. **Balance and release.** Dark casters rare; the world's magic setting
+   meaning more than gift odds. Release 0.5.2 with a 0.5.1 save as a
    fixture, the architecture notes, `WORLD.md` §4 rewritten, and the working
    notes retired.
 
