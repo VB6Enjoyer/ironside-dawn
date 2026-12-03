@@ -340,6 +340,15 @@ export function CharacterCard({
           <dd>
             <Kills kills={character.kills} />
           </dd>
+          {character.soulsFed > 0 && (
+            <>
+              <dt>Souls fed on</dt>
+              <dd>
+                <span className="mark mark-death">{formatCount(character.soulsFed)}</span>{' '}
+                <span className="muted">taken by its horde</span>
+              </dd>
+            </>
+          )}
         </dl>
       </section>
 

@@ -15,8 +15,11 @@ The public notes players see under "What's new" are kept in `src/ui/releases.ts`
 
 - Kidnapping (`src/sim/systems/kidnapping.ts`): greedy, hard-hearted outlaws, gangs above all, take people for ransom: mostly the nameless, a traveler off the road or someone from their house in town, and now and then a named adventurer or merchant beaten in an ambush and taken alive instead of killed; never children. Captives are held at a hideout in a wild place near by, the kidnapper keeping watch, and a ransom is asked of their family, or their town for the nameless, with two weeks to pay. Paid, they go home; unpaid, most are let go broken by it (badly wounded and weakened for weeks: `src/content/effects.ts`), and a few are killed. Hunters who bring the kidnapper down free the captive, a kidnapper who flees a rescue has their bounty raised, and a named captive may slip away. Kidnapping is a heavy crime: years more in prison for each (`src/sim/systems/justice.ts`). The log, charges and life stories tell of it (`src/text/describe.ts`, `src/text/justice.ts`, `src/text/biography.ts`), and the character card says who holds a captive (`src/text/activity.ts`).
 
+- Seen and told (`src/ui/map/stage.ts`, `src/ui/components/Restless.tsx`, `src/ui/pages/HallsPage.tsx`, `src/ui/components/CharacterCard.tsx`, `src/text/biography.ts`): the map rings haunted places, with a legend; place cards and pages say how many souls linger there, which named souls are among them, and who is held there for ransom. The Halls list the Haunted and those Taken for Ransom, held now or how it ended. A lich's card counts the souls it has fed on. Life stories tell of being taken and how it ended, of a soul that found no rest, and of what a lich fed on.
+
 ### Changed
 
+- The moon symbols beside the date are drawn lighter, so every phase shows on the dark clock, the new moon too (`src/ui/styles.css`).
 - Saves move to version 10 for souls and kidnapping (`src/sim/save.ts`); saves from every earlier release still load.
 - Worlds turn out differently from their seed than in 0.4.1 (`src/host/version.ts`), so links from 0.4.1 open with a note that history differs.
 

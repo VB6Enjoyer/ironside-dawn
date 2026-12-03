@@ -147,7 +147,7 @@ export function soulOnDeath(
   if (world.namedSouls.length > NAMED_CAP) world.namedSouls.shift();
   ctx.emit(
     { type: 'soul.linger', data: { characterId: c.id, locationId: place.id } },
-    [],
+    [c.id],
     place.id,
   );
 }
@@ -247,7 +247,7 @@ export function soulsDay(ctx: SimContext): void {
         type: 'soul.rest',
         data: { locationId: place.id, count: 1, by: 'justice', characterId: soul.characterId },
       },
-      [],
+      [soul.characterId],
       place.id,
     );
   }

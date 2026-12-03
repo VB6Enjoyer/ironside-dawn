@@ -468,6 +468,16 @@ export function biography(
   // The werewolf's curse (0.4.1): carried, or lifted.
   const beast = curseStory(c, alive, names);
   if (beast.length > 0) paragraphs.push(beast);
+  // Taken and held for ransom, and what a lich fed on (0.4.2).
+  const taken = captivityStory(c, events, names);
+  if (taken.length > 0) paragraphs.push(taken);
+  if (c.soulsFed > 0) {
+    paragraphs.push([
+      {
+        text: `${alive ? 'It has fed' : 'It fed'} on the souls of ${c.soulsFed.toLocaleString('en-US')} taken by its horde, and ${alive ? 'grows' : 'grew'} the stronger for it.`,
+      },
+    ]);
+  }
 
   // The end.
   if (c.death?.cause.kind === 'departed') {
@@ -490,12 +500,74 @@ export function biography(
       place(c.death.locationId, names),
       { text: `, at level ${c.level}. ` },
       ...bodyOf(c, names),
+      ...soulOf(c, events, names),
     ]);
   }
   return paragraphs.map(trimEnd);
 }
 
 const YEAR = 360 * 86_400;
+
+/** Someone taken and held for ransom (0.4.2): by whom, where, and how it ended. */
+function captivityStory(c: Character, events: readonly SimEvent[], names: NameResolver): Segment[] {
+  const out: Segment[] = [];
+  const mine = events.filter(
+    (e) => e.type.startsWith('kidnap.') && 'victimId' in e.data && e.data.victimId === c.id,
+  );
+  for (const [i, e] of mine.entries()) {
+    if (e.type !== 'kidnap.take') continue;
+    const end = mine.slice(i + 1).find((x) => x.type !== 'kidnap.take');
+    out.push(
+      { text: `In ${whenIn(e.t)} ` },
+      person(e.data.characterId, names),
+      { text: ' took them ' },
+      { text: 'for ransom', mark: 'crime' },
+      { text: ' and held them in ' },
+      place(e.data.locationId, names),
+    );
+    switch (end?.type) {
+      case 'kidnap.ransom':
+        out.push(
+          ...(end.data.payerId
+            ? [
+                { text: '; ' },
+                person(end.data.payerId, names),
+                { text: ` paid ${end.data.gold} gold, and they came home. ` },
+              ]
+            : [{ text: `; ${end.data.gold} gold was paid, and they came home. ` }]),
+        );
+        break;
+      case 'kidnap.rescue':
+        out.push({ text: ', until ' }, person(end.data.rescuerId, names), {
+          text: ' freed them. ',
+        });
+        break;
+      case 'kidnap.escape':
+        out.push({ text: ', until they slipped away. ' });
+        break;
+      case 'kidnap.release':
+        out.push({ text: '. No ransom came, and they were let go, broken by it. ' });
+        break;
+      default:
+        out.push({ text: c.death ? '. ' : ', where they are held still. ' });
+    }
+  }
+  return out;
+}
+
+/** Whether their soul lingered where they fell, and found rest (0.4.2). */
+function soulOf(c: Character, events: readonly SimEvent[], names: NameResolver): Segment[] {
+  const lingered = events.find((e) => e.type === 'soul.linger' && e.data.characterId === c.id);
+  if (!lingered) return [];
+  const rested = events.some(
+    (e) => e.type === 'soul.rest' && e.data.by === 'justice' && e.data.characterId === c.id,
+  );
+  return [
+    { text: 'Their soul found no rest, and lingered in ' },
+    place(lingered.locationId ?? c.death!.locationId, names),
+    { text: rested ? ", until their killer's death let it go." : '.' },
+  ];
+}
 
 /** The werewolf's curse in someone's life (0.4.1): when it came, what it came to, whether it was lifted. */
 function curseStory(c: Character, alive: boolean, names: NameResolver): Segment[] {

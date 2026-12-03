@@ -51,6 +51,8 @@ export const LOCAL_WEATHER_COLORS: Record<LocalWeatherId, number> = {
   gloom: 0x3a2350,
 };
 const HALO_RADIUS = 2.4;
+/** A pale ring where the dead have risen (0.4.2). */
+export const HAUNTED = 0xcfe6ee;
 
 /** What the map is asked to show: a traveler's dot, or a place. */
 export type StageFocus =
@@ -314,6 +316,9 @@ export class MapStage {
         this.places.addChild(halo);
       }
       const mark = new Graphics();
+      if (place.haunted) {
+        mark.circle(0, 0, 1.6).stroke({ width: 0.14, color: HAUNTED, alpha: 0.85 });
+      }
       shape(mark, place);
       mark.position.set(place.x, place.y);
       mark.eventMode = 'static';
@@ -446,6 +451,7 @@ function describePlace(p: MapPlace): string {
   if (p.garrison !== null) parts.push(`${p.garrison} soldiers`);
   if (p.roaming > 0) parts.push(`${p.roaming} creatures roaming`);
   if (p.weather) parts.push(LOCAL_WEATHER_PHRASES[p.weather]);
+  if (p.haunted) parts.push('haunted by its dead');
   return parts.join(' · ');
 }
 

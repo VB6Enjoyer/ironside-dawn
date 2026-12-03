@@ -213,6 +213,9 @@ const AFTERMATH: ReadonlySet<string> = new Set([
   'crime.pinned',
   // A dead owner's hound runs off.
   'ally.lost',
+  // The dead's souls linger, and pass on when their killer dies (0.4.2).
+  'soul.linger',
+  'soul.rest',
 ]);
 
 describe('a year of danger', () => {

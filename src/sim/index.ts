@@ -16,6 +16,7 @@ export { conditionsOf, statValue } from './systems/condition';
 export { roleOf, xpForLevel } from './systems/progress';
 export { fearOf, vividMemories, vividness } from './systems/mind';
 export { loyaltyOf } from './systems/allies';
+export { ghostOf, isHaunted } from './systems/souls';
 export type { Condition } from './systems/condition';
 export type {
   AdvanceOptions,
