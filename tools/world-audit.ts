@@ -180,6 +180,8 @@ interface WorldReport {
     hauntedLooks: number;
   };
   readonly robbery: { ambushes: number; robberies: number; crimes: Tally<string>; claimed: number };
+  /** Kidnappings (0.4.2): taken (by how, named or not), and how each ended. */
+  readonly kidnappings: { taken: Tally<string>; ended: Tally<string>; ransoms: number };
   /** Fights adventurers were in, how they ended, and how many died in them. */
   readonly fights: { started: number; won: number; escaped: number; deaths: number };
   /** Delves begun, fled, and deaths in dungeons. */
@@ -288,6 +290,7 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
     hauntedLooks: 0,
   };
   const robbery: WorldReport['robbery'] = { ambushes: 0, robberies: 0, crimes: {}, claimed: 0 };
+  const kidnappings: WorldReport['kidnappings'] = { taken: {}, ended: {}, ransoms: 0 };
   const localWeather: WorldReport['localWeather'] = { spells: {}, hours: {} };
   const beasts: WorldReport['beasts'] = {
     met: 0,
@@ -333,6 +336,25 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
         break;
       case 'dread.feed':
         souls.fed++;
+        break;
+      case 'kidnap.take':
+        add(kidnappings.taken, e.data.from);
+        break;
+      case 'kidnap.ransom':
+        add(kidnappings.ended, 'ransomed');
+        kidnappings.ransoms += e.data.gold;
+        break;
+      case 'kidnap.release':
+        add(kidnappings.ended, 'let go');
+        break;
+      case 'kidnap.death':
+        add(kidnappings.ended, 'killed');
+        break;
+      case 'kidnap.rescue':
+        add(kidnappings.ended, 'rescued');
+        break;
+      case 'kidnap.escape':
+        add(kidnappings.ended, 'escaped');
         break;
       case 'myth.born':
         myths.born++;
@@ -602,6 +624,7 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
     beasts,
     localWeather,
     deathPlaces,
+    kidnappings,
     dreadKinds,
     myths,
     souls: {
@@ -893,6 +916,14 @@ function report(reports: readonly WorldReport[], adventurers: number, years: num
     )} haunted, ${sum(so.map((x) => x.namedAtEnd))} named souls; haunted places at a time in each world ${(
       sum(so.map((x) => x.hauntedLooks)) / Math.max(1, sum(reports.map((r) => r.years * 12)))
     ).toFixed(1)}`,
+  );
+  const kd = reports.map((x) => x.kidnappings);
+  const ransoms = sum(kd.map((x) => x.ransoms));
+  const ransomed = sum(kd.map((x) => x.ended.ransomed ?? 0));
+  console.log(
+    `  kidnappings: taken ${listed(merge(kd.map((x) => x.taken)))}; ended ${listed(
+      merge(kd.map((x) => x.ended)),
+    )}; ransoms ${ransomed > 0 ? Math.round(ransoms / ransomed) : 0} gold on average`,
   );
   const my = reports.map((x) => x.myths);
   console.log(`  myths born ${sum(my.map((m) => m.born))}, ended ${sum(my.map((m) => m.ended))}`);
