@@ -216,6 +216,8 @@ const AFTERMATH: ReadonlySet<string> = new Set([
   // The dead's souls linger, and pass on when their killer dies (0.4.2).
   'soul.linger',
   'soul.rest',
+  // A child born after their father died names him.
+  'family.birth',
 ]);
 
 describe('a year of danger', () => {

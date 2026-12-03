@@ -109,6 +109,17 @@ describe('souls', () => {
     expect(isHaunted(place)).toBe(false);
   });
 
+  it('raise a haunted dungeon’s dead within it, among its chambers', () => {
+    const ctx = testContext('deep');
+    const lair = dungeonOf(ctx);
+    lair.souls = GHOST_SOULS;
+    lair.haunted = true;
+    for (let day = 0; day < 60; day++) soulsDay(ctx);
+    const ghost = ghostOf(lair);
+    expect(lair.dungeon!.population[ghost] ?? 0).toBeGreaterThan(0);
+    expect(lair.roaming[ghost] ?? 0).toBe(0);
+  });
+
   it('fade from a sacked town as its dead are buried', () => {
     const ctx = testContext('sack');
     const here = town(ctx);

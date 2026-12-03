@@ -206,7 +206,9 @@ export function soulsDay(ctx: SimContext): void {
   const rng = ctx.rng.ecology;
   for (const place of world.locations.values()) {
     const ghost = place.kind === 'town' ? null : ghostOf(place);
-    const risen = ghost ? (place.roaming[ghost] ?? 0) : 0;
+    // A dungeon's dead rise within it, among its chambers; elsewhere they walk in the open.
+    const pool = place.dungeon ? place.dungeon.population : place.roaming;
+    const risen = ghost ? (pool[ghost] ?? 0) : 0;
     if (place.souls <= 0 && risen === 0) continue;
     if (place.kind === 'town') {
       const passing = Math.max(1, Math.round(place.souls * TOWN_FADE));
@@ -218,10 +220,10 @@ export function soulsDay(ctx: SimContext): void {
     const most = haunted
       ? Math.max(1, Math.min(MOST_GHOSTS, Math.floor(place.souls / GHOST_SOULS)))
       : 0;
-    if (risen < most && rng.chance(GHOST_RETURN)) place.roaming[ghost] = risen + 1;
+    if (risen < most && rng.chance(GHOST_RETURN)) pool[ghost] = risen + 1;
     else if (risen > most && rng.chance(GHOST_FADE)) {
-      if (risen > 1) place.roaming[ghost] = risen - 1;
-      else delete place.roaming[ghost];
+      if (risen > 1) pool[ghost] = risen - 1;
+      else delete pool[ghost];
     }
     if (!haunted) continue;
     const townId = nearestTown(ctx, place.id);
