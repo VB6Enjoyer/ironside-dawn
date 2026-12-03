@@ -346,7 +346,8 @@ here. Nothing is left open for 0.4.2.
 **Kidnapping**
 
 - **Who kidnaps:** outlaws with low compassion and high greed, when they
-  need gold and have somewhere to hold someone; likelier in gangs.
+  want gold (built as: unless already rich, as such outlaws are seldom poor)
+  and have somewhere to hold someone; likelier in gangs.
 - **Who is taken:** mostly unnamed travelers and townsfolk; rarely a named
   adventurer or merchant, beaten in a fight and taken alive where the fight
   would otherwise end in a death; never children.

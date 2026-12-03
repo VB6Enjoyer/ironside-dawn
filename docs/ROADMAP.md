@@ -1634,7 +1634,13 @@ weakened and wounded.
    they come home; unpaid, most are let go, heavily weakened and wounded, and
    a few are killed. Hunters may rescue them, a rescue likely bringing an
    immediate bounty, and a captive may slip away. Kidnapping weighs near a
-   murder in justice: years in prison, and death if the captive died.
+   murder in justice: years in prison, and death if the captive died. _Done_
+   (`src/sim/systems/kidnapping.ts`). Greedy, hard-hearted outlaws are
+   seldom short of gold, so it is wanting more, not need, that moves them,
+   rarely. In the audit eight small worlds over a century saw 12 kidnappings
+   against 21 murders, seven ransomed, three let go broken, one killed and
+   one escape; four large worlds over half a century saw 9 against 98
+   murders, seven ransomed or rescued.
 
 4. **Seen and told.** Haunted places on the map and in place pages, souls laid
    to rest, liches growing; kidnappings, ransoms, rescues and escapes in the
