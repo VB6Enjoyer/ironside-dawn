@@ -569,6 +569,8 @@ const PRISON_YEARS = 1;
 const YEARS_PER_CRIME = 0.25;
 const YEARS_PER_GOLD = 1 / 500;
 const MOST_YEARS = 15;
+/** Years more in prison for each kidnapping (0.4.2). */
+const YEARS_PER_KIDNAPPING = 4;
 /** Days from a death sentence to the hanging. */
 const GALLOWS_DAYS = [3, 10] as const;
 /** Yearly chance of dying behind bars, from fever, cold and knives, before age is counted. */
@@ -749,17 +751,21 @@ export function chargesOf(character: Character): Charges {
 export function sentence(ctx: SimContext, prisoner: Character, town: Location): void {
   const now = ctx.world.time;
   const known = knownRecord(prisoner);
+  const charges = chargesOf(prisoner);
   const death = known.murders > 0;
+  // A kidnapping weighs near a murder: years more for each (0.4.2).
   const days = death
     ? ctx.rng.outlaws.int(...GALLOWS_DAYS)
     : Math.round(
         Math.min(
           MOST_YEARS,
-          PRISON_YEARS + YEARS_PER_CRIME * known.crimes + YEARS_PER_GOLD * known.value,
+          PRISON_YEARS +
+            YEARS_PER_CRIME * known.crimes +
+            YEARS_PER_GOLD * known.value +
+            YEARS_PER_KIDNAPPING * (charges.kidnapping ?? 0),
         ) * YEAR_DAYS,
       );
   const until = now + days * DAY;
-  const charges = chargesOf(prisoner);
   const method = death ? executionMethod(town) : undefined;
   prisoner.activity = { kind: 'jailed', since: now, until, sentence: death ? 'death' : 'prison' };
   prisoner.justice.push({
@@ -847,7 +853,12 @@ function prisonDay(ctx: SimContext, prisoner: Character): void {
 
 /** Whether someone is held: under escort, or in jail. */
 export function isHeld(character: Character): boolean {
-  return Boolean(character.captive) || character.activity.kind === 'jailed';
+  // Held by the law, or by kidnappers (0.4.2).
+  return (
+    Boolean(character.captive) ||
+    character.activity.kind === 'jailed' ||
+    character.activity.kind === 'held'
+  );
 }
 
 /**

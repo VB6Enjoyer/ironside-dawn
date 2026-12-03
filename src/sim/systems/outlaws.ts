@@ -4,6 +4,7 @@ import type { SimContext } from '../context';
 import { createCharacter } from '../gen/people';
 import type { Character, CharacterId, Location, OutlawReason, World } from '../model';
 import { hawkSpots, soldiersFor } from './allies';
+import { considerKidnapping } from './kidnapping';
 import { localWeatherAt } from './weather';
 import { anyCurse, layCurse } from './curses';
 import { curseOdds } from './hardship';
@@ -72,6 +73,7 @@ export function considerCrime(ctx: SimContext, character: Character): void {
   if (!character.outlaw) {
     // Only adventurers take to the road this way; a broke merchant borrows and tries again.
     if (character.calling !== 'adventurer' || character.activity.kind === 'fighting') return;
+    if (isHeld(character)) return;
     const reason = wantOf(ctx, character, now) ?? temptationOf(ctx, character, now);
     if (reason) turnOutlaw(ctx, character, reason);
     return;
@@ -81,6 +83,8 @@ export function considerCrime(ctx: SimContext, character: Character): void {
   if (isHeld(character)) return;
   if (considerRestitution(ctx, character)) return;
   considerFleeing(ctx, character);
+  // The greedy and hard-hearted may take someone for ransom (0.4.2).
+  if (isAlive(character) && character.outlaw) considerKidnapping(ctx, character);
 }
 
 /** Someone takes to the road as an outlaw, leaving any honest party. */

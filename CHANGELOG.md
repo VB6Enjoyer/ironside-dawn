@@ -13,9 +13,11 @@ The public notes players see under "What's new" are kept in `src/ui/releases.ts`
 - The world audit (`tools/world-audit.ts`) reports what 0.4.2 touches: where people die and how many bodies are hidden, murders by place, the dread by kind (risen, fallen, years held, raids led, people killed by them and their hordes, levels), myths, and robbery.
 - Souls and the restless dead (`src/sim/systems/souls.ts`): about half of those who die unburied in a dungeon or the wilds leave a soul lingering where they fell, the murdered always, and faith helps a soul pass on. Named souls haunt until their killer is dead. Where enough souls gather, the restless dead rise: ghosts, a new creature, or yūrei and draugar in their own lands, and haunted places may lay curses. Liches feed on the souls their hordes take, growing stronger and their hordes faster up to a cap; a town sacked by any other horde keeps its dead's souls until they are buried. Priests from the nearest towns, faithful travelers and the fall of one of the dread lay souls to rest. The log tells of each (`src/text/describe.ts`).
 
+- Kidnapping (`src/sim/systems/kidnapping.ts`): greedy, hard-hearted outlaws, gangs above all, take people for ransom: mostly the nameless, a traveler off the road or someone from their house in town, and now and then a named adventurer or merchant beaten in an ambush and taken alive instead of killed; never children. Captives are held at a hideout in a wild place near by, the kidnapper keeping watch, and a ransom is asked of their family, or their town for the nameless, with two weeks to pay. Paid, they go home; unpaid, most are let go broken by it (badly wounded and weakened for weeks: `src/content/effects.ts`), and a few are killed. Hunters who bring the kidnapper down free the captive, a kidnapper who flees a rescue has their bounty raised, and a named captive may slip away. Kidnapping is a heavy crime: years more in prison for each (`src/sim/systems/justice.ts`). The log, charges and life stories tell of it (`src/text/describe.ts`, `src/text/justice.ts`, `src/text/biography.ts`), and the character card says who holds a captive (`src/text/activity.ts`).
+
 ### Changed
 
-- Saves move to version 10 for souls (`src/sim/save.ts`); saves from every earlier release still load.
+- Saves move to version 10 for souls and kidnapping (`src/sim/save.ts`); saves from every earlier release still load.
 - Worlds turn out differently from their seed than in 0.4.1 (`src/host/version.ts`), so links from 0.4.1 open with a note that history differs.
 
 ## [0.4.1] - 2026-12-02

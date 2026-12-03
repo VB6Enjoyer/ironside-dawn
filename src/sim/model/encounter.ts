@@ -80,6 +80,8 @@ export interface Encounter {
   tried?: CharacterId[];
   /** Those a werewolf's bite has wounded in this fight, who may carry its curse (0.4.1). */
   bitten?: CharacterId[];
+  /** Captives taken alive in an ambush, by whom: carried off if the outlaws win (0.4.2). */
+  taken?: Partial<Record<CharacterId, CharacterId>>;
   /** Spells in effect for each character in this fight. */
   quickened: Partial<Record<CharacterId, { readonly attack: number; readonly defense: number }>>;
   wards: Partial<Record<CharacterId, number>>;

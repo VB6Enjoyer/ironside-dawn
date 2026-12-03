@@ -198,6 +198,51 @@ export type EventBody =
       }
     >
   | Body<'dread.feed', CharacterAt & { readonly level: number; readonly souls: number }>
+  /**
+   * Kidnapping (0.4.2): `characterId` is the kidnapper throughout, `victimId`
+   * the captive if named (else one of the nameless of `townId`). They take
+   * someone; the ransom is paid (by `payerId`, or the town); the captive is
+   * let go unpaid, killed, rescued (by `rescuerId`) or slips away.
+   */
+  | Body<
+      'kidnap.take',
+      CharacterAt & {
+        readonly victimId?: CharacterId;
+        readonly townId: LocationId;
+        readonly ransom: number;
+        /** Off the road, from their house in town, or beaten in a fight. */
+        readonly from: 'road' | 'house' | 'fight';
+      }
+    >
+  | Body<
+      'kidnap.ransom',
+      CharacterAt & {
+        readonly victimId?: CharacterId;
+        readonly townId: LocationId;
+        readonly gold: number;
+        readonly payerId?: CharacterId;
+      }
+    >
+  | Body<
+      'kidnap.release',
+      CharacterAt & { readonly victimId?: CharacterId; readonly townId: LocationId }
+    >
+  | Body<
+      'kidnap.death',
+      CharacterAt & { readonly victimId?: CharacterId; readonly townId: LocationId }
+    >
+  | Body<
+      'kidnap.rescue',
+      CharacterAt & {
+        readonly victimId?: CharacterId;
+        readonly townId: LocationId;
+        readonly rescuerId: CharacterId;
+      }
+    >
+  | Body<
+      'kidnap.escape',
+      CharacterAt & { readonly victimId: CharacterId; readonly townId: LocationId }
+    >
   | Body<'character.convalesce', CharacterAt & Decided>
   | Body<'character.levelup', CharacterAt & { readonly level: number }>
   | Body<'character.skill', CharacterAt & { readonly skill: SkillId; readonly rank: string }>
@@ -769,6 +814,12 @@ export const EVENT_IMPORTANCE: Record<EventType, Importance> = {
   'ally.scout': Importance.Normal,
   'beast.afflicted': Importance.Normal,
   'soul.linger': Importance.Normal,
+  'kidnap.take': Importance.Notable,
+  'kidnap.ransom': Importance.Notable,
+  'kidnap.release': Importance.Normal,
+  'kidnap.death': Importance.Notable,
+  'kidnap.rescue': Importance.Notable,
+  'kidnap.escape': Importance.Notable,
   'soul.haunt': Importance.Notable,
   'soul.rest': Importance.Normal,
   'dread.feed': Importance.Notable,

@@ -24,7 +24,9 @@ export type CrimeKind =
   /** Farms and outlying folk made to pay. */
   | 'extortion'
   /** Stores and stock spoiled or burned, for spite. */
-  | 'vandalism';
+  | 'vandalism'
+  /** Someone taken and held for ransom (0.4.2). */
+  | 'kidnapping';
 
 /** One crime, as recorded for restitution and sentencing. */
 export interface Crime {

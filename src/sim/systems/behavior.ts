@@ -69,9 +69,11 @@ const PASTIME_GOALS: Record<PastimeId, Goal['kind']> = {
 export function wakeCharacter(ctx: SimContext, character: Character): void {
   const activity = character.activity;
   switch (activity.kind) {
+    // A captive waits on their kidnapper's terms (0.4.2: `systems/kidnapping.ts`).
     case 'dead':
     case 'fighting':
     case 'accompanying':
+    case 'held':
       return;
     case 'jailed':
       if (ctx.world.time < activity.until) return;

@@ -139,6 +139,7 @@ const SIN: Readonly<Record<CrimeKind, number>> = {
   burglary: 0.05,
   theft: 0.03,
   vandalism: 0.03,
+  kidnapping: 0.2,
 };
 
 /**

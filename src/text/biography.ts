@@ -716,6 +716,7 @@ const CRIME_DEEDS: Partial<Record<CrimeKind, string>> = {
   holdup: 'robbed trading houses at blade point',
   extortion: 'made farmers pay',
   vandalism: 'spoiled stores out of spite',
+  kidnapping: 'held folk for ransom',
 };
 
 /** "held up caravans, broke into houses and stole from shops", most often first. */

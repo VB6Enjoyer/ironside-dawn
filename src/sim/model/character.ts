@@ -383,6 +383,13 @@ export type Activity =
       readonly until: number;
       readonly sentence: 'trial' | 'prison' | 'death';
     }
+  /** Held for ransom by `kidnapperId` at their hideout, until let go, rescued or escaped (0.4.2). */
+  | {
+      readonly kind: 'held';
+      readonly kidnapperId: CharacterId;
+      readonly since: number;
+      readonly until: number;
+    }
   | { readonly kind: 'dead' };
 
 export interface TravelLeg {

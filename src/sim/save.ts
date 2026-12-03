@@ -207,7 +207,8 @@ function toBeastsAndStorms(save: SaveData): Record<string, unknown> {
 
 /**
  * 0.4.2: the dead may linger where they died, and liches feed on the souls
- * their hordes take. No soul lingers anywhere yet, and no lich has fed.
+ * their hordes take; outlaws may hold people for ransom. No soul lingers
+ * anywhere yet, no lich has fed, and nobody is held.
  */
 function toSouls(save: SaveData): Record<string, unknown> {
   const world = save.world as Encoded;
@@ -218,7 +219,7 @@ function toSouls(save: SaveData): Record<string, unknown> {
     l.souls = 0;
     l.haunted = false;
   }
-  return { ...save, world: { ...world, namedSouls: [] } };
+  return { ...save, world: { ...world, namedSouls: [], kidnappings: [] } };
 }
 
 /**

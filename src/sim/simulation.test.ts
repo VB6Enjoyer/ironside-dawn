@@ -241,10 +241,11 @@ describe('a year of danger', () => {
         for (const id of e.data.characterIds) expect(fighting.delete(id)).toBe(true);
       }
       if (e.type === 'combat.escape') expect(fighting.delete(e.data.characterId)).toBe(true);
-      // Taken alive, and led away.
+      // Taken alive, and led away: by hunters, or by kidnappers (0.4.2).
       if (e.type === 'capture.attempt' && e.data.how === 'takedown' && e.data.success) {
         fighting.delete(e.data.outlawId);
       }
+      if (e.type === 'kidnap.take' && e.data.victimId) fighting.delete(e.data.victimId);
       if (e.type === 'character.death') fighting.delete(e.data.characterId);
     }
     // Only fights still going at the end of the year remain open.

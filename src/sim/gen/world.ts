@@ -151,6 +151,7 @@ export function createWorldState(
     heroes: [],
     myths: [],
     namedSouls: [],
+    kidnappings: [],
     omens: {},
   };
   for (const location of locations.values()) {

@@ -668,6 +668,103 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
       ' feeds on the souls its horde has taken, and grows stronger.',
     ],
   ],
+  'kidnap.take': [
+    (e, h) => {
+      const k = h.c(e.data.characterId);
+      const hideout = h.l(e.data.locationId);
+      const ask = ` and asks ${e.data.ransom} gold for them.`;
+      switch (e.data.from) {
+        case 'fight':
+          return e.data.victimId
+            ? [k, ' beats ', h.c(e.data.victimId), ' and takes them alive to ', hideout, ',', ask]
+            : [k, ' takes a captive to ', hideout, ',', ask];
+        case 'house':
+          return [
+            k,
+            ' carries off a townsperson of ',
+            h.place(e.data.townId),
+            ' from their house to ',
+            hideout,
+            ',',
+            ask,
+          ];
+        case 'road':
+          return [
+            k,
+            ' takes a traveler from the road near ',
+            h.place(e.data.townId),
+            ' to ',
+            hideout,
+            ',',
+            ask,
+          ];
+      }
+    },
+  ],
+  'kidnap.ransom': [
+    (e, h) =>
+      e.data.victimId
+        ? e.data.payerId
+          ? [
+              h.c(e.data.payerId),
+              ` pays ${e.data.gold} gold to `,
+              h.c(e.data.characterId),
+              ', and ',
+              h.c(e.data.victimId),
+              ' comes home.',
+            ]
+          : [h.c(e.data.victimId), `'s ransom of ${e.data.gold} gold is paid, and they come home.`]
+        : [
+            h.place(e.data.townId),
+            ` pays `,
+            h.c(e.data.characterId),
+            ` ${e.data.gold} gold, and its captive comes home.`,
+          ],
+  ],
+  'kidnap.release': [
+    (e, h) =>
+      e.data.victimId
+        ? [h.c(e.data.characterId), ' lets ', h.c(e.data.victimId), ' go, no ransom paid.']
+        : [
+            h.c(e.data.characterId),
+            ' lets the captive from ',
+            h.place(e.data.townId),
+            ' go, no ransom paid.',
+          ],
+  ],
+  'kidnap.death': [
+    (e, h) =>
+      e.data.victimId
+        ? [h.c(e.data.characterId), ' kills ', h.c(e.data.victimId), ', whose ransom never came.']
+        : [
+            h.c(e.data.characterId),
+            ' kills the captive taken from ',
+            h.place(e.data.townId),
+            ', the ransom unpaid.',
+          ],
+  ],
+  'kidnap.rescue': [
+    (e, h) => [
+      h.c(e.data.rescuerId),
+      ' frees ',
+      ...(e.data.victimId ? [h.c(e.data.victimId)] : ['the captive from ', h.place(e.data.townId)]),
+      ' from ',
+      h.c(e.data.characterId),
+      "'s hideout in ",
+      h.l(e.data.locationId),
+      '.',
+    ],
+  ],
+  'kidnap.escape': [
+    (e, h) => [
+      h.c(e.data.victimId),
+      ' slips away from ',
+      h.c(e.data.characterId),
+      "'s hideout in ",
+      h.l(e.data.locationId),
+      '.',
+    ],
+  ],
   'character.cursed': [
     (e, h) => {
       const c = h.c(e.data.characterId);
@@ -732,6 +829,8 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
           return [c, ' came too close to death, and will be weak for days.'];
         case 'march':
           return [c, ' arrives worn out from the long road.'];
+        case 'captivity':
+          return [c, ' comes out of captivity starved, beaten and shaken.'];
       }
     },
   ],
