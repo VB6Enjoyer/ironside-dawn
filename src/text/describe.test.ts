@@ -244,14 +244,24 @@ const RARE: Record<string, (a: CharacterId, b: CharacterId) => object> = {
     payerId: b,
   }),
   'kidnap.release': (a) => ({ characterId: a, locationId: where, townId: 'saltmere' }),
-  'kidnap.death': (a, b) => ({ characterId: a, locationId: where, victimId: b, townId: 'saltmere' }),
+  'kidnap.death': (a, b) => ({
+    characterId: a,
+    locationId: where,
+    victimId: b,
+    townId: 'saltmere',
+  }),
   'kidnap.rescue': (a, b) => ({
     characterId: a,
     locationId: where,
     townId: 'saltmere',
     rescuerId: b,
   }),
-  'kidnap.escape': (a, b) => ({ characterId: a, locationId: where, victimId: b, townId: 'saltmere' }),
+  'kidnap.escape': (a, b) => ({
+    characterId: a,
+    locationId: where,
+    victimId: b,
+    townId: 'saltmere',
+  }),
   'character.avenger': (a, b) => ({
     characterId: a,
     locationId: 'concordale',
