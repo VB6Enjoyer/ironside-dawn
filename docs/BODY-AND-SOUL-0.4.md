@@ -321,7 +321,9 @@ here. Nothing is left open for 0.4.2.
   half of those who die in a dungeon or the wilds linger; the murdered and
   the hidden dead always do. The devout pass on more readily and the
   faithless linger more often. Those who die in town, with kin, pass on.
-- **What lingering souls do:** about ten at one place raise a ghost there,
+- **What lingering souls do** (built with three, not ten, as small worlds leave
+  few souls; a place stays haunted until its last soul is laid): about ten at
+  one place raise a ghost there,
   which keeps coming back while the souls remain (as a kappa haunts its
   ford), and the place's myth grows from them; haunted places lay their
   curses as in 0.4.0. A named soul haunts until its killer is killed,

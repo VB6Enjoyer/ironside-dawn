@@ -1616,7 +1616,14 @@ weakened and wounded.
    grows. Liches feed on the souls of those their horde kills, gaining levels
    and a faster-growing horde, up to a cap. A sacked town keeps its dead's
    souls for a while. Priests from nearby towns, faithful adventurers, and
-   the fall of one of the dread lay them to rest.
+   the fall of one of the dread lay them to rest. _Done_ (`src/sim/systems/souls.ts`).
+   Small worlds leave few souls (about twenty named ones a century), so the
+   dead rise from three souls rather than ten, and a place stays haunted
+   until its last soul is laid, its ghosts bound to it. In the audit a small
+   world is haunted about three times a century and a large one about twenty
+   times in fifty years, each haunting lasting a year or so; liches gained
+   one to seventeen levels from souls across eight small worlds' centuries,
+   and still fell after six to eleven years on average.
 
 3. **Kidnapping.** Greedy, hard-hearted outlaws, gangs above all, take
    people for ransom: mostly the unnamed (a traveler off the road, a
