@@ -1706,6 +1706,31 @@ before:
 ways, mastered spell by spell over a lifetime, with spells that work on others
 as well as oneself, in battle and in daily life, and costs that always bite.
 
+**What the baseline asks of it** (`MAGIC-0.5.0.md` §6), each carried by a step
+and checked at release:
+
+- **Spread magic over more people and more spells.** Today three casters cast
+  most of a small world's spells, and Ember Bolt is three casts in five. The
+  kinds and their holders (step 2), the ways to learn (step 3) and the spell
+  list (step 4) must bring casters of several kinds to every world and no
+  spell above about a third of all casts.
+- **Cast on others, and outside fights.** Both stand at nothing (17 casts on
+  another person in eight worlds' thirty years). Spells on allies and the
+  party (step 5) and casting in daily life (step 6) must make them a real
+  share of all casts.
+- **Pull mastery down from the top.** Half the living casters reach arcana 85
+  in thirty years and most know four spells or more. Per-spell mastery, with
+  breadth costing depth and disuse wearing it down (step 3), must leave most
+  casters middling in most of their spells, with only lifelong mages near the
+  top.
+- **Make costs last.** Three casts in four leave the caster dizzy, for
+  minutes; no caster is ever found carrying a cost. Costs lasting as long as
+  the effect (step 5) must leave casters weakened for hours after a lasting
+  spell, often enough that the audit's monthly looks find them.
+- **Keep the cultures' leanings.** The sylvan and the norse lead already;
+  affinities (step 2) must keep them leading in their kinds, and give each
+  culture its own.
+
 ### Steps
 
 1. **Measure again.** The magic audit (from 0.3.2) reports magic as 0.4.2
