@@ -84,6 +84,8 @@ interface WorldReport {
   readonly breadth: Record<string, number>;
   readonly costLooks: number;
   readonly casterLooks: number;
+  /** What casts cost: how many drew blood, left the caster dizzy, or drained an attribute. */
+  readonly paid: { blood: number; dizzy: number; drained: number };
 }
 
 /** Years in each generation the gift is counted by. */
@@ -110,6 +112,7 @@ function runWorld(
   let seenAtSpeed = 0;
   const targets: Record<string, number> = {};
   let outOfFight = 0;
+  const paid = { blood: 0, dizzy: 0, drained: 0 };
   let sim: ReturnType<typeof createSimulation> | null = null;
   const onEvent = (e: SimEvent) => {
     if (!sim) return;
@@ -137,6 +140,9 @@ function runWorld(
               ? 'themselves'
               : 'a person';
         targets[target] = (targets[target] ?? 0) + 1;
+        if (data.paid.health > 0) paid.blood++;
+        if (data.paid.dizzy) paid.dizzy++;
+        if (data.paid.drained) paid.drained++;
         break;
       }
       case 'magic.learn':
@@ -248,6 +254,7 @@ function runWorld(
     breadth,
     costLooks,
     casterLooks,
+    paid,
   };
 }
 
@@ -382,6 +389,12 @@ function report(
   console.log(`  casts on: ${tally((r) => r.targets)}`);
   console.log(`  casts outside a fight: ${sum(reports.map((r) => r.outOfFight))} of ${allCasts}`);
   console.log(`  spells known by each caster: ${tally((r) => r.breadth)}`);
+  const pd = reports.map((r) => r.paid);
+  console.log(
+    `  casts that drew blood ${pct(sum(pd.map((p) => p.blood)) / Math.max(1, allCasts))}, left the caster dizzy ${pct(
+      sum(pd.map((p) => p.dizzy)) / Math.max(1, allCasts),
+    )}, drained an attribute ${pct(sum(pd.map((p) => p.drained)) / Math.max(1, allCasts))}`,
+  );
   console.log(
     `  living casters carrying a spell's cost at a look: ${pct(
       sum(reports.map((r) => r.costLooks)) / Math.max(1, sum(reports.map((r) => r.casterLooks))),

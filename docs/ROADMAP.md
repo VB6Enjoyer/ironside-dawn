@@ -1713,7 +1713,7 @@ as well as oneself, in battle and in daily life, and costs that always bite.
    (blessing, study, faith, nature, affinity), by people and culture; spells
    learned, cast and mastered, by kind and effect; casts in and out of combat
    and on whom; effects carried, faded and backfired; costs felt. It records
-   the 0.4.2 baseline.
+   the 0.4.2 baseline. _Done:_ the baseline is in `MAGIC-0.5.0.md` §6.
 
 2. **Five kinds of magic, and who holds them.** High, divine, druidic, dark
    and low magic as content, each with how it is obtained and how hard it is

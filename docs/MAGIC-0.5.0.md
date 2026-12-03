@@ -576,3 +576,40 @@ before they were settled.
 - **The spell list for each kind.** To be drafted at step 4, with costs and
   durations, and reviewed before it is built. (Settled: drafted in 0.5.0,
   reviewed before it is built.)
+
+## 6. The baseline for 0.5.0
+
+Magic as 0.4.2 leaves it, before any of 0.5.0's systems:
+`npm run audit:magic` for eight 20-adventurer worlds over 30 years and four
+200-adventurer worlds over 10 years.
+
+|                                                            | 8 × 20, 30 years             | 4 × 200, 10 years           |
+| ---------------------------------------------------------- | ---------------------------- | --------------------------- |
+| Gifted, by people: human / elf / dwarf / centaur           | 6.0% / 18.0% / 3.9% / 9.6%   | 3.8% / 17.1% / 2.1% / 10.6% |
+| Casters, by culture: sylvan / norse                        | 27% / 16% of those who lived | 20% / 15%                   |
+| Casters, by culture: steppe / generic / deephold / japonic | 9% / 10% / 9% / 6%           | 9% / 6% / 2% / 5%           |
+| Casters among the living adventurers, at a look            | 2–7 of 20                    | 15–32 of 197                |
+| Casters who learned by study, not the gift                 | 31 of 89                     | 61 of 188                   |
+| Fights with a spell cast                                   | 5–24%                        | 6–8%                        |
+| Casts by the three busiest casters, in a world             | 54–92%                       | 22–77%                      |
+| Casts on a creature / on themselves / on a person          | 41,027 / 16,589 / 17         | 7,934 / 2,780 / 76          |
+| Casts outside a fight                                      | none                         | none                        |
+| Spells known: one / two / three / four or more             | 9 / 7 / 12 / 61 casters      | 32 / 29 / 16 / 111          |
+| Casts that drew blood / left the caster dizzy / drained    | 11% / 74% / 5%               |                             |
+| Ember Bolt's share of all casts                            | 63%                          | 61%                         |
+| Living casters' arcana at the end, median                  | 85                           | 64                          |
+
+What it means for 0.5.0:
+
+- **Magic belongs to a few.** In most small worlds three casters cast most of
+  the spells, and Ember Bolt is three casts in five: the kinds and the spell
+  list must spread magic over more people and more spells.
+- **Nobody casts on anyone else, or outside a fight:** both start at nothing.
+- **Mastery is already near the top:** half the living casters have arcana of
+  85 or more after thirty years, and most know four spells or more. Per-spell
+  mastery, and breadth costing depth, will pull that down on purpose.
+- **Costs are felt in the moment and gone in minutes:** three casts in four
+  leave the caster dizzy, but no caster is ever found carrying a cost at a
+  monthly look. Costs lasting as long as the effect will change that.
+- **The sylvan and the norse already lead** (elves by the gift, the norse by
+  their runes), close to the affinities settled for them.
