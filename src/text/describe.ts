@@ -3,12 +3,14 @@ import {
   type CurseId,
   itemBase,
   LANGUAGES,
+  MAGIC,
   packOf,
   SICKNESSES,
   spellDef,
   type CreatureId,
   type ItemBaseId,
   type LocationKind,
+  type MagicKind,
   type PastimeId,
   type WeaponId,
 } from '../content';
@@ -83,8 +85,17 @@ const CURSE_WORDS: Record<CurseId, string> = {
   marked: 'marked, so that people shy from them',
 };
 
-/** Being born with the gift for magic, marked wherever it is told (0.3.2). */
+/** Being born with the gift for magic, marked wherever it is told (0.3.2; old events). */
 export const GIFT_BORN: Segment = { text: 'born with the gift for magic', mark: 'magic' };
+
+/** Being born blessed in a kind of magic (0.5.0), or with the gift as old events tell it. */
+export function blessedBorn(
+  blessing: MagicKind | null | undefined,
+  gifted?: boolean,
+): Segment | null {
+  if (blessing) return { text: `born blessed in ${MAGIC[blessing].name}`, mark: 'magic' };
+  return gifted ? GIFT_BORN : null;
+}
 
 /** How someone turning outlaw reads, by what drove them to it: two phrasings each. */
 const TURNED: Record<OutlawReason, readonly [string, string]> = {
@@ -394,16 +405,17 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
     (e, h) => {
       const c = h.c(e.data.characterId);
       const home = h.l(e.data.homeId);
-      // The gifted are known for it from the first (0.3.2).
-      if (e.data.gifted) {
+      // The blessed are known for it from the first (0.3.2, 0.5.0).
+      const born = blessedBorn(e.data.blessing, e.data.gifted);
+      if (born) {
         return e.data.newcomer
-          ? [c, `, ${h.aSpecies(e.data.characterId)} `, GIFT_BORN, ', arrives in ', home, '.']
+          ? [c, `, ${h.aSpecies(e.data.characterId)} `, born, ', arrives in ', home, '.']
           : [
               c,
               `, ${h.aSpecies(e.data.characterId)} of `,
               home,
               ', ',
-              GIFT_BORN,
+              born,
               ', takes up the adventuring life.',
             ];
       }
@@ -1928,15 +1940,18 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
     ],
   ],
   'family.birth': [
-    (e, h) => [
-      h.c(e.data.characterId),
-      ' is born in ',
-      h.l(e.data.locationId),
-      ' to ',
-      ...h.group(e.data.parentIds),
-      ...(e.data.gifted ? [', ', GIFT_BORN] : []),
-      '.',
-    ],
+    (e, h) => {
+      const born = blessedBorn(e.data.blessing, e.data.gifted);
+      return [
+        h.c(e.data.characterId),
+        ' is born in ',
+        h.l(e.data.locationId),
+        ' to ',
+        ...h.group(e.data.parentIds),
+        ...(born ? [', ', born] : []),
+        '.',
+      ];
+    },
   ],
   'family.comeOfAge': [
     (e, h) => {

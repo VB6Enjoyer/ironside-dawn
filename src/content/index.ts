@@ -93,3 +93,13 @@ export { checkPack, installedPacks, installPack, PACK_FORMAT, PackError } from '
 export type { ContentPack } from './packs';
 export { ALLIES, ALLY_NAMES, allyDef } from './allies';
 export type { AllyDef, AllyRole } from './allies';
+export {
+  affinitiesOf,
+  kindSkill,
+  learnPace,
+  MAGIC,
+  MAGIC_KINDS,
+  opposed,
+  strongestKind,
+} from './magic';
+export type { MagicKind, MagicKindDef } from './magic';

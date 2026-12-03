@@ -6,6 +6,7 @@ import type {
   Goods,
   LanguageId,
   LootId,
+  MagicKind,
   PastimeId,
   SkillId,
   SpeciesId,
@@ -65,8 +66,11 @@ export interface Character {
   stats: Stats;
   /** Personality, 0 to 1 each. Mostly fixed; bravery drifts with experience. */
   traits: Traits;
-  /** Born with the gift for magic (WORLD.md §4). */
-  readonly gifted: boolean;
+  /**
+   * Born blessed in a kind of magic (0.5.0; before, a plain gift), or null.
+   * At most one; it may pass to their children.
+   */
+  readonly blessing: MagicKind | null;
 
   level: number;
   xp: number;

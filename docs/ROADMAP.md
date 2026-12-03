@@ -1752,7 +1752,11 @@ and checked at release:
    magic. Nobody holds both holy and dark. The world's magic setting stays one
    dial. The eight spells keep their names under kinds, so saves and old
    events still read; today's gifted become blessed in their culture's kind
-   and arcana becomes high magic. Saves move to a new version.
+   and arcana becomes high magic. Saves move to a new version. _Done_
+   (`src/content/magic.ts`, `src/sim/systems/magic.ts`, `src/sim/save.ts`;
+   measured in `MAGIC-0.5.0.md` §7): until step 4, most of the blessed have
+   no spell of their kind to learn, and casters are fewer than at the
+   baseline.
 
 3. **Ways to learn, and mastery.** High magic only by study (academies,
    spellbooks, teachers), slow and demanding logic and willpower; divine by
@@ -1766,7 +1770,11 @@ and checked at release:
 
 4. **The spell list.** Spells for each kind, flavored by culture, with their
    effects, targets, costs and durations, drafted and reviewed before they
-   are built.
+   are built. Every kind needs spells that every culture leaning to it can
+   learn, so that casters come back above the baseline (step 2 left the
+   blessed of most kinds with nothing to learn), and the samples of
+   `magic.cast`, `magic.learn` and `magic.backlash` in
+   `src/text/describe.test.ts` go again.
 
 5. **Spells, effects and costs.** On top of 0.4's lasting effects: healing and
    buffing others and the whole party, debuffs, and spells on all foes. One

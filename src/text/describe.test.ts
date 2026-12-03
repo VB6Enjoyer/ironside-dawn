@@ -268,6 +268,27 @@ const RARE: Record<string, (a: CharacterId, b: CharacterId) => object> = {
     forId: b,
     againstId: b,
   }),
+  // Until 0.5.0's spell list (ROADMAP step 4) gives every kind its spells, most
+  // of the blessed have none to learn, and a year of one world may see no magic.
+  'magic.learn': (a) => ({ characterId: a, locationId: 'saltmere', spell: 'foxfire' }),
+  'magic.cast': (a) => ({
+    characterId: a,
+    locationId: where,
+    spell: 'thunder-rune',
+    outcome: 'success',
+    target: null,
+    amount: 7,
+    paid: { stamina: 4, health: 0, drained: null, dizzy: true },
+  }),
+  'magic.backlash': (a) => ({
+    characterId: a,
+    locationId: where,
+    spell: 'rune-of-warding',
+    outcome: 'backlash',
+    target: null,
+    amount: 0,
+    paid: { stamina: 10, health: 3, drained: null, dizzy: true },
+  }),
 };
 
 describe('describeEvent', () => {
@@ -410,31 +431,40 @@ describe('words', () => {
     expect(condition(5, 28)).toBe('badly wounded');
   });
 
-  it('tells of the gift for magic at a birth or an arrival, marked', () => {
+  it('tells of a blessing in magic at a birth or an arrival, marked', () => {
     const [a, b] = [...sim.world.characters.keys()] as [CharacterId, CharacterId];
     const at = { id: 1, t: 0, importance: 0, actors: [a], locationId: null };
     const born = {
       ...at,
       type: 'family.birth',
-      data: { characterId: a, locationId: where, parentIds: [a, b], gifted: true },
+      data: { characterId: a, locationId: where, parentIds: [a, b], blessing: 'druidic' },
     } as SimEvent;
     const came = {
       ...at,
       type: 'character.introduced',
+      data: { characterId: a, homeId: where, newcomer: true, blessing: 'low' },
+    } as SimEvent;
+    // Events from before 0.5.0 tell of the gift as they did.
+    const old = {
+      ...came,
       data: { characterId: a, homeId: where, newcomer: true, gifted: true },
     } as SimEvent;
-    for (const event of [born, came]) {
+    for (const [event, told] of [
+      [born, /born blessed in druidic magic/],
+      [came, /born blessed in low magic/],
+      [old, /gift for magic/],
+    ] as const) {
       const segments = describeEvent(event, names);
-      expect(
-        segments.some((s) => 'mark' in s && s.mark === 'magic' && /gift for magic/.test(s.text)),
-      ).toBe(true);
+      expect(segments.some((s) => 'mark' in s && s.mark === 'magic' && told.test(s.text))).toBe(
+        true,
+      );
       expect(toPlainText(segments)).toMatch(/^[A-Z][^]*[.]$/);
     }
     const plain = {
       ...born,
       data: { characterId: a, locationId: where, parentIds: [a, b] },
     } as SimEvent;
-    expect(text(plain)).not.toMatch(/gift/);
+    expect(text(plain)).not.toMatch(/gift|blessed/);
   });
 
   it('refers to characters by name in every fight line', () => {

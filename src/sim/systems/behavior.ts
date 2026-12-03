@@ -1,4 +1,4 @@
-import { PASTIMES, type PastimeId } from '../../content';
+import { kindSkill, learnPace, PASTIMES, type PastimeId } from '../../content';
 import { DAY, HOUR, nextTimeOfDay, timeOfDay } from '../core/time';
 import type { SimContext } from '../context';
 import type { Character, Goal, Location, LocationId, Motive } from '../model';
@@ -11,7 +11,7 @@ import { expireEffects, grant } from './effects';
 import { pray } from './faith';
 import { weaponSkillOf } from './items';
 import { townsfolkAt } from './lifecycle';
-import { learnSpells } from './magic';
+import { learnSpells, studyKind } from './magic';
 import { payHouse } from './market';
 import { markVisited, satisfy, updateDrives } from './mind';
 import { practice } from './progress';
@@ -48,7 +48,7 @@ const TRAINING_PER_HOUR = 0.25;
 const TRAINING_CAP = 45;
 /** How much further a weapons master in town can take training. */
 const MASTER_EXTRA = 10;
-/** Arcana per hour of study; the gifted learn twice as fast. */
+/** Skill per hour of study, before the kind's pace; the blessed learn twice as fast. */
 const STUDY_PER_HOUR = 0.25;
 /** Companionship eased per hour at a tavern. */
 const COMPANY_PER_HOUR = 0.15;
@@ -475,8 +475,12 @@ function learnFromPastime(
       return;
     }
     case 'study': {
-      const rate = STUDY_PER_HOUR * (character.gifted ? 2 : 1);
-      practice(ctx, character, 'arcana', rate * hours, locationId);
+      // Their blessing's kind, or their culture's, at its pace (0.5.0).
+      const kind = studyKind(character);
+      if (!kind) return;
+      const rate =
+        STUDY_PER_HOUR * (character.blessing ? 2 : 1) * learnPace(character.culture, kind);
+      practice(ctx, character, kindSkill(kind), rate * hours, locationId);
       learnSpells(ctx, character, locationId);
       return;
     }

@@ -1,4 +1,4 @@
-import { creatureDef, SPECIES, type CreatureId, type SpeciesId } from '../../content';
+import { creatureDef, kindSkill, SPECIES, type CreatureId, type SpeciesId } from '../../content';
 import type { SimContext } from '../context';
 import { createCharacter } from '../gen/people';
 import type { Character, Location, LocationId, World } from '../model';
@@ -149,8 +149,8 @@ function rise(ctx: SimContext, lair: Location): Character {
     .sort((a, b) => b[1] - a[1])[0]![0] as keyof typeof master.skills;
   master.skills[weaponSkill] = rng.int(55, 75);
   master.skills.awareness = rng.int(40, 60);
-  if (master.gifted) {
-    master.skills.arcana = rng.int(60, 85);
+  if (master.blessing) {
+    master.skills[kindSkill(master.blessing)] = rng.int(60, 85);
     learnSpells(ctx, master, lair.id, true);
   }
   master.equipment.weapon = generateItem(ctx, ctx.rng.items, {

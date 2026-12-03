@@ -11,7 +11,13 @@ export const SKILLS = [
   'stealth',
   'lockpicking',
   'awareness',
+  /** High magic (0.5.0: kept as arcana, so saves and deeds still read). */
   'arcana',
+  /** The other four kinds of magic (0.5.0). */
+  'divine',
+  'druidic',
+  'dark',
+  'low',
 ] as const;
 export type SkillId = (typeof SKILLS)[number];
 
@@ -30,6 +36,10 @@ export const SKILL_ROLE: Record<SkillId, Role> = {
   lockpicking: 'scout',
   awareness: 'scout',
   arcana: 'mystic',
+  divine: 'mystic',
+  druidic: 'mystic',
+  dark: 'mystic',
+  low: 'mystic',
 };
 
 /** Skill ranks, for milestones and display. */

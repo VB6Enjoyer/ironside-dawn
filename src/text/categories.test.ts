@@ -14,7 +14,8 @@ describe('event tones', () => {
     expect(eventTone(ev('item.legend'))).toBe('wealth');
   });
 
-  it('mark magic: the gifted born or arriving, spell kills and backlashes', () => {
+  it('mark magic: the blessed born or arriving, spell kills and backlashes', () => {
+    expect(eventTone(ev('family.birth', { blessing: 'druidic' }))).toBe('magic');
     expect(eventTone(ev('family.birth', { gifted: true }))).toBe('magic');
     expect(eventTone(ev('family.birth', {}))).toBe('love');
     expect(eventTone(ev('character.introduced', { gifted: true }))).toBe('magic');

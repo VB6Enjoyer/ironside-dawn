@@ -315,7 +315,7 @@ function worldReport(
     ...economyRows(world, counts, row),
     '',
     'Magic',
-    row('Casters alive', `${casters.length} (${living.filter((c) => c.gifted).length} gifted)`),
+    row('Casters alive', `${casters.length} (${living.filter((c) => c.blessing).length} blessed)`),
     ...[...castOutcomes].sort((a, b) => b[1] - a[1]).map(([outcome, n]) => row(`  ${outcome}`, n)),
     '',
     'Legendary items',

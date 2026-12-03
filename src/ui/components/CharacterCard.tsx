@@ -5,6 +5,7 @@ import type { SimHost, WorldSlice } from '../../host';
 import {
   creatureDef,
   LANGUAGES,
+  MAGIC,
   SKILLS,
   STATS,
   TRAIT_POLES,
@@ -126,10 +127,10 @@ export function CharacterCard({
           <p className="card-subtitle">
             {callingTitle(character)} · {species} of {home?.name ?? 'nowhere'} · aged{' '}
             {ageOf(character, character.death?.at ?? world.time)}
-            {character.gifted && (
+            {character.blessing && (
               <>
                 {' · '}
-                <span className="mark mark-magic">gifted</span>
+                <span className="mark mark-magic">blessed in {MAGIC[character.blessing].name}</span>
               </>
             )}
           </p>

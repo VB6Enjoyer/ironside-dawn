@@ -10,6 +10,7 @@ import {
   type WeaponBase,
 } from './items';
 import { LOOT, type LootDef } from './loot';
+import { MAGIC_KINDS } from './magic';
 import { SKILLS } from './skills';
 import { SPECIES } from './species';
 import { SPELLS, type SpellDef } from './spells';
@@ -38,7 +39,8 @@ export interface ContentPack {
   readonly weapons?: readonly WeaponBase[];
   readonly armor?: readonly ArmorBase[];
   readonly trinkets?: readonly TrinketBase[];
-  readonly spells?: readonly SpellDef[];
+  /** A spell's kind may be left out: it is then high magic (0.5.0). */
+  readonly spells?: readonly (Omit<SpellDef, 'kind'> & { readonly kind?: SpellDef['kind'] })[];
   readonly dungeons?: Readonly<Record<string, DungeonTemplate>>;
   readonly cultures?: Readonly<Record<string, CultureDef>>;
   /** More names for existing cultures, merged into their lists. */
@@ -83,7 +85,10 @@ export function installPack(raw: unknown): ContentPack {
   (WEAPONS as unknown as WeaponBase[]).push(...(pack.weapons ?? []));
   (ARMORS as unknown as ArmorBase[]).push(...(pack.armor ?? []));
   (TRINKETS as unknown as TrinketBase[]).push(...(pack.trinkets ?? []));
-  (SPELLS as unknown as SpellDef[]).push(...(pack.spells ?? []));
+  // A pack's spell without a kind is high magic (0.5.0).
+  (SPELLS as unknown as SpellDef[]).push(
+    ...(pack.spells ?? []).map((spell) => ({ ...spell, kind: spell.kind ?? 'high' })),
+  );
   Object.assign(DUNGEON_TEMPLATES, pack.dungeons ?? {});
   Object.assign(CULTURES, pack.cultures ?? {});
   for (const [culture, lists] of Object.entries(pack.names ?? {})) {
@@ -231,6 +236,9 @@ export function checkPack(raw: unknown): ContentPack {
       fail(`${what} needs an effect of kind damage, heal, quicken or ward`);
     }
     for (const key of ['difficulty', 'arcana']) num(o, key, what);
+    if (o.kind !== undefined && !(MAGIC_KINDS as readonly unknown[]).includes(o.kind)) {
+      fail(`${what} needs a kind of high, divine, druidic, dark or low`);
+    }
   }
 
   const templates = new Set(Object.keys(DUNGEON_TEMPLATES));

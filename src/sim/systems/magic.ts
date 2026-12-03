@@ -1,4 +1,15 @@
-import { SPELLS, spellDef, type SpellDef, type SpellId } from '../../content';
+import {
+  affinitiesOf,
+  kindSkill,
+  MAGIC,
+  MAGIC_KINDS,
+  opposed,
+  SPELLS,
+  spellDef,
+  type MagicKind,
+  type SpellDef,
+  type SpellId,
+} from '../../content';
 import { addEffect, dizziness, drain } from './effects';
 import type { SimContext } from '../context';
 import type { Character, Combatant, EventOfType, LocationId } from '../model';
@@ -26,13 +37,49 @@ const DRAINED_BACKLASH = 2;
 const BACKLASH_DAMAGE = '1d6';
 /** Mastery shrinks costs down to this fraction. */
 const MIN_COST_FACTOR = 0.4;
+/** Skill in a spell's kind each cast practices. */
 const ARCANA_PER_CAST = 0.3;
 
-export function castingBonus(character: Character, now: number): number {
+/** Faith enough to hold divine magic without a divine blessing (0.5.0). */
+export const DIVINE_FAITH = 0.6;
+
+/** Whether someone holds a kind already: blessed in it, or with any skill in it. */
+export function holds(character: Character, kind: MagicKind): boolean {
+  return character.blessing === kind || character.skills[kindSkill(kind)] > 0;
+}
+
+/**
+ * Whether someone may hold a kind of magic (0.5.0): their culture must know
+ * it at all (the grave and infernal never hold divine), nobody holds both
+ * holy and dark, and divine magic needs a divine blessing or strong faith.
+ */
+export function mayHold(character: Character, kind: MagicKind): boolean {
+  if (affinitiesOf(character.culture)[kind] <= 0) return false;
+  if (MAGIC_KINDS.some((other) => opposed(kind, other) && holds(character, other))) return false;
+  if (kind === 'divine') return character.blessing === 'divine' || character.faith >= DIVINE_FAITH;
+  return true;
+}
+
+/**
+ * The kind someone studies (0.5.0): their blessing's, or else the kind their
+ * culture leans to most of those that can be studied and they may hold.
+ */
+export function studyKind(character: Character): MagicKind | null {
+  if (character.blessing) return character.blessing;
+  const leanings = affinitiesOf(character.culture);
+  let best: MagicKind | null = null;
+  for (const kind of MAGIC_KINDS) {
+    if (!MAGIC[kind].studied || !mayHold(character, kind)) continue;
+    if (!best || leanings[kind] > leanings[best]) best = kind;
+  }
+  return best;
+}
+
+export function castingBonus(character: Character, spell: SpellDef, now: number): number {
   return (
-    Math.floor(effectiveSkill(character, 'arcana') / 10) +
+    Math.floor(effectiveSkill(character, kindSkill(spell.kind)) / 10) +
     modifier(character, 'spirit') +
-    (character.gifted ? 1 : 0) -
+    (character.blessing === spell.kind ? 1 : 0) -
     (isDizzy(character, now) ? 3 : 0) -
     (isDrained(character, now) ? 2 : 0) -
     (character.hp < character.maxHp * WOUNDED_BELOW ? 1 : 0)
@@ -41,13 +88,14 @@ export function castingBonus(character: Character, now: number): number {
 
 /** Chance that the casting roll reaches the spell's difficulty. */
 export function successChance(character: Character, spell: SpellDef, now: number): number {
-  const needed = spell.difficulty - castingBonus(character, now);
+  const needed = spell.difficulty - castingBonus(character, spell, now);
   return Math.min(0.95, Math.max(0.05, (21 - needed) / 20));
 }
 
 /** What casting costs this character now: skilled mages pay less. */
 export function costsFor(character: Character, spell: SpellDef) {
-  const factor = Math.max(MIN_COST_FACTOR, 1 - effectiveSkill(character, 'arcana') / 150);
+  const skill = effectiveSkill(character, kindSkill(spell.kind));
+  const factor = Math.max(MIN_COST_FACTOR, 1 - skill / 150);
   const { stamina = 0, health = 0, drain, dizzy = 0 } = spell.costs;
   return {
     stamina: Math.ceil(stamina * factor),
@@ -84,7 +132,7 @@ export function cast(
     BACKLASH_BAND +
     (isDizzy(character, now) ? DIZZY_BACKLASH : 0) +
     (isDrained(character, now) ? DRAINED_BACKLASH : 0);
-  const total = roll + castingBonus(character, now);
+  const total = roll + castingBonus(character, spell, now);
   const outcome: Outcome =
     roll <= band
       ? 'backlash'
@@ -118,7 +166,7 @@ export function cast(
   let amount = 0;
   if (outcome === 'success' || outcome === 'partial') {
     const effect = spell.effect;
-    const bonus = Math.floor(effectiveSkill(character, 'arcana') / 15);
+    const bonus = Math.floor(effectiveSkill(character, kindSkill(spell.kind)) / 15);
     if (effect.kind !== 'quicken') {
       amount = rng.roll(effect.dice) + bonus;
       if (outcome === 'partial') amount = Math.ceil(amount / 2);
@@ -127,7 +175,7 @@ export function cast(
     }
   }
 
-  practice(ctx, character, 'arcana', ARCANA_PER_CAST, locationId);
+  practice(ctx, character, kindSkill(spell.kind), ARCANA_PER_CAST, locationId);
   if (outcome === 'success') gainXp(ctx, character, 2, locationId);
 
   ctx.emit(
@@ -157,8 +205,8 @@ export function cast(
 }
 
 /**
- * Learns any spell the character's arcana now allows. Only the gifted or the
- * studied learn. Spells someone already knows as they enter the world are
+ * Learns any spell the character's skill in its kind now allows, of a kind
+ * they may hold (0.5.0). Only the blessed or the studied learn. Spells someone already knows as they enter the world are
  * learned `quietly` (0.3.2): no news, though their life story lists them.
  */
 export function learnSpells(
@@ -171,7 +219,8 @@ export function learnSpells(
     if (character.spells.includes(spell.id)) continue;
     // Common lore, or the tradition they were raised in.
     if (spell.culture !== 'generic' && spell.culture !== character.culture) continue;
-    if (character.skills.arcana < spell.arcana) continue;
+    if (character.skills[kindSkill(spell.kind)] < spell.arcana) continue;
+    if (!mayHold(character, spell.kind)) continue;
     character.spells.push(spell.id);
     addDeed(character, { kind: 'spell', at: ctx.world.time, spell: spell.id });
     if (quietly) continue;

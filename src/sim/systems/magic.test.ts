@@ -3,7 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { spellDef } from '../../content';
 import { testCharacter, testContext } from '../test-support';
 import { dizziness } from './effects';
-import { cast, costsFor, learnSpells, successChance } from './magic';
+import {
+  cast,
+  costsFor,
+  DIVINE_FAITH,
+  learnSpells,
+  mayHold,
+  studyKind,
+  successChance,
+} from './magic';
 import { refreshMaxima, xpForLevel } from './progress';
 
 /** A practiced caster, high enough level that test casts can't level them up. */
@@ -114,5 +122,64 @@ describe('learnSpells', () => {
     learnSpells(ctx, c, c.homeId);
     expect(c.spells).toEqual(['ember-bolt', 'mend-flesh', 'quickening']);
     expect(ctx.events.filter((e) => e.type === 'magic.learn')).toHaveLength(3);
+  });
+});
+
+describe('the five kinds (0.5.0)', () => {
+  it('cast each spell with its own kind’s skill', () => {
+    const { ctx, c } = mage();
+    c.skills.arcana = 0;
+    c.skills.divine = 0;
+    const novice = successChance(c, spellDef('thunder-rune'), ctx.world.time);
+    c.skills.arcana = 90;
+    expect(successChance(c, spellDef('thunder-rune'), ctx.world.time)).toBe(novice);
+    c.skills.divine = 90;
+    expect(successChance(c, spellDef('thunder-rune'), ctx.world.time)).toBeGreaterThan(novice);
+  });
+
+  it('teach a spell only with skill in its kind, and divine only to the blessed or faithful', () => {
+    const ctx = testContext();
+    const c = testCharacter(ctx);
+    (c as { culture: string }).culture = 'norse';
+    c.spells = [];
+    c.skills.arcana = 60;
+    learnSpells(ctx, c, c.homeId);
+    expect(c.spells).not.toContain('thunder-rune');
+    c.skills.divine = 60;
+    c.faith = DIVINE_FAITH - 0.1;
+    learnSpells(ctx, c, c.homeId);
+    expect(c.spells).not.toContain('thunder-rune');
+    c.faith = DIVINE_FAITH;
+    learnSpells(ctx, c, c.homeId);
+    expect(c.spells).toContain('thunder-rune');
+  });
+
+  it('never let anyone hold both holy and dark, nor the grave and infernal divine', () => {
+    const ctx = testContext();
+    const c = testCharacter(ctx);
+    c.faith = 1;
+    (c as { blessing: string | null }).blessing = 'dark';
+    expect(mayHold(c, 'divine')).toBe(false);
+    (c as { blessing: string | null }).blessing = 'divine';
+    expect(mayHold(c, 'dark')).toBe(false);
+    (c as { blessing: string | null }).blessing = null;
+    c.skills.dark = 5;
+    expect(mayHold(c, 'divine')).toBe(false);
+    c.skills.dark = 0;
+    expect(mayHold(c, 'divine')).toBe(true);
+    (c as { culture: string }).culture = 'grave';
+    expect(mayHold(c, 'divine')).toBe(false);
+  });
+
+  it('have the blessed study their blessing, and others their culture’s leaning', () => {
+    const ctx = testContext();
+    const c = testCharacter(ctx);
+    (c as { blessing: string | null }).blessing = 'low';
+    expect(studyKind(c)).toBe('low');
+    (c as { blessing: string | null }).blessing = null;
+    (c as { culture: string }).culture = 'sylvan';
+    expect(studyKind(c)).toBe('druidic');
+    (c as { culture: string }).culture = 'norse';
+    expect(studyKind(c)).toBe('low');
   });
 });

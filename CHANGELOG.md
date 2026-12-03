@@ -11,6 +11,13 @@ The public notes players see under "What's new" are kept in `src/ui/releases.ts`
 ### Added
 
 - The magic audit (`tools/magic-audit.ts`) reports what 0.5.0 changes: who holds magic by culture, casts by target and in or out of a fight, how many spells each caster knows, and what casts cost.
+- Five kinds of magic (`src/content/magic.ts`): high, divine, druidic, dark and low, each with its own skill, which the character card lists (`src/text/items.ts`). Each culture leans to its own kinds: the sylvan to druidic, the deephold to low and high, the grave and infernal to dark, and so on. Its people are likelier to be blessed in those kinds, to take them up, and to learn them quickly (`src/sim/systems/magic.ts`, `src/sim/systems/behavior.ts`, `src/sim/systems/decide.ts`). Each spell belongs to a kind and is learned and cast with that kind's skill. Divine magic needs a divine blessing or strong faith. Nobody holds both holy and dark, and the grave and infernal never hold divine. The magic audit reports magic by kind.
+
+### Changed
+
+- The gift for magic becomes a blessing in one kind (`src/sim/gen/people.ts`): humans 7.5%, elves 20%, centaurs 4% and dwarves 3% are born blessed, in a kind drawn by their culture, and half the children of the blessed share their parent's blessing. The log, character card and life stories say which kind (`src/text/describe.ts`, `src/ui/components/CharacterCard.tsx`, `src/text/biography.ts`); old events still tell of the gift. Arcana becomes high magic's skill. Until the spell list grows, the blessed of most kinds have no spell to learn, so casters are fewer than in 0.4.2.
+- Saves move to version 11 for the five kinds (`src/sim/save.ts`): the gifted of older saves become blessed in their culture's strongest kind, and keep their skill for every spell they knew.
+- Worlds turn out differently from their seed than in 0.4.2 (`src/host/version.ts`).
 
 ## [0.4.2] - 2026-12-03
 

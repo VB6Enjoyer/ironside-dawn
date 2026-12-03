@@ -66,7 +66,7 @@ function storyCharacter(): Character {
     languages: {},
     death: null,
     occupation: null,
-    gifted: false,
+    blessing: null,
     soulsFed: 0,
   } as unknown as Character;
 }

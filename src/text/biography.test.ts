@@ -116,17 +116,17 @@ describe('biography', () => {
     });
   });
 
-  it('marks the gift for magic, so it catches the eye', () => {
-    const gifted = [...sim.world.characters.values()].filter((c) => c.gifted);
+  it('marks a blessing in magic, so it catches the eye', () => {
+    const gifted = [...sim.world.characters.values()].filter((c) => c.blessing);
     expect(gifted.length).toBeGreaterThan(0);
     for (const c of gifted) {
       const origins = biography(c, [], names)[0]!;
-      expect(origins.some((s) => 'mark' in s && s.mark === 'magic' && /gift/.test(s.text))).toBe(
+      expect(origins.some((s) => 'mark' in s && s.mark === 'magic' && /magic/.test(s.text))).toBe(
         true,
       );
     }
     for (const c of sim.world.characters.values()) {
-      if (c.gifted) continue;
+      if (c.blessing) continue;
       const origins = biography(c, [], names)[0]!;
       expect(origins.some((s) => 'mark' in s && s.mark === 'magic')).toBe(false);
     }

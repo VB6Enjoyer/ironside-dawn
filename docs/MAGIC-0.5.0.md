@@ -613,3 +613,27 @@ What it means for 0.5.0:
   monthly look. Costs lasting as long as the effect will change that.
 - **The sylvan and the norse already lead** (elves by the gift, the norse by
   their runes), close to the affinities settled for them.
+
+## 7. After the five kinds (0.5.0 step 2)
+
+The same eight 20-adventurer worlds over 30 years, once magic had its five
+kinds and the blessings were drawn by culture:
+
+|                                                          | Baseline                   | Step 2                                                                 |
+| -------------------------------------------------------- | -------------------------- | ---------------------------------------------------------------------- |
+| Blessed (gifted), by people: human / elf / dwarf / cent. | 6.0% / 18.0% / 3.9% / 9.6% | 9.2% / 20.4% / 3.9% / 3.6%                                             |
+| Casters who ever lived                                   | 89                         | 36                                                                     |
+| Blessed / holding any skill, by kind                     | (one kind)                 | high 11 / 35, divine 14 / 14, druidic 24 / 58, dark 3 / 3, low 13 / 27 |
+| Casts by kind: high / divine / druidic / low             | all high but a few         | 53% / 21% / 15% / 11%                                                  |
+| Ember Bolt's share of all casts                          | 63%                        | 43%                                                                    |
+| Living casters' best skill at the end, median            | 85                         | 74                                                                     |
+
+- **Fewer casters, for now.** Most of the blessed are blessed in a kind that
+  has no spell for their culture yet: a sylvan blessed in druidic magic has
+  nothing to learn until step 4's spell list, so sylvan casters fell from 27%
+  of those who lived to under 3%. A year of one world may now see no magic at
+  all, so the event-text test samples `magic.cast`, `magic.learn` and
+  `magic.backlash` (`src/text/describe.test.ts`) until step 4, which must
+  take those samples out again and bring casters back above the baseline.
+- **Already spread wider.** Casts are no longer nearly all high magic, and
+  Ember Bolt's share fell from 63% to 43%.

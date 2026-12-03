@@ -61,8 +61,8 @@ export function eventTone(event: SimEvent): Mark | null {
     case 'plague.end':
       return 'death';
     case 'family.birth':
-      // A child born with the gift is a matter for magic as much as for family.
-      return event.data.gifted ? 'magic' : 'love';
+      // A child born blessed is a matter for magic as much as for family.
+      return event.data.gifted || event.data.blessing ? 'magic' : 'love';
     case 'family.marry':
     case 'social.love':
     case 'family.expecting':
@@ -91,7 +91,7 @@ export function eventTone(event: SimEvent): Mark | null {
     case 'dread.rise':
       return 'delve';
     case 'character.introduced':
-      return event.data.gifted ? 'magic' : null;
+      return event.data.gifted || event.data.blessing ? 'magic' : null;
     case 'magic.learn':
     case 'magic.kill':
     case 'magic.backlash':

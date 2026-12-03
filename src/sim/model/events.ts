@@ -7,6 +7,7 @@ import type {
   Goods,
   LanguageId,
   LocalWeatherId,
+  MagicKind,
   PastimeId,
   ShockId,
   SicknessId,
@@ -71,8 +72,10 @@ export type EventBody =
         readonly homeId: LocationId;
         /** True for adventurers who arrive after the world began. */
         readonly newcomer: boolean;
-        /** Born with the gift for magic (0.3.2; absent before). */
+        /** Born with the gift for magic (0.3.2 to 0.4.2; kept for old saves' logs). */
         readonly gifted?: boolean;
+        /** Born blessed in a kind of magic (0.5.0). */
+        readonly blessing?: MagicKind;
       }
     >
   | Body<'character.pastime', CharacterAt & Decided & { readonly pastime: PastimeId }>
@@ -626,8 +629,10 @@ export type EventBody =
       'family.birth',
       CharacterAt & {
         readonly parentIds: readonly CharacterId[];
-        /** Born with the gift for magic (0.3.2; absent before). */
+        /** Born with the gift for magic (0.3.2 to 0.4.2; kept for old saves' logs). */
         readonly gifted?: boolean;
+        /** Born blessed in a kind of magic (0.5.0). */
+        readonly blessing?: MagicKind;
       }
     >
   /** Two people fall in love and become lovers (0.3.0). */

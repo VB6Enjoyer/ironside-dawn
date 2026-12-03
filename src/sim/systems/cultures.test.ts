@@ -94,7 +94,7 @@ describe('culture packs', () => {
       firstWakeWithin: 0,
     });
     (c as { culture: string }).culture = 'japonic';
-    c.skills.arcana = 60;
+    c.skills.druidic = 60;
     learnSpells(ctx, c, c.homeId);
     expect(c.spells).toContain('foxfire');
     expect(c.spells).not.toContain('thunder-rune');

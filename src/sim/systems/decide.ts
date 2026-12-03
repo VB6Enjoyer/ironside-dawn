@@ -1,4 +1,4 @@
-import { CURSES, PASTIMES, type PastimeId } from '../../content';
+import { CURSES, learnPace, MAGIC, PASTIMES, type PastimeId } from '../../content';
 import { HOUR } from '../core/time';
 import type { SimContext } from '../context';
 import type {
@@ -19,6 +19,7 @@ import { bountyTowns, isHeld, needsPosse } from './justice';
 import { roleOf } from './progress';
 import { canTrade, wantsToShop } from './shopping';
 import { lairOdds } from './delve';
+import { studyKind } from './magic';
 import { mustersOf } from './dread';
 import { mythFear } from './myths';
 import { CRUSADE_SIZE, willingRecruits } from './social';
@@ -645,8 +646,11 @@ function addPastimeTerms(terms: Term[], character: Character, pastime: PastimeId
       return;
     }
     case 'study': {
-      // Books are hard going: worth it for the gifted, now and then for the clever.
-      const aptitude = character.gifted ? 0.3 : 0.15;
+      // Books are hard going: worth it for the blessed, now and then for the
+      // clever; a culture's leaning draws its people to their kind (0.5.0).
+      const kind = studyKind(character);
+      const pace = kind ? learnPace(character.culture, kind) / MAGIC[kind].ease : 0;
+      const aptitude = (character.blessing ? 0.3 : 0.15) * pace;
       terms.push({ value: aptitude * (0.5 + traits.curiosity) - STUDY_EFFORT, motive: null });
       return;
     }
@@ -675,9 +679,9 @@ function pastimesAt(location: Location, character: Character): readonly PastimeI
   return list;
 }
 
-/** Only the gifted, or the unusually clever or spiritual, take up the arcane. */
+/** Only the blessed, or the unusually clever or spiritual, take up the arcane. */
 function canStudy(character: Character): boolean {
-  return character.gifted || character.stats.wits >= 14 || character.stats.spirit >= 14;
+  return character.blessing !== null || character.stats.wits >= 14 || character.stats.spirit >= 14;
 }
 
 /** Everything in the pack except legendary items, which adventurers keep. */

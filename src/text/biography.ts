@@ -1,4 +1,11 @@
-import { creatureDef, LANGUAGES, SICKNESSES, type CreatureId, type LanguageId } from '../content';
+import {
+  creatureDef,
+  LANGUAGES,
+  MAGIC,
+  SICKNESSES,
+  type CreatureId,
+  type LanguageId,
+} from '../content';
 import {
   toCalendar,
   type Character,
@@ -11,10 +18,13 @@ import {
   type SimEvent,
 } from '../sim';
 import { seasonName } from './calendar';
-import { GIFT_BORN, type Segment } from './describe';
+import { blessedBorn, type Segment } from './describe';
 
-/** The gift, for one born to it in the world (0.3.2). */
-const GIFT_FAMILY: Segment = { text: 'family gift for magic', mark: 'magic' };
+/** A blessing, for one born to it in the world (0.3.2, 0.5.0). */
+function familyBlessing(c: Character): Segment[] {
+  if (!c.blessing) return [];
+  return [{ text: ', blessed in ' }, { text: MAGIC[c.blessing].name, mark: 'magic' }];
+}
 import { faithWord, type FaithWord } from '../sim';
 import { spellName } from './items';
 import { chargesPhrase, EXECUTED, SENTENCED_TO, withMeans } from './justice';
@@ -167,7 +177,7 @@ export function biography(
       ...(legendary.length > 0
         ? [{ text: ', of whom ' }, ...people(legendary, names), { text: ' is remembered in song' }]
         : []),
-      ...(c.gifted ? [{ text: ', with the ' }, GIFT_FAMILY] : []),
+      ...familyBlessing(c),
       { text: `.${calledThem}` },
     ]);
   } else {
@@ -177,7 +187,7 @@ export function biography(
       {
         text: `, who took up the ${c.calling === 'merchant' ? "merchant's" : "adventurer's"} life in ${whenIn(c.arrivedAt)}`,
       },
-      ...(c.gifted ? [{ text: ', ' }, GIFT_BORN] : []),
+      ...(c.blessing ? [{ text: ', ' }, blessedBorn(c.blessing)!] : []),
       { text: `.${calledThem}` },
     ]);
   }
