@@ -15,6 +15,7 @@ import { availableParallelism } from 'node:os';
 import { parseArgs } from 'node:util';
 
 import { SPECIES } from '../src/content';
+import { GHOST_SOULS } from '../src/sim/systems/souls';
 import {
   ageOf,
   createSimulation,
@@ -162,6 +163,20 @@ interface WorldReport {
     }
   >;
   readonly myths: { born: number; ended: number };
+  /**
+   * Souls (0.4.2): named souls left lingering, places haunted, souls laid to
+   * rest by whom, levels liches gained from souls, and at the end the places
+   * with souls, haunted places, and named souls still kept.
+   */
+  readonly souls: {
+    lingered: number;
+    haunted: number;
+    rested: Tally<string>;
+    fed: number;
+    withSouls: number;
+    hauntedAtEnd: number;
+    namedAtEnd: number;
+  };
   readonly robbery: { ambushes: number; robberies: number; crimes: Tally<string>; claimed: number };
   /** Fights adventurers were in, how they ended, and how many died in them. */
   readonly fights: { started: number; won: number; escaped: number; deaths: number };
@@ -260,6 +275,15 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
       levels: [],
     });
   const myths = { born: 0, ended: 0 };
+  const souls: WorldReport['souls'] = {
+    lingered: 0,
+    haunted: 0,
+    rested: {},
+    fed: 0,
+    withSouls: 0,
+    hauntedAtEnd: 0,
+    namedAtEnd: 0,
+  };
   const robbery: WorldReport['robbery'] = { ambushes: 0, robberies: 0, crimes: {}, claimed: 0 };
   const localWeather: WorldReport['localWeather'] = { spells: {}, hours: {} };
   const beasts: WorldReport['beasts'] = {
@@ -294,6 +318,18 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
         if (e.data.foes.some((f) => f.kind === 'creature' && f.ref.species === 'werewolf')) {
           beasts.met++;
         }
+        break;
+      case 'soul.linger':
+        souls.lingered++;
+        break;
+      case 'soul.haunt':
+        souls.haunted++;
+        break;
+      case 'soul.rest':
+        add(souls.rested, e.data.by, e.data.count);
+        break;
+      case 'dread.feed':
+        souls.fed++;
         break;
       case 'myth.born':
         myths.born++;
@@ -562,6 +598,14 @@ function runWorld(seed: string, adventurers: number, years: number): WorldReport
     deathPlaces,
     dreadKinds,
     myths,
+    souls: {
+      ...souls,
+      withSouls: [...sim.world.locations.values()].filter((l) => l.souls > 0).length,
+      hauntedAtEnd: [...sim.world.locations.values()].filter(
+        (l) => l.kind !== 'town' && l.souls >= GHOST_SOULS,
+      ).length,
+      namedAtEnd: sim.world.namedSouls.length,
+    },
     robbery,
     fights,
     delves,
@@ -834,6 +878,16 @@ function report(reports: readonly WorldReport[], adventurers: number, years: num
       )}, by its horde ${sum(all.map((k) => k.hordeKilled))}; levels at the fall or the end ${levels.length > 0 ? `${Math.min(...levels)}–${Math.max(...levels)}` : 'none'}`,
     );
   }
+  const so = reports.map((x) => x.souls);
+  console.log(
+    `  souls: ${sum(so.map((x) => x.lingered))} named souls lingered; places haunted ${sum(
+      so.map((x) => x.haunted),
+    )} times; laid to rest ${listed(merge(so.map((x) => x.rested)))}; levels liches gained from souls ${sum(
+      so.map((x) => x.fed),
+    )}; at the end ${sum(so.map((x) => x.withSouls))} places with souls, ${sum(
+      so.map((x) => x.hauntedAtEnd),
+    )} haunted, ${sum(so.map((x) => x.namedAtEnd))} named souls`,
+  );
   const my = reports.map((x) => x.myths);
   console.log(`  myths born ${sum(my.map((m) => m.born))}, ended ${sum(my.map((m) => m.ended))}`);
   const rb = reports.map((x) => x.robbery);
