@@ -306,11 +306,76 @@ here. Nothing is left open for 0.4.1.
 with production-style builds (the sim bundled by esbuild and run by node,
 runs alternated), since the development runner adds overhead of its own.
 
+### For 0.4.2 (settled 2026-12-03)
+
+Open questions 31–42, and four that came up in answering them, are settled
+here. Nothing is left open for 0.4.2.
+
+**Souls and the restless dead**
+
+- **How souls are kept:** a count of lingering souls at each place, which
+  does most of the work, and a short, capped list on the world of named
+  souls: named characters who died unburied, so a murdered hero can haunt
+  where they fell.
+- **What makes a soul linger:** dying away from a town and unburied. About
+  half of those who die in a dungeon or the wilds linger; the murdered and
+  the hidden dead always do. The devout pass on more readily and the
+  faithless linger more often. Those who die in town, with kin, pass on.
+- **What lingering souls do:** about ten at one place raise a ghost there,
+  which keeps coming back while the souls remain (as a kappa haunts its
+  ford), and the place's myth grows from them; haunted places lay their
+  curses as in 0.4.0. A named soul haunts until its killer is killed,
+  executed or dies, and then passes on.
+- **Ghosts by land:** a new, generic ghost; in Japonic lands the dead rise as
+  yūrei and in Norse lands as draugar, both creatures already in the world.
+- **How the dread feed:** liches only. The souls of those a lich's horde
+  kills raise its level and speed its horde's regrowth, up to a cap, so it
+  grows stronger but stays beatable. Revenants and demon lords keep their
+  strength as it is, so the three stay distinct for 0.5.0's dark magic.
+- **The unnamed dead:** plague and ordinary deaths are buried in town and
+  pass on. A town sacked by a horde keeps its dead's souls for a while,
+  feeding a lich if one led the raid; otherwise only murders haunt a town.
+- **Laying souls to rest:** priests from the nearest towns visit a haunted
+  place now and then, more often from pious towns, and lay some souls each
+  visit (unnamed, as priests are counts); a faithful adventurer at a haunted
+  place may lay a few; when one of the dread falls, the souls of its lair
+  are freed. No carrying of bodies.
+
+**Kidnapping**
+
+- **Who kidnaps:** outlaws with low compassion and high greed, when they
+  need gold and have somewhere to hold someone; likelier in gangs.
+- **Who is taken:** mostly unnamed travelers and townsfolk; rarely a named
+  adventurer or merchant, beaten in a fight and taken alive where the fight
+  would otherwise end in a death; never children.
+- **Where:** a hideout at a wild place near the outlaw's haunts, with the
+  outlaw staying close.
+- **Ransom:** asked of the captive's family, or of their town (its trading
+  house) for the unnamed, a sum by the captive's worth, with about two weeks
+  to pay. Unpaid, most captives are let go, and a few are killed (a murder).
+  One let go without the ransom paid comes back heavily weakened and wounded
+  from their captivity. Nobody is sold on.
+- **Rescue and escape:** hunters go after kidnappers as word travels, as for
+  other crimes, and allies fight in rescues as anywhere; a rescue likely
+  brings an immediate bounty on the kidnapper. A captive may slip away, a
+  strong adventurer more easily.
+- **Justice:** a heavy crime, near a murder: years in prison when tried, and
+  death if the captive died.
+- **Telling it:** plainly, without dwelling: "X takes a traveler from the
+  road and holds them for ransom", "Y's family pays 200 gold, and Y comes
+  home".
+
+**Seen and told:** the moon symbols beside the date are drawn lighter, so
+every phase shows, the new moon too.
+
+**Speed:** large worlds no more than about 10% slower than 0.4.1, timed back
+to back with `npm run bench` as in 0.4.1's release.
+
 ## 4. Open questions
 
 Grouped by release, each settled before its release's work begins. Each has a
-proposal to react to. 0.4.0's and 0.4.1's are settled (§3); numbers 31–42,
-for 0.4.2, stay as they were.
+proposal to react to. All are now settled (§3); numbers 31–42, for 0.4.2,
+stay below as they were asked.
 
 ### 0.4.0
 
