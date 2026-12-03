@@ -10,7 +10,7 @@ import type { World, WorldSettings } from './model';
 
 export const SAVE_FORMAT = 'ironside-dawn/world';
 /** Bump when the world's shape changes in a way old saves can't be read as. */
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 export interface WorldSave {
   readonly format: typeof SAVE_FORMAT;
@@ -90,6 +90,7 @@ const MIGRATIONS: Readonly<Record<number, (save: SaveData) => Record<string, unk
   6: toCrimesThatTravel,
   7: toLastingEffects,
   8: toBeastsAndStorms,
+  9: toSouls,
 };
 
 type Encoded = Record<string, unknown>;
@@ -202,6 +203,19 @@ function toBeastsAndStorms(save: SaveData): Record<string, unknown> {
   const locations = (world.locations as { $map: [unknown, Encoded][] }).$map;
   for (const [, l] of locations) l.localWeather = null;
   return save;
+}
+
+/**
+ * 0.4.2: the dead may linger where they died, and liches feed on the souls
+ * their hordes take. No soul lingers anywhere yet, and no lich has fed.
+ */
+function toSouls(save: SaveData): Record<string, unknown> {
+  const world = save.world as Encoded;
+  const characters = (world.characters as { $map: [unknown, Encoded][] }).$map;
+  for (const [, c] of characters) c.soulsFed = 0;
+  const locations = (world.locations as { $map: [unknown, Encoded][] }).$map;
+  for (const [, l] of locations) l.souls = 0;
+  return { ...save, world: { ...world, namedSouls: [] } };
 }
 
 /**

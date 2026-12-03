@@ -213,6 +213,7 @@ const CREATURE_VERBS: Record<CreatureId, readonly string[]> = {
   draugr: ['batters', 'claws at'],
   jotunn: ['smashes', 'tramples'],
   werewolf: ['savages', 'tears into'],
+  ghost: ['chills', 'claws at'],
   'war-hound': ['bites', 'savages'],
   hawk: ['rakes', 'stoops on'],
 };
@@ -609,6 +610,63 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
               ];
       }
     },
+  ],
+  'soul.linger': [
+    (e, h) => [
+      h.c(e.data.characterId),
+      "'s soul finds no rest, and lingers in ",
+      h.l(e.data.locationId),
+      '.',
+    ],
+  ],
+  'soul.haunt': [
+    (e, h) => [
+      'The restless dead of ',
+      h.l(e.data.locationId),
+      ` rise as ${creatureDef(e.data.creature).plural}.`,
+    ],
+  ],
+  'soul.rest': [
+    (e, h) => {
+      const at = h.l(e.data.locationId);
+      const souls = e.data.count === 1 ? 'a soul' : `${countWord(e.data.count)} souls`;
+      switch (e.data.by) {
+        case 'priest':
+          return ['Priests come to ', at, ` and lay ${souls} to rest.`];
+        case 'faithful':
+          return e.data.characterId
+            ? [
+                h.c(e.data.characterId),
+                ' prays over the restless dead of ',
+                at,
+                ', and a soul is laid to rest.',
+              ]
+            : ['A soul is laid to rest in ', at, '.'];
+        case 'justice':
+          return e.data.characterId
+            ? [
+                'Their killer dead at last, ',
+                h.c(e.data.characterId),
+                "'s soul finds rest in ",
+                at,
+                '.',
+              ]
+            : ['A soul finds rest in ', at, '.'];
+        case 'freed':
+          return [
+            'With its master destroyed, ',
+            `${souls} held in `,
+            at,
+            e.data.count === 1 ? ' is freed.' : ' are freed.',
+          ];
+      }
+    },
+  ],
+  'dread.feed': [
+    (e, h) => [
+      h.c(e.data.characterId),
+      ' feeds on the souls its horde has taken, and grows stronger.',
+    ],
   ],
   'character.cursed': [
     (e, h) => {

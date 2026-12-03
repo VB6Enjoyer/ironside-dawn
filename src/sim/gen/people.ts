@@ -232,6 +232,7 @@ export function createCharacter(ctx: SimContext, home: Location, arrival: Arriva
     allies: [],
     lycanthropy: null,
     form: null,
+    soulsFed: 0,
     cargo: {},
     cargoPaid: 0,
     // Merchants start out knowing what things cost in every town.

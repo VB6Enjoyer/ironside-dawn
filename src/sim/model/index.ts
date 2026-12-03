@@ -39,7 +39,7 @@ export type {
 export type { Equipment, Item, Legend } from './item';
 export type { Job } from './jobs';
 export type { Dungeon, Fortress, LocalWeather, Location, Region, Route } from './location';
-export type { Myth, Plague, Tally, World, WorldSample } from './world';
+export type { Myth, NamedSoul, Plague, Tally, World, WorldSample } from './world';
 export type { WorldSettings, WorldSize } from './settings';
 export type { DriveId, Drives, Expectation, Goal, Memory, MemoryEvent, Motive } from './mind';
 export type { Bounty, Opinion, Outlaw, OutlawReason, Party } from './social';

@@ -1,6 +1,7 @@
 import type { SimContext } from '../context';
 import type { Character, DeathCause, Item, LocationId } from '../model';
 import { alliesOnDeath } from './allies';
+import { soulOnDeath } from './souls';
 import { carriedGear, takeGear } from './items';
 import { burn } from './ledger';
 import { justiceOnDeath } from './justice';
@@ -52,6 +53,8 @@ export function die(ctx: SimContext, character: Character, cause: DeathCause): v
   character.hp = 0;
   character.activity = { kind: 'dead' };
   character.death = { at: world.time, locationId, cause };
+  // The soul lingers where they fell, or passes on, or feeds a lich (0.4.2).
+  soulOnDeath(ctx, character, cause, place);
   character.pack = [];
   character.cargo = {};
   character.cargoPaid = 0;

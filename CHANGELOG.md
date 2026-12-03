@@ -11,6 +11,12 @@ The public notes players see under "What's new" are kept in `src/ui/releases.ts`
 ### Added
 
 - The world audit (`tools/world-audit.ts`) reports what 0.4.2 touches: where people die and how many bodies are hidden, murders by place, the dread by kind (risen, fallen, years held, raids led, people killed by them and their hordes, levels), myths, and robbery.
+- Souls and the restless dead (`src/sim/systems/souls.ts`): about half of those who die unburied in a dungeon or the wilds leave a soul lingering where they fell, the murdered always, and faith helps a soul pass on. Named souls haunt until their killer is dead. Where enough souls gather, the restless dead rise: ghosts, a new creature, or yūrei and draugar in their own lands, and haunted places may lay curses. Liches feed on the souls their hordes take, growing stronger and their hordes faster up to a cap; a town sacked by any other horde keeps its dead's souls until they are buried. Priests from the nearest towns, faithful travelers and the fall of one of the dread lay souls to rest. The log tells of each (`src/text/describe.ts`).
+
+### Changed
+
+- Saves move to version 10 for souls (`src/sim/save.ts`); saves from every earlier release still load.
+- Worlds turn out differently from their seed than in 0.4.1 (`src/host/version.ts`), so links from 0.4.1 open with a note that history differs.
 
 ## [0.4.1] - 2026-12-02
 

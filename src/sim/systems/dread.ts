@@ -10,6 +10,7 @@ import { addDeed, gainXp, refreshMaxima, xpForLevel } from './progress';
 import { dreadEnded, dreadInfamous } from './myths';
 import { raidTown } from './raids';
 import { nearbyPlaces } from './roads';
+import { freeLair } from './souls';
 
 /**
  * The dread (ROADMAP.md Phase 9): liches, revenants and demon lords, each a
@@ -245,6 +246,8 @@ export function dreadFell(
   const lair = world.locations.get(master.homeId);
   if (lair?.dungeon?.masterId === master.id) lair.dungeon.masterId = null;
   world.tally.dreadSlain++;
+  // The souls held in its lair are freed (0.4.2).
+  freeLair(ctx, lair);
   dreadEnded(ctx, master, at);
   const name = `${master.givenName} ${master.familyName}`;
   for (const hero of slayers) {

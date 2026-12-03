@@ -3,6 +3,7 @@ import type { SimContext } from '../context';
 import type { Character, Encounter, Herd, Location, Side } from '../model';
 import { soldiersFor } from './allies';
 import { raidGloom } from './weather';
+import { soulsOfSack } from './souls';
 import { isAlive } from './condition';
 import { startCreatureFight, type Horde } from './combat';
 import { burn } from './ledger';
@@ -179,8 +180,9 @@ function sack(
     if (leader) leader.gold += gold;
     else burn(world, 'raid', gold);
   }
-  // The lives a raid takes are laid at its leader's door.
+  // The lives a raid takes are laid at its leader's door; a lich feeds on them (0.4.2).
   if (leader) leader.slain += lost;
+  soulsOfSack(ctx, town, lost, leader);
   const main = [...raiders].sort((a, b) => b.count - a.count)[0];
   ctx.emit(
     {

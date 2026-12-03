@@ -176,6 +176,28 @@ export type EventBody =
       }
     >
   | Body<'beast.cured', CharacterAt & { readonly by: 'priest' | 'wise' }>
+  /**
+   * Souls (0.4.2): a named soul lingers where they died; enough souls at a
+   * place raise its restless dead; souls are laid to rest; a lich grows from
+   * the souls its horde takes.
+   */
+  | Body<'soul.linger', CharacterAt>
+  | Body<
+      'soul.haunt',
+      { readonly locationId: LocationId; readonly creature: CreatureId; readonly souls: number }
+    >
+  | Body<
+      'soul.rest',
+      {
+        readonly locationId: LocationId;
+        readonly count: number;
+        /** A priest's visit, a faithful passer-by, a killer's end, or the fall of one of the dread. */
+        readonly by: 'priest' | 'faithful' | 'justice' | 'freed';
+        /** The faithful one, or the named soul at rest now its killer is dead. */
+        readonly characterId?: CharacterId;
+      }
+    >
+  | Body<'dread.feed', CharacterAt & { readonly level: number; readonly souls: number }>
   | Body<'character.convalesce', CharacterAt & Decided>
   | Body<'character.levelup', CharacterAt & { readonly level: number }>
   | Body<'character.skill', CharacterAt & { readonly skill: SkillId; readonly rank: string }>
@@ -746,6 +768,10 @@ export const EVENT_IMPORTANCE: Record<EventType, Importance> = {
   'ally.left': Importance.Trivial,
   'ally.scout': Importance.Normal,
   'beast.afflicted': Importance.Normal,
+  'soul.linger': Importance.Normal,
+  'soul.haunt': Importance.Notable,
+  'soul.rest': Importance.Normal,
+  'dread.feed': Importance.Notable,
   'beast.turn': Importance.Normal,
   'beast.suspected': Importance.Notable,
   'beast.cured': Importance.Notable,

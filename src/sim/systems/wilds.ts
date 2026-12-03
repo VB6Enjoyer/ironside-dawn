@@ -2,6 +2,7 @@ import { creatureDef, type CreatureId } from '../../content';
 import type { SimContext } from '../context';
 import type { Character, Location } from '../model';
 import { hawkSpots } from './allies';
+import { hordeGrowth } from './souls';
 import { startCreatureFight, type Horde } from './combat';
 import { raidTown } from './raids';
 import { roadsFrom } from './roads';
@@ -50,10 +51,9 @@ export function wildsDay(ctx: SimContext): void {
           continue;
         }
         const breeders = Math.max(STRAGGLERS, Math.min(1, count / (BREEDERS * max)));
-        dungeon.population[creature] = Math.min(
-          max,
-          count + stochasticRound(rng.next(), regrowthPerDay * breeders * season),
-        );
+        // A lich fed on souls drives its horde to grow faster (0.4.2).
+        const growth = regrowthPerDay * breeders * season * hordeGrowth(world, dungeon);
+        dungeon.population[creature] = Math.min(max, count + stochasticRound(rng.next(), growth));
       }
     }
     const haunt = location.haunt;

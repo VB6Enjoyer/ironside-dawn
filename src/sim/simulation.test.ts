@@ -337,9 +337,13 @@ describe('a year of danger', () => {
         expect(holder.death).toBeNull();
         expect(carriedGear(holder).map((i) => i.id)).toContain(legend.item.id);
         expect(legend.lostAt).toBeNull();
-      } else {
-        const dungeon = sim.world.locations.get(legend.lostAt!)!.dungeon!;
+      } else if (legend.lostAt) {
+        const dungeon = sim.world.locations.get(legend.lostAt)!.dungeon!;
         expect(dungeon.lostItems.map((i) => i.id)).toContain(legend.item.id);
+      } else {
+        // Lost for good: its owner fell in the wilds, or took it to distant lands.
+        const last = legend.owners.at(-1)!;
+        expect(sim.world.characters.get(last.characterId)!.death).not.toBeNull();
       }
     }
   });

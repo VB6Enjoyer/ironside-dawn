@@ -143,6 +143,13 @@ export const CREATURES = [
     level: 3, hp: '3d6+6', attack: 3, damage: '1d8', defense: 14, agility: 0, fleeBelow: 0.3,
     group: [2, 4], gold: { dice: '1d6', chance: 0.5 }, drops: [],
   },
+  // The restless dead, risen where many souls linger (0.4.2); yūrei and draugar in their own lands.
+  {
+    id: 'ghost', culture: 'generic', name: 'ghost', plural: 'ghosts', family: 'undead',
+    level: 3, hp: '2d8+2', attack: 3, damage: '1d6', defense: 15, agility: 2, fleeBelow: 0,
+    group: [1, 2], gold: null, drops: [],
+    nocturnal: { attack: 1, damageBonus: 1 },
+  },
   // A man or woman cursed to run as a wolf under the moon (0.4.1): rare, in forests and hills.
   {
     id: 'werewolf', culture: 'generic', name: 'werewolf', plural: 'werewolves', family: 'beast',

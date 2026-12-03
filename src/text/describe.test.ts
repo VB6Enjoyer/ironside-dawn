@@ -223,6 +223,10 @@ const RARE: Record<string, (a: CharacterId, b: CharacterId) => object> = {
   'beast.turn': (a) => ({ characterId: a, locationId: where, restrained: false, first: true }),
   'beast.suspected': (a, b) => ({ characterId: a, locationId: 'saltmere', kills: 2, victimId: b }),
   'beast.cured': (a) => ({ characterId: a, locationId: 'saltmere', by: 'priest' }),
+  'soul.linger': (a) => ({ characterId: a, locationId: where }),
+  'soul.haunt': () => ({ locationId: where, creature: 'ghost', souls: 6 }),
+  'soul.rest': (a) => ({ locationId: where, count: 1, by: 'justice', characterId: a }),
+  'dread.feed': (a) => ({ characterId: a, locationId: where, level: 31, souls: 60 }),
   'character.avenger': (a, b) => ({
     characterId: a,
     locationId: 'concordale',
