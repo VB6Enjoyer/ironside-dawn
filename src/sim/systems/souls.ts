@@ -21,7 +21,7 @@ import { refreshMaxima, xpForLevel } from './progress';
 const LINGER = 0.5;
 const FAITH_SWAY = 0.4;
 /** Souls at a place that raise a ghost; each as many again, another, up to a few. */
-export const GHOST_SOULS = 5;
+export const GHOST_SOULS = 3;
 const MOST_GHOSTS = 4;
 /** A day's chance the restless dead of a haunted place rise again, and fade once laid. */
 const GHOST_RETURN = 0.15;
@@ -31,10 +31,10 @@ const NAMED_CAP = 80;
 /** A sacked town's dead are buried: this share of its souls passes each day. */
 const TOWN_FADE = 0.05;
 /** A day's chance priests come to a haunted place from the nearest town, before its piety. */
-const PRIEST_VISIT = 0.003;
+const PRIEST_VISIT = 0.002;
 const PRIEST_LAYS: readonly [number, number] = [1, 3];
 /** Chance a faithful passer-by at a haunted place lays a soul to rest, at full faith. */
-const FAITHFUL = 0.03;
+const FAITHFUL = 0.01;
 /** Souls a lich feeds on for each level, and the most levels souls can give it. */
 const SOULS_PER_LEVEL = 40;
 const MOST_LEVELS = 10;
