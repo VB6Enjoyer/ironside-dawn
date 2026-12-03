@@ -1645,7 +1645,12 @@ weakened and wounded.
 4. **Seen and told.** Haunted places on the map and in place pages, souls laid
    to rest, liches growing; kidnappings, ransoms, rescues and escapes in the
    feed, life stories, justice records and the Halls. The moon symbols beside
-   the date are drawn lighter, so every phase shows.
+   the date are drawn lighter, so every phase shows. _Done:_ haunted places are ringed on
+   the map and named on place cards and pages with their souls and any
+   captive held there; the Halls list the Haunted and those Taken for
+   Ransom; a lich's card counts the souls it fed on; life stories tell of
+   captivity, a soul that found no rest, and a lich's feeding; kidnapping
+   is among the charges a court reads out. The moon is drawn lighter.
 
 5. **Balance and release.** Targets: kidnappings rarer than murders, most
    ending in ransom or rescue; haunted places a handful per world, not
