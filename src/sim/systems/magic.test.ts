@@ -6,7 +6,6 @@ import { dizziness } from './effects';
 import {
   backfireChance,
   cast,
-  castable,
   chooseSpell,
   costsFor,
   DIVINE_FAITH,
@@ -217,15 +216,7 @@ describe('the five kinds (0.5.0)', () => {
 });
 
 describe('the spell list (0.5.0)', () => {
-  it('teaches every spell cast in a fight, and none cast only out of one yet', () => {
-    expect(castable(spellDef('ember-bolt'))).toBe(true);
-    expect(castable(spellDef('smite-the-unholy'))).toBe(true);
-    expect(castable(spellDef('drain-life'))).toBe(true);
-    expect(castable(spellDef('thornlash'))).toBe(true);
-    expect(castable(spellDef('chain-of-sparks'))).toBe(true);
-    expect(castable(spellDef('barkskin'))).toBe(true);
-    expect(castable(spellDef('benediction'))).toBe(false);
-    expect(castable(spellDef('hedge-charm'))).toBe(false);
+  it('teaches every spell, those cast out of a fight too', () => {
     const ctx = testContext();
     const c = testCharacter(ctx);
     (c as { culture: string }).culture = 'generic';
@@ -233,7 +224,7 @@ describe('the spell list (0.5.0)', () => {
     c.skills.arcana = 100;
     learnSpells(ctx, c, c.homeId);
     expect(c.spells).toContain('starfire-lance');
-    expect(c.spells).not.toContain('arcane-bulwark');
+    expect(c.spells).toContain('arcane-bulwark');
   });
 
   it('smites the undead and demons twice as hard, and nobody else', () => {

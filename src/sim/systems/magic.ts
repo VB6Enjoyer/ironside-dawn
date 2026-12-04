@@ -257,15 +257,6 @@ export function cast(
   return { outcome, amount, fatal };
 }
 
-/**
- * Whether anyone can learn and cast a spell yet (0.5.0): every spell cast in
- * a fight. Spells cast only out of one come with step 6; until then nobody
- * learns them, so they cost nobody breadth.
- */
-export function castable(spell: SpellDef): boolean {
-  return spell.used !== 'daily';
-}
-
 /** A spell's mods at a strength: half for a partial success (0.5.0). */
 export function scaleMods(
   mods: Partial<Record<Aspect, number>>,
@@ -348,7 +339,6 @@ export function learnSpells(
 ): void {
   for (const spell of SPELLS) {
     if (character.spells.includes(spell.id)) continue;
-    if (!castable(spell)) continue;
     // Common lore, or the tradition they were raised in.
     if (spell.culture !== 'generic' && spell.culture !== character.culture) continue;
     if (character.skills[kindSkill(spell.kind)] < spell.arcana) continue;
@@ -368,7 +358,7 @@ export function learnSpells(
 }
 
 /** Spells a character could cast right now without the cost alone killing or felling them. */
-function affordable(character: Character, spell: SpellDef): boolean {
+export function affordable(character: Character, spell: SpellDef): boolean {
   const costs = costsFor(character, spell);
   return character.stamina >= costs.stamina + 1 && character.hp > costs.health + 3;
 }
@@ -385,7 +375,7 @@ export interface SpellChoice {
 const SWING_VALUE = 0.25;
 const SPELL_NOISE = 0.1;
 /** Healing someone at death's door is worth this much, less the less hurt they are (0.5.0). */
-const HEAL_WORTH = 4;
+export const HEAL_WORTH = 4;
 /** Each round of casting time makes a spell worth this much less: the fight moves on (0.5.0). */
 const CASTING_DELAY = 0.5;
 /**
@@ -395,6 +385,26 @@ const CASTING_DELAY = 0.5;
  */
 const LASTING_WEIGHT = 0.25;
 const LASTING_CARRIED = 1;
+
+/**
+ * What casting a spell would cost someone now, in the same units as what it
+ * does: health and stamina spent, the risk of backlash and backfire, and a
+ * lasting cost, weighing more the nearer its cap they already are (0.5.0).
+ */
+export function spellCost(character: Character, spell: SpellDef, now: number): number {
+  const costs = costsFor(character, spell);
+  const backlashOdds =
+    (1 + (isDizzy(character, now) ? 2 : 0) + (isDrained(character, now) ? 2 : 0)) / 20;
+  return (
+    (2 * costs.health) / Math.max(1, character.hp) +
+    (0.5 * costs.stamina) / Math.max(1, character.stamina) +
+    1.5 * backlashOdds +
+    backfireChance(character, spell.id as SpellId, now) +
+    (costs.lasting
+      ? LASTING_WEIGHT + LASTING_CARRIED * carriedShare(character, costs.lasting.cost, now)
+      : 0)
+  );
+}
 
 /** How near someone is to the cap of a lasting cost they carry, 0 to 1. */
 function carriedShare(character: Character, cost: LastingCost, now: number): number {
@@ -437,13 +447,12 @@ export function chooseSpell(
   // Foes spread their blows: each of a larger side faces less of the threat.
   const share = (threat * 2) / (1 + allies.length);
   const riskWeight = 1.5 - courageOf(character, now);
-  const backlashOdds =
-    (1 + (isDizzy(character, now) ? 2 : 0) + (isDrained(character, now) ? 2 : 0)) / 20;
   const early = fight.round === 0;
 
   let best: { choice: SpellChoice; value: number } | null = null;
   for (const spell of character.spells.map(spellDef)) {
-    if (!castable(spell) || !affordable(character, spell)) continue;
+    // Spells cast only out of a fight are chosen in `daily-magic.ts` (step 6).
+    if (spell.used === 'daily' || !affordable(character, spell)) continue;
     const effect = spell.effect;
     // What it would do for one of the caster's side, or against one foe.
     let forAlly: (a: Ally) => number = () => 0;
@@ -544,16 +553,8 @@ export function chooseSpell(
     benefit /= 1 + CASTING_DELAY * (spell.castTime ?? 0);
 
     const odds = successChance(character, spell, now);
-    const costs = costsFor(character, spell);
-    const cost =
-      (2 * costs.health) / Math.max(1, character.hp) +
-      (0.5 * costs.stamina) / Math.max(1, character.stamina) +
-      1.5 * backlashOdds +
-      backfireChance(character, spell.id as SpellId, now) +
-      (costs.lasting
-        ? LASTING_WEIGHT + LASTING_CARRIED * carriedShare(character, costs.lasting.cost, now)
-        : 0);
-    const value = odds * benefit - cost * riskWeight + rng.gaussian(0, SPELL_NOISE);
+    const value =
+      odds * benefit - spellCost(character, spell, now) * riskWeight + rng.gaussian(0, SPELL_NOISE);
     if (!best || value > best.value) {
       best = { choice: { spell: spell.id as SpellId, target, ...(on ? { on } : {}) }, value };
     }

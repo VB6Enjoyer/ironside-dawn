@@ -197,6 +197,32 @@ the werewolf's curse (seldom), severing a bond, and the townsfolk's wise folk
 4. **The lasting costs** weary, sapped and withered are kept, to be tried.
 5. **Dark magic outside fights** waits for 0.5.2.
 
+## What step 6 builds
+
+All 41 spells are learned now; those cast only out of a fight are never
+chosen in one. Out of a fight a caster weighs the spells cast out of one
+(`daily` or `both`) by the same reckoning as in a fight, with no dice in the
+choosing, and casts the best if it is worth more than its cost by 0.2:
+
+- **Healing** on whoever at hand is worst hurt, or on all of them: worth as in
+  a fight.
+- **Breath** (Wild Vigor, Knot of Breath) on the spent: twice the share of
+  stamina missing, more if the spell gives all of it back.
+- **Boons that last hours** on those not under one already: half of what the
+  boon does (`modsWorth`), counted in full going into a delve, its breath and
+  mending in full on the road (the rest at 0.3), and only its mending at rest
+  (breath at half). A boon for a fight only (Oath Rune, Hawk's Eye) is cast
+  in a fight.
+
+The moments are those where the party already decides something: going into
+a delve, after a won fight, at each stop on a journey (each caster in the
+party, up to three spells each, chosen afresh after each), and, for anyone
+choosing what to do next, a "cast" option on themselves and the companions
+with them, worth 0.8 plus the spell's worth, which takes a quarter hour. A
+spell that might kill its caster on a backlash is never chosen out of a
+fight. A backfire heals into a wound, takes breath away, or turns a boon into
+a bane.
+
 ## What step 5 builds
 
 Every spell cast in a fight is now learned and cast: 33 of the 41. The eight

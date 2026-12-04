@@ -1,11 +1,12 @@
 import { PASTIMES, type PastimeId } from '../../content';
-import { DAY, HOUR, nextTimeOfDay, timeOfDay } from '../core/time';
+import { DAY, HOUR, MINUTE, nextTimeOfDay, timeOfDay } from '../core/time';
 import type { SimContext } from '../context';
 import type { Character, Goal, Location, LocationId, Motive } from '../model';
 import { tryTame } from './allies';
 import { convalescenceHours, needsRecovery, recover, type RecoveryPlace } from './condition';
 import { decideAt, type Action } from './decide';
 import { DAILY_AT } from './ecology';
+import { CASTING_MINUTES, castDaily } from './daily-magic';
 import { delveStep, enterDelve } from './delve';
 import { expireEffects, grant } from './effects';
 import { pray } from './faith';
@@ -290,6 +291,17 @@ function act(
       const now = ctx.world.time;
       character.activity = { kind: 'idle' };
       wakeAt(ctx, character, now + HOUR + ctx.rng.behavior.int(0, HOUR));
+      return true;
+    }
+    case 'cast': {
+      // A spell on themselves or their companions, then back to deciding (0.5.0).
+      character.goal = { kind: 'heal', locationId: location.id, why };
+      const atHand = [character, ...followersOf(ctx, character)];
+      const target = action.targetId ? (ctx.world.characters.get(action.targetId) ?? null) : null;
+      const choice = { spell: action.spell, target, party: action.party, value: 0 };
+      castDaily(ctx, character, choice, atHand, location.id);
+      character.activity = { kind: 'idle' };
+      wakeAt(ctx, character, ctx.world.time + CASTING_MINUTES * MINUTE);
       return true;
     }
     case 'delve':

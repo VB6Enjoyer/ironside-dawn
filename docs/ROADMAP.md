@@ -1803,7 +1803,12 @@ and checked at release:
 6. **Casting in battle and in daily life.** Party heals and buffs, debuffs and
    area spells in fights; outside them, healing after a fight, easing fatigue
    on the road, and a party buff before a delve that lasts hours, as one more
-   choice among a character's decisions.
+   choice among a character's decisions. _Done_
+   (`src/sim/systems/daily-magic.ts`, measured in `MAGIC-0.5.0.md` §11): all
+   41 spells are learned. A party's casters lay boons going into a delve, heal
+   after a won fight and ease the weary at each stop on the road, and anyone
+   hurt or spent may cast on themselves and their companions as one of the
+   day's choices. No spell cast out of a fight may kill its caster.
 
 7. **Seen and told.** Each kind of magic in the live feed, colored by kind;
    great spells and backfires in the chronicle; the character card and life

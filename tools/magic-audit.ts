@@ -16,6 +16,7 @@ import { availableParallelism } from 'node:os';
 import { parseArgs } from 'node:util';
 
 import {
+  EFFECTS,
   kindSkill,
   MAGIC_KINDS,
   SPECIES,
@@ -27,6 +28,7 @@ import {
   createSimulation,
   DAY,
   EVENT_IMPORTANCE,
+  HOUR,
   YEAR,
   Importance,
   type CharacterId,
@@ -93,6 +95,9 @@ interface WorldReport {
   readonly breadth: Record<string, number>;
   readonly costLooks: number;
   readonly casterLooks: number;
+  /** Adventurers under a spell's boon at a monthly look, and all adventurers looked at (0.5.0). */
+  readonly boonLooks: number;
+  readonly adventurerLooks: number;
   /** What casts cost: how many drew blood, left the caster dizzy, or drained an attribute. */
   readonly paid: { blood: number; dizzy: number; drained: number };
   /**
@@ -208,8 +213,11 @@ function runWorld(
   let adventurerSum = 0;
   let costLooks = 0;
   let casterLooks = 0;
+  let boonLooks = 0;
   for (let month = 0; month < years * 12; month++) {
-    sim.advance(sim.world.time + 30 * DAY);
+    // A look a month, at a different hour of the day each time (0.5.0): one
+    // always at dawn never saw a boon or a cost that lasts hours.
+    sim.advance(start + (month + 1) * 30 * DAY + ((month * 5) % 14) * HOUR);
     looks++;
     for (const c of sim.world.characters.values()) {
       if (c.death || c.calling === 'dread') continue;
@@ -217,11 +225,13 @@ function runWorld(
         casterSum++;
         casterLooks++;
         const now = sim.world.time;
-        if (c.effects.some((e) => (e.kind === 'dizzy' || e.kind === 'drained') && e.until > now)) {
-          costLooks++;
-        }
+        // Any cost: dizzy, drained, or a kind's lasting cost (0.5.0).
+        if (c.effects.some((e) => EFFECTS[e.kind].cost && e.until > now)) costLooks++;
       }
-      if (c.calling === 'adventurer') adventurerSum++;
+      if (c.calling === 'adventurer') {
+        adventurerSum++;
+        if (c.effects.some((e) => e.kind === 'boon' && e.until > sim.world.time)) boonLooks++;
+      }
     }
   }
   const peoples: Record<string, PeopleCount> = {};
@@ -323,6 +333,8 @@ function runWorld(
     breadth,
     costLooks,
     casterLooks,
+    boonLooks,
+    adventurerLooks: adventurerSum,
     paid,
     byKind,
     masteries,
@@ -472,6 +484,9 @@ function report(
   console.log(
     `  living casters carrying a spell's cost at a look: ${pct(
       sum(reports.map((r) => r.costLooks)) / Math.max(1, sum(reports.map((r) => r.casterLooks))),
+    )}, adventurers under a spell's boon: ${pct(
+      sum(reports.map((r) => r.boonLooks)) /
+        Math.max(1, sum(reports.map((r) => r.adventurerLooks))),
     )}`,
   );
 

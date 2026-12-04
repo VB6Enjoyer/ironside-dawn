@@ -1469,6 +1469,8 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
             : [c, ` casts ${spell} and heals ${amount}.`];
         case 'ward':
           return [c, ` casts ${spell}`, ...whom, `${weak ? ', weakly' : ''} (${amount}${each}).`];
+        case 'stamina':
+          return [c, ` casts ${spell}`, ...whom, `, easing weariness (${amount}${each}).`];
         case 'debuff':
           return [
             c,

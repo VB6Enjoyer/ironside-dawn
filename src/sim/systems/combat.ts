@@ -61,6 +61,7 @@ import {
   type SpellChoice,
 } from './magic';
 import { masteryOf } from './mastery';
+import { tendParty } from './daily-magic';
 import { carries } from './effects-core';
 import { nudgeTrait, remember, satisfy } from './mind';
 import { onCharacterKilled } from './outlaws';
@@ -1127,6 +1128,8 @@ function end(ctx: SimContext, encounter: Encounter, winner: Side | null): void {
     let progress: DelveProgress = { ...encounter.delve.progress, lowestHp: lowest };
 
     if (winner === 0) {
+      // The fight won, the party's casters tend the hurt before going on (0.5.0).
+      tendParty(ctx, standing, 'aftermath', encounter.locationId);
       // The spoils go to whoever leads now, to share out at the end.
       const holder = standing.find((c) => c.id === leaderId) ?? standing[0]!;
       const { gold, items } = encounter.spoils;
@@ -1202,6 +1205,15 @@ function end(ctx: SimContext, encounter: Encounter, winner: Side | null): void {
   // frees a kidnapper's captive (0.4.2).
   carryOff(ctx, encounter, winner);
   rescueAfterHunt(ctx, encounter, winner);
+  // The winners' casters tend their hurt (0.5.0).
+  if (winner !== null) {
+    const tending = standingOn(winner)
+      .map((id) => world.characters.get(id)!)
+      .filter(
+        (c) => !c.captive && c.activity.kind !== 'held' && c.calling !== 'dread' && !inForm(c, now),
+      );
+    tendParty(ctx, tending, 'aftermath', encounter.locationId);
+  }
   // Everywhere else, survivors pick up their lives where they are. A hunt,
   // won or not, scratches the same itch as a delve.
   for (const id of everyoneIn(encounter)) {

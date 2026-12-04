@@ -1,4 +1,12 @@
-import { CURSES, learnPace, MAGIC, PASTIMES, type PastimeId } from '../../content';
+import {
+  CURSES,
+  learnPace,
+  MAGIC,
+  PASTIMES,
+  spellDef,
+  type PastimeId,
+  type SpellId,
+} from '../../content';
 import { HOUR } from '../core/time';
 import type { SimContext } from '../context';
 import type {
@@ -22,7 +30,8 @@ import { lairOdds } from './delve';
 import { kindByWay, studyKind } from './mastery';
 import { mustersOf } from './dread';
 import { mythFear } from './myths';
-import { CRUSADE_SIZE, willingRecruits } from './social';
+import { CRUSADE_SIZE, followersOf, willingRecruits } from './social';
+import { chooseDailySpell } from './daily-magic';
 import { findPath, nearbyPlaces } from './roads';
 import type { TravelReason } from './travel';
 
@@ -38,6 +47,13 @@ export type Action =
   | { readonly kind: 'convalesce' }
   | { readonly kind: 'pastime'; readonly pastime: PastimeId }
   | { readonly kind: 'delve' }
+  /** A spell on themselves or their companions: healing, breath, a boon (0.5.0). */
+  | {
+      readonly kind: 'cast';
+      readonly spell: SpellId;
+      readonly targetId: CharacterId | null;
+      readonly party: boolean;
+    }
   /** A crime by day in town, or making a nearby town's farms pay (0.3.0). */
   | { readonly kind: 'crime'; readonly crime: DayCrime | 'extortion' }
   | {
@@ -95,6 +111,8 @@ const RESTLESS = 0.3;
 const HUNTS_CONSIDERED = 2;
 /** Hours on the road that halve a destination's appeal. */
 const DISTANCE_HALVING_HOURS = 30;
+/** The plain appeal of mending by magic over waiting for rest to do it (0.5.0). */
+const CAST_APPEAL = 0.8;
 
 export function decideAt(ctx: SimContext, character: Character, here: Location): Decision | null {
   const options = optionsAt(ctx, character, here);
@@ -289,10 +307,30 @@ function optionsAt(ctx: SimContext, character: Character, here: Location): Optio
     }
   }
 
+  // A spell on themselves or their companions, if one is worth its cost (0.5.0).
+  const spell = castOption(ctx, character);
+  if (spell) options.push(spell);
+
   // The road: journeys and hunts, as planned a little while ago if nothing has changed.
   const road = roadOptions(ctx, character, here, recovering, loot, health);
   for (let i = 0; i < road.length; i++) options.push(road[i]!);
   return options;
+}
+
+/** Casting on themselves and their companions at hand, as one choice among the day's (0.5.0). */
+function castOption(ctx: SimContext, character: Character): Option | null {
+  if (!character.spells.some((id) => spellDef(id).used !== 'battle')) return null;
+  const choice = chooseDailySpell(ctx, character, followersOf(ctx, character), 'rest');
+  if (!choice) return null;
+  return {
+    action: {
+      kind: 'cast',
+      spell: choice.spell,
+      targetId: choice.target?.id ?? null,
+      party: choice.party,
+    },
+    terms: [{ value: CAST_APPEAL + choice.value, motive: DRIVE.health }],
+  };
 }
 
 /** How long someone's weighing of the road holds while they stay in one place. */

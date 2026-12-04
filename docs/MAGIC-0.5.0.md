@@ -740,3 +740,42 @@ have lost, where it was 3 times that share to the power 1.25.
   hours come with the spells cast out of a fight (step 6).
 - Worlds of 200 adventurers run about 5% slower (9.6 s a world-year against
   9.1 s), with more casting.
+
+## 11. Magic in daily life (0.5.0 step 6)
+
+The same eight worlds with all 41 spells learned and cast out of a fight
+where the party already decides something: going into a delve, after a won
+fight, at each stop on a journey, and as one of the day's choices. The
+audit's monthly looks now fall at a different hour each month, from 6 in the
+morning to 7 in the evening; always at dawn, they never saw anything that
+lasts hours.
+
+|                                                     | Step 5                                        | Step 6                                       |
+| --------------------------------------------------- | --------------------------------------------- | -------------------------------------------- |
+| Casters who ever lived                              | 167                                           | 160                                          |
+| Casters among 20 adventurers, at a look             | 2.8–12.5                                      | 2.9–10.1                                     |
+| Casts; of them out of a fight                       | 58,396; none                                  | 159,955; 97,362 (61%)                        |
+| Casts on an ally / over the party / at all foes     | 74 / 31 / 5,964                               | 1,817 / 5,554 / 8,428                        |
+| Casts by kind: high / divine / druidic / dark / low | 10 / 10 / 49 / 7 / 23%                        | 7 / 5 / 45 / 1 / 42%                         |
+| Busiest spells' share of casts                      | Thornlash 34%, Rune of Warding 19%, Swarm 10% | Barkskin 28%, Hedge Charm 26%, Thornlash 11% |
+| Casters carrying a cost / adventurers under a boon  | 0% / —                                        | 1% / 1%                                      |
+| Spells mastered 75 and up                           | 5%                                            | 9%                                           |
+
+- **Most magic is cast out of fights now,** and most of that going into a
+  delve: in one world's first eight years, Barkskin and Hedge Charm before a
+  delve were three casts in four out of a fight, then breath after a fight
+  (Knot of Breath), then healing and breath on the road and at rest. A
+  world's adventurers delve about two thousand times a year; a boon lasts a
+  few hours, so about one adventurer in a hundred carries one at a look.
+- **Casting on others is a real share at last:** 7,400 casts on an ally or
+  over the party, from about a hundred.
+- **No spell above about a third of all casts.** Low magic rises to 42% of
+  casts with Hedge Charm, cheap and cast by the many who know folk magic.
+- **Costs that last are still rarely seen** (1% of casters at a look): the
+  spells cast most out of a fight cost little that lasts (Hedge Charm none,
+  Barkskin two hours of being sapped, less with mastery). Benediction's six
+  hours of weariness is cast a few hundred times. Step 8 weighs whether costs
+  should last longer.
+- **Mastery climbs with use:** casting before every delve hones those spells,
+  and 9% of the spells casters know are mastered 75 and up, from 5%.
+- Worlds of 200 adventurers run as fast as after step 5 (9.5 s a world-year).
