@@ -71,7 +71,7 @@ Studied, powerful, costly and slow. The only kind with casting time.
 | Ward of Ash     | generic | 45    | ally     | a ward soaking 2d6+2 damage | the fight | 6 stamina                                       | 12    | 1         | battle |
 | Chain of Sparks | generic | 50    | all foes | 1d6 damage to each          | now       | 6 stamina, dizzy 20 min, wits drained 2 for 1 h | 14    | 1         | battle |
 | Arcane Bulwark  | generic | 60    | party    | +1 defense, +10% health     | 4 h       | 4 stamina, wits drained 3 for 4 h               | 15    | 2         | daily  |
-| Starfire Lance  | generic | 70    | foe      | 4d6 damage                  | now       | 8 stamina, 2 health, dizzy 30 min               | 16    | 2         | battle |
+| Starfire Lance  | generic | 70    | foe      | 6d6 damage                  | now       | 8 stamina, 2 health, dizzy 30 min               | 16    | 1         | battle |
 
 Ember Bolt keeps no casting time, so a young mage has one quick spell. The
 four spells of today keep their names, numbers and skill, and Mend Flesh,
