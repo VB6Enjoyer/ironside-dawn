@@ -1,0 +1,203 @@
+# The spell list for 0.5.0 (draft for review)
+
+ROADMAP.md 0.5.0, step 4: spells for each kind of magic, flavored by
+culture, with their effects, targets, costs and durations, drafted here and
+reviewed before any is built. Step 5 builds the effects and costs, step 6 the
+choices to cast them in battle and in daily life.
+
+Spells that need what 0.5.1 and 0.5.2 bring (curses and cures, summoned
+beasts, beast forms, weather, souls and sacrifice, illusions) are listed at
+the end of each kind, by name only, so the whole shape of each kind shows.
+
+## How to read it
+
+- **Skill:** skill in the spell's kind needed to learn it. Folk learning
+  takes low magic only to 35 and a bond with nature takes druidic magic to 50,
+  short of a blessing (step 3), so every culture that leans to low or druidic
+  magic has spells below those.
+- **Culture:** _generic_ spells are common lore, open to anyone of any
+  culture who holds the kind; the others only to those raised in that culture.
+- **Target:** _self_; _ally_, one of their side, themselves included;
+  _party_, everyone on their side; _foe_, one enemy; _all foes_.
+- **Lasts:** _now_ for something done at once (damage, healing, stamina); _the
+  fight_ for an effect that ends with the fight it was cast in (at most ten
+  minutes); hours for a lasting effect, carried after the fight and into the
+  next. Step 5's fading applies to lasting effects: mastery sets when they
+  start to fade, as settled (a weak mage's six-hour buff fades from two hours
+  in, a strong mage's holds five).
+- **Difficulty:** what the casting roll must reach: a d20, plus a tenth of the
+  spell's power (mostly mastery), the caster's spirit, and one more if blessed
+  in the kind. Today's spells run 11 to 13.
+- **Cast time** (high magic only): rounds of casting before the spell goes
+  off, during which a blow that wounds the caster may break it.
+- **Used:** _battle_, _daily_ (out of a fight: after one, on the road, before
+  a delve), or both.
+
+## Costs by kind
+
+Every spell costs something. A spell whose effect lasts leaves its cost on the
+caster for as long, as settled. The costs at once are paid as today (stamina,
+health, a dizzy spell); the lasting costs are new effects, each stacking up to
+a cap like today's drains.
+
+| Kind    | Paid at once                | Lasting cost (as long as the effect)                                   |
+| ------- | --------------------------- | ---------------------------------------------------------------------- |
+| High    | stamina; dizziness          | **drained** in an attribute (today's), most often wits or spirit       |
+| Divine  | a little stamina            | **weary**: 10% less stamina each, at most 30%                          |
+| Druidic | stamina                     | **sapped**: slower to mend (recovery −20% each, at most −60%)          |
+| Dark    | health (blood), not stamina | **withered**: 10% less health each, at most 30%                        |
+| Low     | a little stamina            | none: low magic's cost is that it fails, and does little when it works |
+
+High magic is the costliest and strongest, divine the cheapest but weaker
+without deep faith, dark pays in blood, and low is cheap and unreliable, as
+the kinds were described.
+
+**Backfire** (step 5) turns any spell on its maker, about one cast in twenty,
+less with mastery, never none: damage strikes the caster or an ally, healing
+wounds, a buff becomes the matching debuff on its target, a debuff falls on
+the caster's own side, and a ward shields a foe.
+
+## High magic
+
+Studied, powerful, costly and slow. The only kind with casting time.
+
+| Spell           | Culture | Skill | Target   | Effect                      | Lasts     | Cost                                            | Diff. | Cast time | Used   |
+| --------------- | ------- | ----- | -------- | --------------------------- | --------- | ----------------------------------------------- | ----- | --------- | ------ |
+| Ember Bolt      | generic | 15    | foe      | 2d6 damage                  | now       | 3 stamina, dizzy 15 min                         | 12    | none      | battle |
+| Mend Flesh      | generic | 25    | ally     | heals 2d6+3                 | now       | 4 stamina, 1 health                             | 11    | 1         | both   |
+| Enfeeble        | generic | 30    | foe      | −2 attack, −2 defense       | the fight | 3 stamina, spirit drained 2                     | 13    | 1         | battle |
+| Quickening      | generic | 35    | ally     | +2 attack, +2 defense       | the fight | 1 stamina, agility drained 3                    | 13    | 1         | battle |
+| Ward of Ash     | generic | 45    | ally     | a ward soaking 2d6+2 damage | the fight | 6 stamina                                       | 12    | 1         | battle |
+| Chain of Sparks | generic | 50    | all foes | 1d6 damage to each          | now       | 6 stamina, dizzy 20 min, wits drained 2 for 1 h | 14    | 1         | battle |
+| Arcane Bulwark  | generic | 60    | party    | +1 defense, +10% health     | 4 h       | 4 stamina, wits and spirit drained 2 for 4 h    | 15    | 2         | daily  |
+| Starfire Lance  | generic | 70    | foe      | 4d6 damage                  | now       | 8 stamina, 2 health, dizzy 30 min               | 16    | 2         | battle |
+
+Ember Bolt keeps no casting time, so a young mage has one quick spell. The
+four spells of today keep their names, numbers and skill, and Mend Flesh,
+Quickening and Ward of Ash may now be cast on an ally.
+
+**Later:** illusions (0.5.2: a borrowed face, a false trail), and high magic's
+share of curses (0.5.1).
+
+## Divine magic
+
+By blessing or deep faith, grown by devotion. Healing and protection, and
+holy force against the undead and demons. The cheapest kind, but its power
+is scaled by the caster's faith: at faith 1 it is full, at 0.5 three quarters
+(proposed for step 5; sin's toll waits for 0.5.2).
+
+| Spell              | Culture | Skill | Target   | Effect                                             | Lasts     | Cost                     | Diff. | Used   |
+| ------------------ | ------- | ----- | -------- | -------------------------------------------------- | --------- | ------------------------ | ----- | ------ |
+| Laying On of Hands | generic | 10    | ally     | heals 2d4+2                                        | now       | 2 stamina                | 10    | both   |
+| Smite the Unholy   | generic | 20    | foe      | 2d6 damage, doubled against undead and demons      | now       | 3 stamina                | 12    | battle |
+| Benediction        | generic | 25    | party    | +0.15 nerve, +20% recovery                         | 6 h       | 2 stamina, weary for 6 h | 11    | daily  |
+| Shield of Faith    | generic | 40    | party    | a ward soaking 1d6+2 damage on each                | the fight | 5 stamina, weary         | 13    | battle |
+| Mercy              | generic | 50    | party    | heals 1d6+2 each                                   | now       | 6 stamina, weary for 2 h | 14    | both   |
+| Purifying Light    | generic | 55    | all foes | 1d8 damage to each undead or demon, none to others | now       | 6 stamina, dizzy 10 min  | 14    | battle |
+| Thunder Rune       | norse   | 30    | foe      | 2d8 damage                                         | now       | 4 stamina, dizzy 10 min  | 13    | battle |
+| Oath Rune          | norse   | 45    | party    | +1 attack                                          | the fight | 4 stamina, weary         | 13    | battle |
+| Ofuda Ward         | japonic | 40    | ally     | a ward soaking 2d6+3 damage                        | the fight | 5 stamina                | 12    | battle |
+| Harae              | japonic | 35    | all foes | −1 attack and −0.15 nerve to undead and demons     | the fight | 3 stamina, weary         | 12    | battle |
+
+Thunder Rune and Ofuda Ward keep their names, numbers and skill; Ofuda Ward
+may now be cast on an ally.
+
+**Later:** curing sickness and the werewolf's curse, lifting curses (0.5.1);
+holy against dark, divine power and sin, the dread hunting divine casters
+first (0.5.2).
+
+## Druidic magic
+
+From nature: blessing, study, or time in the wilds. Healing, binding and
+easing, and what turns foes' footing against them.
+
+| Spell              | Culture | Skill | Target   | Effect                            | Lasts     | Cost                      | Diff. | Used   |
+| ------------------ | ------- | ----- | -------- | --------------------------------- | --------- | ------------------------- | ----- | ------ |
+| Thornlash          | generic | 10    | foe      | 1d6+1 damage, and −1 defense      | the fight | 2 stamina, sapped         | 11    | battle |
+| Verdant Mending    | generic | 20    | ally     | heals 1d8+2                       | now       | 3 stamina, sapped for 2 h | 11    | both   |
+| Barkskin           | generic | 30    | ally     | +2 defense                        | 2 h       | 3 stamina, sapped for 2 h | 12    | both   |
+| Wild Vigor         | generic | 35    | party    | 2d4 stamina back to each          | now       | 3 stamina, sapped for 3 h | 12    | daily  |
+| Swarm              | generic | 45    | all foes | 1d4 damage to each, and −1 attack | the fight | 5 stamina, sapped         | 13    | battle |
+| Foxfire            | japonic | 20    | foe      | 2d6+1 damage                      | now       | 3 stamina, dizzy 10 min   | 12    | battle |
+| Song of Leaves     | sylvan  | 25    | party    | +1 agility, +0.1 nerve            | 4 h       | 3 stamina, sapped for 4 h | 12    | daily  |
+| Heartwood          | sylvan  | 40    | ally     | heals 3d6+2                       | now       | 5 stamina, sapped for 4 h | 13    | both   |
+| Spirit of the Herd | steppe  | 25    | party    | +15% stamina, +20% recovery       | 6 h       | 3 stamina, sapped for 6 h | 12    | daily  |
+| Hawk's Eye         | steppe  | 35    | party    | +1 attack                         | the fight | 3 stamina, sapped         | 12    | battle |
+
+Foxfire keeps its name, numbers and skill.
+
+**Later:** summoned beasts and beast forms, druids' weather (calm, fog,
+downpour), curing sickness (0.5.1).
+
+## Dark magic
+
+From death and pain: a dark blessing or study. Few hold it: the grave and
+infernal, the dread, and the rare dark-blessed. Destruction, draining and
+dread, paid in blood.
+
+| Spell       | Culture  | Skill | Target   | Effect                                | Lasts     | Cost                                     | Diff. | Used   |
+| ----------- | -------- | ----- | -------- | ------------------------------------- | --------- | ---------------------------------------- | ----- | ------ |
+| Grave Chill | generic  | 10    | foe      | 2d4 damage, and −1 attack             | the fight | 2 health                                 | 11    | battle |
+| Drain Life  | generic  | 25    | foe      | 1d8 damage, the caster healed as much | now       | 1 health, withered for 1 h               | 13    | battle |
+| Wither      | generic  | 35    | foe      | −20% health, −1 attack                | the fight | 3 health, withered                       | 13    | battle |
+| Dread Aura  | generic  | 45    | all foes | −0.2 nerve, −1 attack                 | the fight | 4 health, withered                       | 14    | battle |
+| Black Flame | generic  | 60    | foe      | 3d6 damage                            | now       | 5 health, dizzy 20 min                   | 15    | battle |
+| Bone Ward   | grave    | 30    | self     | a ward soaking 2d6+2 damage           | the fight | 3 health                                 | 12    | battle |
+| Hellfire    | infernal | 55    | all foes | 2d6 damage to each                    | now       | 6 health, dizzy 20 min, withered for 1 h | 15    | battle |
+
+Dark magic does nothing outside a fight in 0.5.0; that comes with souls and
+sacrifice.
+
+**Later:** feeding on a haunted place's souls and on those they kill,
+sacrifice through kidnapping, restoring the undead and demons, shunning
+(0.5.2); dark curses (0.5.1).
+
+## Low magic
+
+Folk magic: simple to learn, cheap, unreliable and slight. Every spell here is
+within folk learning's reach, at 35 or below, so the low-leaning deephold and
+norse take some up from their taverns. Its difficulties run high for what it
+does, so few ever cast it well.
+
+| Spell           | Culture  | Skill | Target | Effect                      | Lasts     | Cost      | Diff. | Used   |
+| --------------- | -------- | ----- | ------ | --------------------------- | --------- | --------- | ----- | ------ |
+| Hedge Charm     | generic  | 5     | ally   | +0.1 nerve, +1 defense      | 4 h       | 1 stamina | 13    | daily  |
+| Poultice Chant  | generic  | 10    | ally   | heals 1d4+1                 | now       | 2 stamina | 13    | both   |
+| Evil Eye        | generic  | 15    | foe    | −1 attack                   | the fight | 1 stamina | 13    | battle |
+| Knot of Breath  | generic  | 20    | ally   | 1d4+1 stamina back          | now       | 1 health  | 12    | daily  |
+| Forge-Luck      | deephold | 20    | ally   | +1 attack                   | 6 h       | 2 stamina | 13    | daily  |
+| Rune of Warding | norse    | 30    | ally   | a ward soaking 2d6+3 damage | the fight | 5 stamina | 12    | battle |
+
+Rune of Warding keeps its name and numbers, but its skill drops from 40 to
+30, inside folk learning's reach, and it may now be cast on an ally.
+
+**Later:** voodoo on someone far away, lifting curses, curing sickness and
+the werewolf's curse (seldom), severing a bond, and the townsfolk's wise folk
+(0.5.1).
+
+## What it comes to
+
+- **41 spells** against today's 8: high 8, divine 10, druidic 10, dark 7,
+  low 6. Every kind has common spells, and every culture with a leaning of
+  0.5 or more toward a kind has spells of it from skill 20 or below.
+- **For every target:** 12 on a foe, 6 on all foes, 13 on an ally, 1 on the
+  caster alone (Bone Ward), 9 on the party.
+- **Outside fights:** 15 can be cast out of a fight: healing after one,
+  stamina on the road, and party buffs of 2 to 6 hours before a delve.
+- **Damage spread over kinds,** so Ember Bolt should no longer be a third of
+  all casts (the baseline asks for no spell above about a third).
+
+## Questions before it is built
+
+1. **Divine power by faith:** scale divine spells by the caster's faith now
+   (full at 1, three quarters at 0.5), or wait for 0.5.2's divine power and
+   sin?
+2. **Rune of Warding at 30:** lower it from 40 so norse folk learners can
+   reach it, or keep it at 40 and let them have only the generic low spells?
+3. **Party buffs before a delve:** 2 to 6 hours as above, so one cast covers
+   a delve, with the cost carried as long; or shorter?
+4. **The lasting costs:** weary (divine), sapped (druidic) and withered
+   (dark) as new costs beside today's drains and dizziness, or should every
+   kind use drains?
+5. **Dark magic outside fights:** none until 0.5.2, as above, or a daily-life
+   spell now (for example one that eases pain at the cost of blood)?

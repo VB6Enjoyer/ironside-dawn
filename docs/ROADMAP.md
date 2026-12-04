@@ -1776,7 +1776,7 @@ and checked at release:
 
 4. **The spell list.** Spells for each kind, flavored by culture, with their
    effects, targets, costs and durations, drafted and reviewed before they
-   are built. Every kind needs spells that every culture leaning to it can
+   are built (draft: `SPELLS-0.5.0.md`). Every kind needs spells that every culture leaning to it can
    learn, so that casters come back above the baseline (step 2 left the
    blessed of most kinds with nothing to learn), and the samples of
    `magic.cast`, `magic.learn` and `magic.backlash` in
