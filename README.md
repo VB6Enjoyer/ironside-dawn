@@ -28,14 +28,15 @@ town's market, or watch a dungeon's population change over time.
 
 ## Status
 
-The current version is **0.4.2, Body and Soul: the dead and the taken**,
-which completes Body and Soul. The unburied dead may linger where they fell
-and rise to haunt the place until their souls are laid to rest; liches feed
-on the souls their hordes take; and outlaws take people for ransom. **0.4.1**
-brought war hounds and hawks, werewolves and the full moon, and weather over
-one place; **0.4.0** lasting effects, faith, sickness, plague, curses and a
-hardship setting. Before them, **0.3.0, the Outlaws Update** made crime a
-living part of every world. What changed in each version is in [`CHANGELOG.md`](CHANGELOG.md),
+The current version is **0.5.0, the Magic Update: the five kinds**. Magic
+comes in five kinds (high, divine, druidic, dark and low), each learned its
+own way and leaned to by different peoples; every spell is mastered by
+casting it over a lifetime; and casters heal, ward and curse in fights and
+tend their companions between them. It builds on **0.4, Body and Soul**,
+which brought lasting effects, faith, sickness and curses, allies and the
+weather, and the restless dead, and on **0.3.0, the Outlaws Update**, which
+made crime a living part of every world. What changed in each version is in
+[`CHANGELOG.md`](CHANGELOG.md),
 and players see it under "What's new" in the app.
 
 Phase 11 (Scale & Ship), the last of the plan, is built; the final name is

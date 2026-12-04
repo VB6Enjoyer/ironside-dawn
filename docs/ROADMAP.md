@@ -1826,7 +1826,19 @@ and checked at release:
    fair share of fights and of daily life; costs that bite (backfires, fading
    and lingering weakness felt, deaths rare but real); a lifelong mage
    outclassing a young one; no power creep in deaths, delves or the healing
-   trade. Release 0.5.0 with a 0.4.2 save as a fixture.
+   trade. Release 0.5.0 with a 0.4.2 save as a fixture. _Done:_ released as
+   0.5.0 on 2026-12-04 (measured in `MAGIC-0.5.0.md` §13). The audits found
+   casters swinging at anything sturdy, a damage spell being weighed as the
+   share of a foe's health it took, so it is now weighed as the swings it
+   outdoes; and Starfire Lance cast once in eight worlds, so it rolls 6d6 in
+   two rounds. Every small world has casters of three to five kinds, and
+   every large one four or five; blessing rates hold; a cast in 11–30% of
+   fights, half of all casts out of them; magic deaths rare but real; a
+   caster over 120 has a best spell of 84 at the median, against 32 under 30. Magic made the world no easier: about as many adventurers die by
+   violence as in 0.4.2 (59% against 58% over 50 years), and healing
+   draughts cost the same. Timed back to back with 0.4.2, large worlds run
+   9% slower (10,386 ms a world-year against 9,510). A 0.4.2 save is kept as
+   a fixture, and the architecture notes cover 0.5.0.
 
 ## 0.5.1 — The Magic Update: magic in the world
 

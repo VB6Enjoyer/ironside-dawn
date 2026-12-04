@@ -16,6 +16,20 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.5.0',
+    date: '2026-12-04',
+    title: 'The Magic Update: the five kinds',
+    intro: 'Magic comes in five kinds, each learned its own way and mastered over a lifetime.',
+    changes: [
+      'Five kinds of magic: high, divine, druidic, dark and low, each with its own skill and spells, and each people leaning to its own. The gift for magic becomes a blessing in one kind, which half the children of the blessed share. Holy and dark are never held together.',
+      'Ways to learn: high magic by study at an academy, divine by devotion at a shrine for the blessed or the deeply faithful, druidic by study or time in the wilds, dark by study, low by folk learning at the tavern. Every spell has its own mastery, raised to half by learning and the rest only by casting, and lost slowly when left unused. A lifelong mage far outclasses a young one.',
+      'Forty-one spells, common to each kind or of one culture: Song of Leaves among the elves, Oath Rune in the north, Harae in the islands, Bone Ward among the dead. Divine, druidic and dark spells leave their casters weary, sapped or withered for a while.',
+      'Spells on others: casters heal, ward and quicken their companions, cast over the whole party, lay banes on foes and strike all of them at once. High magic takes time to cast and a blow can break it, and any spell may backfire on its caster.',
+      "Magic in daily life: a party's casters lay boons going into a delve, heal the hurt after a fight and ease the weary on the road, and anyone hurt may cast rather than wait for rest.",
+      'Seen and told: each kind has its colour in the log, the character card and life stories; the card lists every spell with its mastery, and great spells and backfires that wound reach the chronicle.',
+    ],
+  },
+  {
     version: '0.4.2',
     date: '2026-12-03',
     title: 'Body and Soul: the dead and the taken',
