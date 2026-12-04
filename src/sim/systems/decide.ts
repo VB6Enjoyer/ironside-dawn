@@ -317,10 +317,27 @@ function optionsAt(ctx: SimContext, character: Character, here: Location): Optio
   return options;
 }
 
+/** A boon cast out of a fight that speeds mending or breath, worth something even at rest. */
+function restBoon(id: SpellId): boolean {
+  const spell = spellDef(id);
+  const effect = spell.effect;
+  return (
+    spell.used !== 'battle' &&
+    effect.kind === 'buff' &&
+    ('recovery' in effect.mods || 'stamina' in effect.mods)
+  );
+}
+
 /** Casting on themselves and their companions at hand, as one choice among the day's (0.5.0). */
 function castOption(ctx: SimContext, character: Character): Option | null {
   if (!character.spells.some((id) => spellDef(id).used !== 'battle')) return null;
-  const choice = chooseDailySpell(ctx, character, followersOf(ctx, character), 'rest');
+  const atHand = followersOf(ctx, character);
+  // Nothing to cast at rest for the whole and rested, but a boon to mend or breathe faster.
+  const wanting = (p: Character) => p.hp < p.maxHp || p.stamina < p.maxStamina;
+  if (!wanting(character) && !atHand.some(wanting) && !character.spells.some(restBoon)) {
+    return null;
+  }
+  const choice = chooseDailySpell(ctx, character, atHand, 'rest');
   if (!choice) return null;
   return {
     action: {
