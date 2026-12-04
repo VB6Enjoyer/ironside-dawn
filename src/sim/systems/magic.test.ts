@@ -297,6 +297,26 @@ describe('spells on others (0.5.0, step 5)', () => {
     });
   });
 
+  it('strike a sturdy foe with a bolt that outdoes a swing, not only finish the weak', () => {
+    const { ctx, c } = mage();
+    c.mastery['ember-bolt'] = { level: 60, castAt: ctx.world.time };
+    const me = {
+      id: c.id,
+      hp: c.maxHp,
+      maxHp: c.maxHp,
+      warded: false,
+      quickened: false,
+      boon: false,
+    };
+    const troll = foeOf('troll', 80, 6);
+    let bolts = 0;
+    for (let i = 0; i < 100; i++) {
+      const choice = chooseSpell(ctx, c, { round: 1, allies: [me], enemies: [troll] });
+      if (choice?.spell === 'ember-bolt') bolts++;
+    }
+    expect(bolts).toBeGreaterThan(80);
+  });
+
   it('lay a bane on the strongest foe not already hexed', () => {
     const { ctx, c } = mage();
     c.spells = ['enfeeble'];

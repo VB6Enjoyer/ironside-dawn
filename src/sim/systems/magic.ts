@@ -1,6 +1,7 @@
 import {
   affinitiesOf,
   creatureDef,
+  itemBase,
   EFFECTS,
   kindSkill,
   MAGIC_KINDS,
@@ -32,7 +33,7 @@ import { WOUNDED_BELOW } from './combat-core';
 import { isDizzy, isDrained, modifier } from './condition';
 import { die } from './death';
 import { carries, courageOf } from './effects-core';
-import { averageRoll } from './items';
+import { averageRoll, gearTotals } from './items';
 import { remember } from './mind';
 import { firstMastery, honeByCasting, isClean, masteryOf, spellPower } from './mastery';
 import { addDeed, gainXp, practice } from './progress';
@@ -404,6 +405,8 @@ export interface SpellChoice {
 
 /** What a plain swing of the weapon is worth, against which spells are weighed. */
 const SWING_VALUE = 0.25;
+/** About how often a swing lands, against the foes adventurers meet (0.5.0). */
+const SWING_LANDS = 0.6;
 const SPELL_NOISE = 0.1;
 /** Healing someone at death's door is worth this much, less the less hurt they are (0.5.0). */
 export const HEAL_WORTH = 4;
@@ -445,6 +448,15 @@ function carriedShare(character: Character, cost: LastingCost, now: number): num
   return Math.min(1, (count * each) / def.cap);
 }
 
+/** The damage a swing of someone's weapon does on average, counting misses (0.5.0). */
+function swingDamage(character: Character, now: number): number {
+  const weapon = itemBase(character.equipment.weapon.base);
+  const dice = weapon.slot === 'weapon' ? weapon.damage : '1d3';
+  const dealt =
+    averageRoll(dice) + modifier(character, 'might', now) + gearTotals(character).damage;
+  return Math.max(1, SWING_LANDS * dealt);
+}
+
 /**
  * Utility choice of spell (ROADMAP.md Phase 4): each affordable spell is
  * worth its odds times what it would do now, minus its costs and the risk of
@@ -479,6 +491,7 @@ export function chooseSpell(
   const share = (threat * 2) / (1 + allies.length);
   const riskWeight = 1.5 - courageOf(character, now);
   const early = fight.round === 0;
+  const swing = swingDamage(character, now);
 
   let best: { choice: SpellChoice; value: number } | null = null;
   for (const spell of character.spells.map(spellDef)) {
@@ -499,13 +512,17 @@ export function chooseSpell(
         break;
       }
       case 'damage': {
-        const rolled = averageRoll(effect.dice);
+        // As cast, with the caster's power behind it (0.5.0).
+        const rolled = averageRoll(effect.dice) + Math.floor(spellPower(character, spell) / 15);
         const mods = effect.mods;
         forFoe = (f) => {
           const dealt = spellDamage(ctx.world, spell, f.target, rolled);
           if (dealt <= 0) return 0;
           const hex = mods && !f.hexed && dealt < f.hp ? 0.05 * modsWorth(mods) * f.level : 0;
-          return Math.min(1, dealt / Math.max(1, f.hp)) + hex;
+          // Finishing a foe, or against a sturdy one, as many swings' worth as it deals (0.5.0).
+          const finish = Math.min(1, dealt / Math.max(1, f.hp));
+          const swings = (SWING_VALUE * Math.min(dealt, f.hp)) / swing;
+          return Math.max(finish, swings) + hex;
         };
         break;
       }
