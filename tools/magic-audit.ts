@@ -510,6 +510,13 @@ function report(
       (kind) => `${kind} ${sum(reports.map((r) => r.unblessedHolders[kind] ?? 0))}`,
     ).join(', ')}`,
   );
+  // Whether each world has casters of each kind (0.5.0 step 8): those knowing a spell of it.
+  console.log('  casters by world:');
+  for (const r of reports) {
+    console.log(
+      `    ${r.seed.padEnd(9)} ${MAGIC_KINDS.map((kind) => `${kind} ${r.byKind[kind]?.casters ?? 0}`).join(', ')}`,
+    );
+  }
 
   const masteries = reports.flatMap((r) => r.masteries).sort((a, b) => a - b);
   const masteryShare = (test: (m: number) => boolean) =>
