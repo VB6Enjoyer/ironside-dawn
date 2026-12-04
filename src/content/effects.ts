@@ -57,6 +57,13 @@ export const EFFECTS = {
   calm: { name: 'calm', cost: false, mods: { nerve: 0.2 }, hours: [4, 2] },
   /** A shrine's blessing, stronger for the faithful (`grant` scales it). */
   blessed: { name: 'blessed', cost: false, mods: { nerve: 0.1, recovery: 0.15 }, hours: [8, 8] },
+  /**
+   * A spell's boon on someone, and a spell's bane (0.5.0): what each does is
+   * the spell's. One of each at a time, the stronger winning, so spells never
+   * stack.
+   */
+  boon: { name: 'under a spell', cost: false },
+  bane: { name: 'hexed', cost: false },
   /** Sick (0.4.0): what each sickness does is in `illness.ts`; its course is the sickness's. */
   sick: { name: 'sick', cost: false },
   /** Curses (0.4.0, step 8): their lengths are set by `curses.ts`, and some last until lifted. */

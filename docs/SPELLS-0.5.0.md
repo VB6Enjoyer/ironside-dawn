@@ -197,6 +197,42 @@ the werewolf's curse (seldom), severing a bond, and the townsfolk's wise folk
 4. **The lasting costs** weary, sapped and withered are kept, to be tried.
 5. **Dark magic outside fights** waits for 0.5.2.
 
+## What step 5 builds
+
+Every spell cast in a fight is now learned and cast: 33 of the 41. The eight
+cast only out of a fight (Arcane Bulwark, Benediction, Wild Vigor, Song of
+Leaves, Spirit of the Herd, Hedge Charm, Knot of Breath, Forge-Luck) wait for
+step 6.
+
+- **Targets.** A spell on an ally goes to the one it would do most for (the
+  worst hurt for a heal, the unwarded for a ward); a spell on the party, to
+  every character of the caster's side still in the fight; a spell on all
+  foes, to every foe standing. Allied creatures (hounds, lent soldiers) are
+  not a spell's targets.
+- **Boons and banes.** A buff is a boon on each target, a debuff (or a damage
+  spell's `mods`) a bane: an effect for a character, a hex for a creature,
+  for the fight or the spell's hours. One boon and one bane at a time, the
+  stronger winning; a partial success lays it at half strength. It fades from
+  a point between a third of its time and five sixths, later the better the
+  spell is mastered. A creature's hex changes its attack and defense; a bane's
+  nerve makes it flee sooner, if it ever flees; a share of health (Wither)
+  takes that share of its hit points at once, never the last.
+- **Backfire.** A spell that works backfires 7% of the time at no mastery,
+  2% at full, 2% more for the hexed and 3% more for the ill-starred, between
+  2% and 15%: a bolt strikes its caster, healing wounds, a ward settles on a
+  random foe, quickening and boons turn into banes, and a bane meant for the
+  foe falls on the caster (or their whole side, for a spell on all foes). It
+  is told as `magic.backfire`.
+- **Casting time.** A spell with casting time is chosen, then goes off that
+  many rounds later; the caster does nothing else meanwhile, and pays and
+  rolls only when it goes off. If its foe has fallen it goes at the weakest
+  still standing. A wound through the caster's ward breaks it 60% of the time
+  at no mastery, 10% at full (`magic.interrupt`).
+- **Choosing.** Each spell is weighed by what it would do for its targets,
+  summed over a party or all foes, less for each round of casting time, and
+  against its costs, its risk of backlash and backfire, and, for a spell with
+  a lasting cost, how near the caster already is to that cost's cap.
+
 ## What step 4 builds
 
 Every spell above is content. Only those today's fights can carry are learned

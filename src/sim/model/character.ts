@@ -222,6 +222,9 @@ export interface Effect {
   readonly until: number;
   /** A curse that comes from wearing this item, and goes with it (0.4.0). */
   readonly itemId?: ItemId;
+  /** The spell a boon or bane is from, and who cast it (0.5.0). */
+  readonly spell?: SpellId;
+  readonly by?: CharacterId;
 }
 
 /**

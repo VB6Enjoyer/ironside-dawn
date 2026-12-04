@@ -1,12 +1,15 @@
 import {
   affinitiesOf,
   creatureDef,
+  EFFECTS,
   kindSkill,
   MAGIC_KINDS,
   opposed,
   SPELLS,
   spellDef,
+  type Aspect,
   type CreatureFamily,
+  type LastingCost,
   type MagicKind,
   type SpellCosts,
   type SpellDef,
@@ -14,14 +17,23 @@ import {
 } from '../../content';
 import { addEffect, dizziness, drain, lastingCost } from './effects';
 import type { SimContext } from '../context';
-import type { Character, Combatant, EventOfType, LocationId, World } from '../model';
+import { HOUR } from '../core/time';
+import type {
+  Character,
+  CharacterId,
+  Combatant,
+  Effect,
+  EventOfType,
+  LocationId,
+  World,
+} from '../model';
 import { WOUNDED_BELOW } from './combat-core';
 import { isDizzy, isDrained, modifier } from './condition';
 import { die } from './death';
-import { courageOf } from './effects-core';
+import { carries, courageOf } from './effects-core';
 import { averageRoll } from './items';
 import { remember } from './mind';
-import { firstMastery, honeByCasting, isClean, spellPower } from './mastery';
+import { firstMastery, honeByCasting, isClean, masteryOf, spellPower } from './mastery';
 import { addDeed, gainXp, practice } from './progress';
 
 /**
@@ -42,6 +54,19 @@ const BACKLASH_DAMAGE = '1d6';
 const MIN_COST_FACTOR = 0.4;
 /** Skill in a spell's kind each cast practices; the spell's own mastery grows too (mastery.ts). */
 const ARCANA_PER_CAST = 0.2;
+/**
+ * A spell that works may still backfire (0.5.0): this often at no mastery,
+ * this much less at full mastery, more for the hexed and the ill-starred,
+ * and always within these bounds.
+ */
+const BACKFIRE = 0.07;
+const BACKFIRE_MASTERY = 0.05;
+const BACKFIRE_HEXED = 0.02;
+const BACKFIRE_ILL_STARRED = 0.03;
+const BACKFIRE_MIN = 0.02;
+const BACKFIRE_MAX = 0.15;
+/** A boon or bane cast for a fight lasts this many hours (0.5.0). */
+const FIGHT_HOURS = 1 / 6;
 
 /**
  * Faith and spirit enough to hold divine magic without a divine blessing
@@ -105,6 +130,16 @@ export function costsFor(character: Character, spell: SpellDef) {
   };
 }
 
+/** Chance a spell that works backfires (0.5.0): mastery makes it rarer. */
+export function backfireChance(character: Character, spell: SpellId, now: number): number {
+  const chance =
+    BACKFIRE -
+    (BACKFIRE_MASTERY * masteryOf(character, spell)) / 100 +
+    (carries(character, 'bane', now) ? BACKFIRE_HEXED : 0) +
+    (carries(character, 'ill-luck', now) ? BACKFIRE_ILL_STARRED : 0);
+  return Math.min(BACKFIRE_MAX, Math.max(BACKFIRE_MIN, chance));
+}
+
 export interface CastResult {
   readonly outcome: Outcome;
   readonly amount: number;
@@ -122,6 +157,8 @@ export function cast(
   spellId: SpellId,
   locationId: LocationId,
   target: Combatant | null,
+  /** Cast over the caster's side or at all their foes (0.5.0). */
+  on?: 'party' | 'foes',
 ): CastResult {
   const rng = ctx.rng.magic;
   const now = ctx.world.time;
@@ -133,7 +170,7 @@ export function cast(
     (isDizzy(character, now) ? DIZZY_BACKLASH : 0) +
     (isDrained(character, now) ? DRAINED_BACKLASH : 0);
   const total = roll + castingBonus(character, spell, now);
-  const outcome: Outcome =
+  let outcome: Outcome =
     roll <= band
       ? 'backlash'
       : total >= spell.difficulty
@@ -180,6 +217,8 @@ export function cast(
       // Quickening, buffs and debuffs: in full, or half as strong.
       amount = outcome === 'partial' ? 1 : 2;
     }
+    // It works, but the wrong way round (0.5.0): the caller turns it on them.
+    if (rng.chance(backfireChance(character, spellId, now))) outcome = 'backfire';
   }
 
   practice(ctx, character, kindSkill(spell.kind), ARCANA_PER_CAST, locationId);
@@ -188,14 +227,20 @@ export function cast(
 
   ctx.emit(
     {
-      // A backlash is its own event (0.3.2), told apart from everyday casts.
-      type: outcome === 'backlash' ? 'magic.backlash' : 'magic.cast',
+      // A backlash is its own event (0.3.2), told apart from everyday casts; so is a backfire (0.5.0).
+      type:
+        outcome === 'backlash'
+          ? 'magic.backlash'
+          : outcome === 'backfire'
+            ? 'magic.backfire'
+            : 'magic.cast',
       data: {
         characterId: character.id,
         locationId,
         spell: spellId,
         outcome,
         target,
+        ...(on ? { on } : {}),
         amount,
         paid: { stamina, health, drained: costs.drain?.stat ?? null, dizzy },
       },
@@ -213,26 +258,65 @@ export function cast(
 }
 
 /**
- * Whether anyone can cast a spell yet (0.5.0, step 4): in a fight, on one foe
- * or on themselves, with an effect today's fights carry (damage, healing, a
- * ward, quickening). Spells on the party or all foes, debuffs, lasting buffs
- * and spells cast out of a fight come with steps 5 and 6; until then nobody
+ * Whether anyone can learn and cast a spell yet (0.5.0): every spell cast in
+ * a fight. Spells cast only out of one come with step 6; until then nobody
  * learns them, so they cost nobody breadth.
  */
 export function castable(spell: SpellDef): boolean {
-  if (spell.used === 'daily') return false;
-  if (spell.target !== 'self' && spell.target !== 'ally' && spell.target !== 'foe') return false;
-  const effect = spell.effect;
-  switch (effect.kind) {
-    case 'damage':
-      return !effect.mods && !effect.only;
-    case 'heal':
-    case 'ward':
-    case 'quicken':
-      return true;
-    default:
-      return false;
+  return spell.used !== 'daily';
+}
+
+/** A spell's mods at a strength: half for a partial success (0.5.0). */
+export function scaleMods(
+  mods: Partial<Record<Aspect, number>>,
+  scale: number,
+): Partial<Record<Aspect, number>> {
+  return Object.fromEntries(Object.entries(mods).map(([aspect, n]) => [aspect, (n ?? 0) * scale]));
+}
+
+/**
+ * A spell's boon or bane on someone (0.5.0): for the fight or the spell's
+ * hours, fading from a point that comes later the better it is mastered.
+ * `amount` is 2 in full, 1 for a partial success.
+ */
+export function spellEffect(
+  kind: 'boon' | 'bane',
+  spell: SpellDef,
+  mods: Partial<Record<Aspect, number>>,
+  amount: number,
+  caster: Character,
+  now: number,
+): Effect {
+  const hours = typeof spell.lasts === 'number' ? spell.lasts : FIGHT_HOURS;
+  const mastery = masteryOf(caster, spell.id as SpellId);
+  const by: CharacterId = caster.id;
+  return {
+    kind,
+    mods: scaleMods(mods, amount / 2),
+    since: now,
+    fadeFrom: now + Math.round(hours * HOUR * (1 / 3 + (0.5 * mastery) / 100)),
+    until: now + Math.round(hours * HOUR),
+    spell: spell.id as SpellId,
+    by,
+  };
+}
+
+/**
+ * What a boon's or bane's mods are worth, in points to hit or defend: shares
+ * of health or nerve count for more.
+ */
+export function modsWorth(mods: Partial<Record<Aspect, number>>): number {
+  let worth = 0;
+  for (const [aspect, n] of Object.entries(mods)) {
+    const v = Math.abs(n ?? 0);
+    worth +=
+      aspect === 'attack' || aspect === 'defense' || aspect === 'recovery'
+        ? v
+        : aspect === 'health' || aspect === 'stamina' || aspect === 'nerve'
+          ? 5 * v
+          : v / 2;
   }
+  return worth;
 }
 
 /** What a foe is, for spells that strike some kinds harder: the dread are undead or demons too. */
@@ -291,20 +375,44 @@ function affordable(character: Character, spell: SpellDef): boolean {
 
 export interface SpellChoice {
   readonly spell: SpellId;
-  /** The foe to target, for damage spells. */
+  /** The one it is cast on, a foe or one of the caster's side; null for the caster, or with `on`. */
   readonly target: Combatant | null;
+  /** Cast over the caster's whole side, or at all their foes (0.5.0). */
+  readonly on?: 'party' | 'foes';
 }
 
 /** What a plain swing of the weapon is worth, against which spells are weighed. */
 const SWING_VALUE = 0.25;
 const SPELL_NOISE = 0.1;
+/** Healing someone at death's door is worth this much, less the less hurt they are (0.5.0). */
+const HEAL_WORTH = 4;
+/** Each round of casting time makes a spell worth this much less: the fight moves on (0.5.0). */
+const CASTING_DELAY = 0.5;
+/**
+ * A cost carried for hours weighs this much on choosing a spell, and up to
+ * this much more as the caster nears its cap (0.5.0): nobody spends
+ * themselves down to nothing on one spell, round after round.
+ */
+const LASTING_WEIGHT = 0.25;
+const LASTING_CARRIED = 1;
+
+/** How near someone is to the cap of a lasting cost they carry, 0 to 1. */
+function carriedShare(character: Character, cost: LastingCost, now: number): number {
+  const def = EFFECTS[cost];
+  const each = Math.abs(Object.values(def.mods)[0] ?? 0);
+  const count = character.effects.filter((e) => e.kind === cost && e.until > now).length;
+  return Math.min(1, (count * each) / def.cap);
+}
 
 /**
  * Utility choice of spell (ROADMAP.md Phase 4): each affordable spell is
- * worth its odds times what it would do now (healing matters more the more
- * hurt; wards and quickening against a frightening fight; bolts to finish the
- * weak), minus its costs and the risk of backlash. The brave weigh that risk
- * less. Cast if the best spell beats a plain swing.
+ * worth its odds times what it would do now, minus its costs and the risk of
+ * backlash and backfire; the brave weigh that risk less. Healing matters more
+ * the more hurt the one healed; wards, quickening and boons against a
+ * frightening fight, early; bolts to finish the weak; banes on the strongest
+ * foes not already hexed. Spells on a whole side or all foes are worth their
+ * sum (0.5.0), and spells that take rounds to cast are worth less. Cast if
+ * the best spell beats a plain swing.
  */
 export function chooseSpell(
   ctx: SimContext,
@@ -315,9 +423,19 @@ export function chooseSpell(
   const rng = ctx.rng.magic;
   const now = ctx.world.time;
 
+  const me = fight.allies.find((a) => a.id === character.id) ?? {
+    id: character.id,
+    hp: character.hp,
+    maxHp: character.maxHp,
+    warded: false,
+    quickened: false,
+    boon: false,
+  };
+  const allies = fight.allies.length > 0 ? fight.allies : [me];
   const hpFraction = character.hp / character.maxHp;
   const threat = fight.enemies.reduce((sum, e) => sum + e.level, 0);
-  const weakest = fight.enemies.reduce((a, b) => (b.hp < a.hp ? b : a));
+  // Foes spread their blows: each of a larger side faces less of the threat.
+  const share = (threat * 2) / (1 + allies.length);
   const riskWeight = 1.5 - courageOf(character, now);
   const backlashOdds =
     (1 + (isDizzy(character, now) ? 2 : 0) + (isDrained(character, now) ? 2 : 0)) / 20;
@@ -326,52 +444,148 @@ export function chooseSpell(
   let best: { choice: SpellChoice; value: number } | null = null;
   for (const spell of character.spells.map(spellDef)) {
     if (!castable(spell) || !affordable(character, spell)) continue;
-    const odds = successChance(character, spell, now);
-    let benefit: number;
-    let target: Combatant | null = null;
-    switch (spell.effect.kind) {
-      case 'heal':
-        benefit = 3 * (1 - hpFraction) ** 1.25;
-        break;
-      case 'damage': {
-        const dealt = spellDamage(ctx.world, spell, weakest.target, averageRoll(spell.effect.dice));
-        benefit = Math.min(1, dealt / Math.max(1, weakest.hp));
-        // Drawing the foe's life heals the caster too (0.5.0).
-        if (spell.effect.leech) benefit += 1.5 * (1 - hpFraction) * Math.min(1, dealt / 10);
-        target = weakest.target;
+    const effect = spell.effect;
+    // What it would do for one of the caster's side, or against one foe.
+    let forAlly: (a: Ally) => number = () => 0;
+    let forFoe: (f: Foe) => number = () => 0;
+    switch (effect.kind) {
+      case 'heal': {
+        const heals = averageRoll(effect.dice);
+        forAlly = (a) => {
+          const hurt = a.maxHp - a.hp;
+          if (hurt <= 0) return 0;
+          return HEAL_WORTH * (hurt / a.maxHp) * (0.5 + 0.5 * Math.min(1, heals / hurt));
+        };
         break;
       }
-      case 'ward':
-        benefit = fight.warded ? 0 : 0.25 * threat * (early ? 1 : 0.5);
+      case 'damage': {
+        const rolled = averageRoll(effect.dice);
+        const mods = effect.mods;
+        forFoe = (f) => {
+          const dealt = spellDamage(ctx.world, spell, f.target, rolled);
+          if (dealt <= 0) return 0;
+          const hex = mods && !f.hexed && dealt < f.hp ? 0.05 * modsWorth(mods) * f.level : 0;
+          return Math.min(1, dealt / Math.max(1, f.hp)) + hex;
+        };
         break;
-      case 'quicken':
-        benefit = fight.quickened ? 0 : 0.2 * threat * (early ? 1 : 0.4);
+      }
+      case 'ward': {
+        const absorbs = averageRoll(effect.dice) / 9;
+        forAlly = (a) => (a.warded ? 0 : 0.25 * share * (early ? 1 : 0.5) * absorbs);
         break;
-      default:
-        // Not cast in a fight yet (0.5.0, steps 5 and 6).
+      }
+      case 'quicken': {
+        const strength = (effect.attack + effect.defense) / 4;
+        forAlly = (a) => (a.quickened ? 0 : 0.2 * share * (early ? 1 : 0.4) * strength);
+        break;
+      }
+      case 'buff': {
+        const worth = modsWorth(effect.mods);
+        forAlly = (a) => (a.boon ? 0 : 0.05 * worth * share * (early ? 1 : 0.4));
+        break;
+      }
+      case 'debuff': {
+        const worth = modsWorth(effect.mods);
+        const only = effect.only;
+        forFoe = (f) =>
+          f.hexed || (only && !only.includes(f.family))
+            ? 0
+            : 0.07 * worth * f.level * (fight.round < 3 ? 1 : 0.6);
+        break;
+      }
+      case 'stamina':
+        // Breath is given out of a fight (step 6).
         continue;
     }
+
+    let benefit = 0;
+    let target: Combatant | null = null;
+    let on: 'party' | 'foes' | undefined;
+    switch (spell.target) {
+      case 'self':
+        benefit = forAlly(me);
+        break;
+      case 'party':
+        on = 'party';
+        for (const a of allies) benefit += forAlly(a);
+        break;
+      case 'ally': {
+        // The one it would do most for, the caster first when it is even.
+        let pick: Ally = me;
+        benefit = forAlly(me);
+        for (const a of allies) {
+          const b = forAlly(a);
+          if (b > benefit) [pick, benefit] = [a, b];
+        }
+        if (pick.id !== character.id) target = { kind: 'character', id: pick.id };
+        break;
+      }
+      case 'foes':
+        on = 'foes';
+        for (const f of fight.enemies) benefit += forFoe(f);
+        break;
+      case 'foe': {
+        // Bolts finish the weakest they can hurt; banes fall on the strongest.
+        let pick: Foe | null = null;
+        for (const f of fight.enemies) {
+          const b = forFoe(f);
+          if (b > benefit) [pick, benefit] = [f, b];
+        }
+        if (!pick) continue;
+        target = pick.target;
+        break;
+      }
+    }
+    if (benefit <= 0) continue;
+    // Drawing the foe's life heals the caster too (0.5.0).
+    if (effect.kind === 'damage' && effect.leech) {
+      benefit += 1.5 * (1 - hpFraction) * Math.min(1, averageRoll(effect.dice) / 10);
+    }
+    benefit /= 1 + CASTING_DELAY * (spell.castTime ?? 0);
+
+    const odds = successChance(character, spell, now);
     const costs = costsFor(character, spell);
     const cost =
       (2 * costs.health) / Math.max(1, character.hp) +
       (0.5 * costs.stamina) / Math.max(1, character.stamina) +
-      1.5 * backlashOdds;
+      1.5 * backlashOdds +
+      backfireChance(character, spell.id as SpellId, now) +
+      (costs.lasting
+        ? LASTING_WEIGHT + LASTING_CARRIED * carriedShare(character, costs.lasting.cost, now)
+        : 0);
     const value = odds * benefit - cost * riskWeight + rng.gaussian(0, SPELL_NOISE);
-    if (!best || value > best.value)
-      best = { choice: { spell: spell.id as SpellId, target }, value };
+    if (!best || value > best.value) {
+      best = { choice: { spell: spell.id as SpellId, target, ...(on ? { on } : {}) }, value };
+    }
   }
   return best && best.value > SWING_VALUE ? best.choice : null;
+}
+
+/** One of the caster's side, as the caster sees them when choosing a spell (0.5.0). */
+export interface Ally {
+  readonly id: CharacterId;
+  readonly hp: number;
+  readonly maxHp: number;
+  readonly warded: boolean;
+  readonly quickened: boolean;
+  /** Under a spell's boon already. */
+  readonly boon: boolean;
+}
+
+/** A foe still standing, with a rough level comparable to a creature's. */
+export interface Foe {
+  readonly target: Combatant;
+  readonly hp: number;
+  readonly level: number;
+  readonly family: CreatureFamily;
+  /** Under a spell's bane already (0.5.0). */
+  readonly hexed: boolean;
 }
 
 /** What a caster can see of the fight when choosing a spell. */
 export interface SpellContext {
   readonly round: number;
-  readonly warded: boolean;
-  readonly quickened: boolean;
-  /** Enemies still standing, with a rough level comparable to a creature's. */
-  readonly enemies: readonly {
-    readonly target: Combatant;
-    readonly hp: number;
-    readonly level: number;
-  }[];
+  /** Their own side's characters still in the fight, themselves among them (0.5.0). */
+  readonly allies: readonly Ally[];
+  readonly enemies: readonly Foe[];
 }

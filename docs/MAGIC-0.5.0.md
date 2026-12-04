@@ -699,3 +699,44 @@ Warding needs 35.
   dark magic; no living mortal yet holds it.
 - Casts on another person are still few (392); casting on allies and out of
   fights is steps 5 and 6.
+
+## 10. Spells on others (0.5.0 step 5)
+
+The same eight worlds with every spell cast in a fight learned and cast (33
+of the 41), boons and banes, backfire and casting time.
+
+**The first try let Thornlash take 44% of all casts.** Druidic magic has the
+most holders, and Thornlash (skill 10, two stamina) is their first spell; with
+its lasting cost unweighed, druids cast it every round in place of a swing.
+Now a spell's lasting cost weighs on choosing it (0.25, and up to 1 more as
+the caster nears its cap), so a druid casts Thornlash once or twice a fight.
+That also made healing rare, Mend Flesh having gained a round of casting time;
+healing someone badly hurt is now worth more: 4 times the share of health they
+have lost, where it was 3 times that share to the power 1.25.
+
+|                                                     | Step 4                                         | Step 5                                        |
+| --------------------------------------------------- | ---------------------------------------------- | --------------------------------------------- |
+| Casters who ever lived                              | 132                                            | 167                                           |
+| Casters among 20 adventurers, at a look             | 2.5–9                                          | 2.8–12.5                                      |
+| Casters by culture: sylvan / norse                  | 42% / 26%                                      | 42% / 31%                                     |
+| ... deephold / japonic / generic / steppe           | 18 / 12 / 10 / 6%                              | 25 / 10 / 10 / 15%                            |
+| Casts by kind: high / divine / druidic / dark / low | 15 / 28 / 8 / 21 / 28%                         | 10 / 10 / 49 / 7 / 23%                        |
+| Busiest spells' share of casts                      | Smite 26%, Rune of Warding 25%, Ember Bolt 13% | Thornlash 34%, Rune of Warding 19%, Swarm 10% |
+| Casts at all foes / over the party / on an ally     |                                                | 5,964 / 31 / 74 of 58,396                     |
+| Backfires; spells broken off by a blow              |                                                | about 2,100 (3.6% of casts); 77               |
+
+- **Druids cast now.** With Thornlash and Swarm learnable, druidic casts go
+  from 8% to about half, and the steppe, whose druidic spells waited for this
+  step, are back above their 9% baseline. Per caster, Thornlash is cast less
+  often than Smite, Ember Bolt or Rune of Warding; its share is that of the
+  druids among casters. It stands at about a third, the roadmap's ceiling.
+- **Spells on all foes are a real share** (10% of casts, mostly Swarm).
+  Spells over the party and on an ally stay few: party spells are learned
+  late (Shield of Faith 40, Oath Rune 45), and the one a healer finds worst
+  hurt is most often themselves. Casting out of a fight (step 6) brings the
+  party's boons that last hours.
+- **No caster is yet found carrying a lasting cost** at a monthly look: a cost
+  "for the fight" lasts a quarter hour, less with mastery. The costs that last
+  hours come with the spells cast out of a fight (step 6).
+- Worlds of 200 adventurers run about 5% slower (9.6 s a world-year against
+  9.1 s), with more casting.

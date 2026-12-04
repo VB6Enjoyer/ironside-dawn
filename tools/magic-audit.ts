@@ -66,6 +66,8 @@ interface WorldReport {
   readonly fightsWithCast: number;
   readonly killsBySpell: number;
   readonly backlashDeaths: number;
+  /** Spells being cast over rounds that a blow broke (0.5.0). */
+  readonly interrupts: number;
   /** Magic events, and those a player sees at Day speed and above (Notable and up). */
   readonly magicEvents: number;
   readonly seenAtSpeed: number;
@@ -131,6 +133,7 @@ function runWorld(
   let fights = 0;
   let killsBySpell = 0;
   let backlashDeaths = 0;
+  let interrupts = 0;
   let magicEvents = 0;
   let seenAtSpeed = 0;
   const targets: Record<string, number> = {};
@@ -146,7 +149,8 @@ function runWorld(
     }
     switch (e.type) {
       case 'magic.cast':
-      case 'magic.backlash': {
+      case 'magic.backlash':
+      case 'magic.backfire': {
         const data = e.data;
         const caster = sim.world.characters.get(data.characterId)!;
         const bySpell = (casts[data.spell] ??= {});
@@ -155,19 +159,30 @@ function runWorld(
         else byCaster.set(caster.id, (byCaster.get(caster.id) ?? 0) + 1);
         if (caster.activity.kind === 'fighting') fightsWithCast.add(caster.activity.encounterId);
         else outOfFight++;
-        const target = !data.target
-          ? 'themselves'
-          : data.target.kind === 'creature'
-            ? 'a creature'
-            : data.target.id === data.characterId
-              ? 'themselves'
-              : 'a person';
+        // On whom (0.5.0): their side, all their foes, one ally, or one foe.
+        const friendly = ['self', 'ally', 'party'].includes(spellDef(data.spell).target);
+        const target =
+          data.on === 'party'
+            ? 'their side'
+            : data.on === 'foes'
+              ? 'all their foes'
+              : !data.target ||
+                  (data.target.kind === 'character' && data.target.id === data.characterId)
+                ? 'themselves'
+                : data.target.kind === 'creature'
+                  ? 'a creature'
+                  : friendly
+                    ? 'an ally'
+                    : 'a person';
         targets[target] = (targets[target] ?? 0) + 1;
         if (data.paid.health > 0) paid.blood++;
         if (data.paid.dizzy) paid.dizzy++;
         if (data.paid.drained) paid.drained++;
         break;
       }
+      case 'magic.interrupt':
+        interrupts++;
+        break;
       case 'magic.learn':
         learned[e.data.spell] = (learned[e.data.spell] ?? 0) + 1;
         break;
@@ -296,6 +311,7 @@ function runWorld(
     fightsWithCast: fightsWithCast.size,
     killsBySpell,
     backlashDeaths,
+    interrupts,
     magicEvents,
     seenAtSpeed,
     arcana: arcana.sort((a, b) => a - b),
@@ -444,6 +460,7 @@ function report(
   const allCasts = sum(reports.map((r) => sum(r.byCaster) + r.dreadCasts));
   console.log('\nWhat 0.5.0 changes (all worlds)');
   console.log(`  casts on: ${tally((r) => r.targets)}`);
+  console.log(`  spells broken off by a blow: ${sum(reports.map((r) => r.interrupts))}`);
   console.log(`  casts outside a fight: ${sum(reports.map((r) => r.outOfFight))} of ${allCasts}`);
   console.log(`  spells known by each caster: ${tally((r) => r.breadth)}`);
   const pd = reports.map((r) => r.paid);
@@ -507,7 +524,7 @@ function report(
   );
 
   console.log(
-    '\nCasts by spell (all worlds): total, success / partial / failure / backlash, known by',
+    '\nCasts by spell (all worlds): total, success / partial / failure / backlash / backfire, known by',
   );
   const spells = new Map<string, Record<string, number>>();
   for (const r of reports) {
@@ -522,7 +539,7 @@ function report(
     console.log(
       `  ${spell.padEnd(16)} ${String(sum(Object.values(o))).padStart(6)}   ${o.success ?? 0} / ${
         o.partial ?? 0
-      } / ${o.failure ?? 0} / ${o.backlash ?? 0}   known by ${sum(reports.map((r) => r.known[spell] ?? 0))}`,
+      } / ${o.failure ?? 0} / ${o.backlash ?? 0} / ${o.backfire ?? 0}   known by ${sum(reports.map((r) => r.known[spell] ?? 0))}`,
     );
   }
   console.log('\nThe gift by generation (all worlds): blessed % of those born, and how many');

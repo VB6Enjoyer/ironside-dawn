@@ -3,7 +3,9 @@ import {
   AFFIXES,
   creatureDef,
   spellDef,
+  type Aspect,
   type CreatureId,
+  type SpellDef,
   type SpellId,
 } from '../../content';
 import { schedule } from '../core/scheduler';
@@ -40,14 +42,26 @@ import { die } from './death';
 import { dreadFell, dreadKilled } from './dread';
 import { anyCurse, layCurse } from './curses';
 import { curseOdds } from './hardship';
-import { grant } from './effects';
+import { addEffect, grant } from './effects';
 import { blessing, shiftFaith } from './faith-core';
 import { woundMayFester } from './illness';
 import { exitDelve, resumeDelve } from './delve';
 import { weaponSkillOf } from './items';
 import { mint } from './ledger';
 import { rollLootItem } from './loot';
-import { cast, chooseSpell, spellDamage, type SpellChoice } from './magic';
+import {
+  cast,
+  chooseSpell,
+  familyOf,
+  scaleMods,
+  spellDamage,
+  spellEffect,
+  type Ally,
+  type Foe,
+  type SpellChoice,
+} from './magic';
+import { masteryOf } from './mastery';
+import { carries } from './effects-core';
 import { nudgeTrait, remember, satisfy } from './mind';
 import { onCharacterKilled } from './outlaws';
 import { bystanders } from './notoriety';
@@ -91,6 +105,11 @@ const POTION_BELOW = 0.35;
 const POTION_HEALS = 0.35;
 /** How much easier fog makes an escape (0.4.1). */
 const FOG_COVER = 3;
+/** Chance a wound breaks a spell being cast, less this much at full mastery (0.5.0). */
+const BREAK_CHANCE = 0.6;
+const BREAK_MASTERY = 0.5;
+/** A creature's hex hastens its flight by this share of a bane's nerve (0.5.0). */
+const HEX_FLEE = 0.5;
 
 export function startDelveFight(
   ctx: SimContext,
@@ -286,36 +305,39 @@ export function runRound(ctx: SimContext, encounter: Encounter): void {
   const actors = [...everyone];
   const isIn = (id: CharacterId) => !encounter.out[id];
 
-  // Spells first: a caster who casts doesn't swing this round.
+  // Spells first: a caster who casts, or is still casting, doesn't swing this round.
   const casters = new Set<CharacterId>();
+  const casting = (encounter.casting ??= {});
   for (const sideIndex of [0, 1] as const) {
     for (const id of encounter.sides[sideIndex].characters) {
       if (!isIn(id)) continue;
       const caster = characterOf(id);
       // A beast casts no spells (0.4.1).
-      if (inForm(caster, world.time)) continue;
-      const enemies = enemySlots(encounter, sideIndex)
-        .map((slot) => ({ slot, ...vitals(world, encounter, slot) }))
-        .filter((e) => e.hp > 0);
+      if (inForm(caster, world.time)) {
+        delete casting[id];
+        continue;
+      }
+      const enemies = foesOf(world, encounter, sideIndex);
       if (enemies.length === 0) break;
+      // High magic takes rounds to cast, and goes off in the last (0.5.0).
+      const going = casting[id];
+      if (going) {
+        casters.add(id);
+        if (--going.rounds > 0) continue;
+        delete casting[id];
+        release(ctx, caster, encounter, going, sideIndex);
+        continue;
+      }
       const choice = chooseSpell(ctx, caster, {
         round: encounter.round,
-        warded: (encounter.wards[id] ?? 0) > 0,
-        quickened: Boolean(encounter.quickened[id]),
-        enemies: enemies.map((e) => ({
-          target: combatantOf(encounter, e.slot),
-          hp: e.hp,
-          level: e.level,
-        })),
+        allies: alliesOf(world, encounter, sideIndex),
+        enemies,
       });
       if (!choice) continue;
       casters.add(id);
-      const result = cast(ctx, caster, choice.spell, encounter.locationId, choice.target);
-      if (result.fatal) {
-        encounter.out[id] = 'dead';
-        continue;
-      }
-      applySpell(ctx, caster, encounter, choice, result.amount, sideIndex);
+      const castTime = spellDef(choice.spell).castTime ?? 0;
+      if (castTime > 0) casting[id] = { ...choice, rounds: castTime };
+      else release(ctx, caster, encounter, choice, sideIndex);
     }
   }
 
@@ -381,6 +403,7 @@ export function runRound(ctx: SimContext, encounter: Encounter): void {
   }
 
   encounter.round++;
+  const hpBefore = fighters.map((f) => f.hp);
   const actions =
     fightWinner(fighters) === null
       ? fightRound(ctx.rng.combat, fighters, {
@@ -400,6 +423,7 @@ export function runRound(ctx: SimContext, encounter: Encounter): void {
     c.stamina = f.stamina ?? c.stamina;
     encounter.wards[slot.id] = f.ward;
   });
+  breakCastings(ctx, encounter, slots, fighters, hpBefore, actions);
 
   for (const action of actions) {
     if (action.kind === 'flee') {
@@ -755,60 +779,319 @@ function thinHerd(ctx: SimContext, encounter: Encounter, species: CreatureId): v
   else delete pool[species];
 }
 
-/** Puts a cast spell's effect into the fight. */
+/**
+ * Casts a chosen spell, or one whose casting time is up, and puts what it does
+ * into the fight. A spell cast over rounds whose foe has fallen meanwhile goes
+ * at the weakest still standing; on an ally who has left, on the caster.
+ */
+function release(
+  ctx: SimContext,
+  caster: Character,
+  encounter: Encounter,
+  choice: SpellChoice,
+  casterSide: Side,
+): void {
+  const foeSide: Side = casterSide === 0 ? 1 : 0;
+  let target = choice.target;
+  if (target && !standingIn(encounter, target)) {
+    const spell = spellDef(choice.spell);
+    if (spell.target === 'foe') {
+      const foes = foesOf(ctx.world, encounter, casterSide);
+      if (foes.length === 0) return;
+      target = foes.reduce((a, b) => (b.hp < a.hp ? b : a)).target;
+    } else target = null;
+  }
+  const aimed: SpellChoice = { ...choice, target };
+  const result = cast(ctx, caster, aimed.spell, encounter.locationId, target, aimed.on);
+  if (result.fatal) {
+    encounter.out[caster.id] = 'dead';
+    return;
+  }
+  if (result.amount <= 0) return;
+  if (result.outcome === 'backfire')
+    backfire(ctx, caster, encounter, aimed, result.amount, foeSide);
+  else applySpell(ctx, caster, encounter, aimed, result.amount, foeSide);
+}
+
+/** Puts a cast spell's effect into the fight: on the caster's side, or on their foes (0.5.0). */
 function applySpell(
   ctx: SimContext,
   caster: Character,
   encounter: Encounter,
   choice: SpellChoice,
   amount: number,
-  casterSide: Side,
+  foeSide: Side,
 ): void {
-  if (amount <= 0) return;
   const spell = spellDef(choice.spell);
   const effect = spell.effect;
+  const now = ctx.world.time;
+  if (spell.target === 'foe' || spell.target === 'foes') {
+    let drawn = 0;
+    for (const slot of foesHit(encounter, choice, foeSide)) {
+      drawn += strike(ctx, caster, encounter, spell, slot, amount);
+    }
+    // Drawing the foe's life heals the caster (0.5.0).
+    if (effect.kind === 'damage' && effect.leech && drawn > 0) {
+      caster.hp = Math.min(caster.maxHp, caster.hp + drawn);
+    }
+    return;
+  }
+  for (const ally of alliesHit(ctx, encounter, caster, choice, foeSide)) {
+    switch (effect.kind) {
+      case 'heal':
+        ally.hp = Math.min(ally.maxHp, ally.hp + amount);
+        break;
+      case 'ward':
+        encounter.wards[ally.id] = (encounter.wards[ally.id] ?? 0) + amount;
+        break;
+      case 'quicken':
+        encounter.quickened[ally.id] = {
+          attack: Math.round((effect.attack * amount) / 2),
+          defense: Math.round((effect.defense * amount) / 2),
+        };
+        break;
+      case 'buff':
+        addEffect(ally, spellEffect('boon', spell, effect.mods, amount, caster, now), now);
+        break;
+      case 'stamina':
+        ally.stamina = Math.min(ally.maxStamina, ally.stamina + amount);
+        break;
+      default:
+        // Harm is not cast on friends.
+        break;
+    }
+  }
+}
+
+/**
+ * A spell that works the wrong way round (0.5.0): a bolt strikes its caster,
+ * healing wounds, a ward falls on a foe, quickening and boons turn to banes,
+ * and a bane meant for the foe falls on the caster, or all their side.
+ */
+function backfire(
+  ctx: SimContext,
+  caster: Character,
+  encounter: Encounter,
+  choice: SpellChoice,
+  amount: number,
+  foeSide: Side,
+): void {
+  const spell = spellDef(choice.spell);
+  const effect = spell.effect;
+  const now = ctx.world.time;
+  const bane = (mods: Partial<Record<Aspect, number>>, on: readonly Character[]) => {
+    for (const c of on) addEffect(c, spellEffect('bane', spell, mods, amount, caster, now), now);
+  };
   switch (effect.kind) {
-    case 'damage': {
-      const target = choice.target;
-      if (!target) return;
-      // The bane of some kinds strikes them harder; drawing life heals (0.5.0).
-      amount = spellDamage(ctx.world, spell, target, amount);
-      if (amount <= 0) return;
-      if (effect.leech) caster.hp = Math.min(caster.maxHp, caster.hp + amount);
-      if (target.kind === 'creature') {
-        const enemySide = encounter.sides[casterSide === 0 ? 1 : 0];
-        const index = enemySide.creatures.findIndex((c) => sameRef(c.ref, target.ref));
-        const foe = enemySide.creatures[index];
-        if (!foe) return;
-        foe.fighter.hp = Math.max(0, foe.fighter.hp - amount);
-        if (foe.fighter.hp === 0) {
-          foe.fighter.out = 'dead';
-          if (foe.tie) allyFell(ctx, encounter, foe, { kind: 'character', id: caster.id });
-          else slay(ctx, caster, encounter, casterSide === 0 ? 1 : 0, index, choice.spell);
-        }
-      } else {
-        const victim = ctx.world.characters.get(target.id)!;
-        victim.hp = Math.max(0, victim.hp - amount);
-        if (victim.hp === 0) {
-          encounter.out[victim.id] = 'dead';
-          killCharacter(ctx, victim, caster, encounter, choice.spell);
-        }
+    case 'damage':
+      caster.hp = Math.max(0, caster.hp - amount);
+      if (caster.hp === 0) {
+        encounter.out[caster.id] = 'dead';
+        die(ctx, caster, { kind: 'magic', spell: choice.spell });
       }
       return;
-    }
     case 'heal':
-      caster.hp = Math.min(caster.maxHp, caster.hp + amount);
+      for (const ally of alliesHit(ctx, encounter, caster, choice, foeSide)) {
+        ally.hp = Math.max(1, ally.hp - amount);
+      }
       return;
+    case 'stamina':
+      for (const ally of alliesHit(ctx, encounter, caster, choice, foeSide)) {
+        ally.stamina = Math.max(0, ally.stamina - amount);
+      }
+      return;
+    case 'ward': {
+      const foes = enemySlots(encounter, foeSide === 0 ? 1 : 0);
+      if (foes.length === 0) return;
+      const slot = ctx.rng.magic.pick(foes);
+      if (slot.kind === 'creature')
+        encounter.sides[slot.side].creatures[slot.index]!.fighter.ward += amount;
+      else encounter.wards[slot.id] = (encounter.wards[slot.id] ?? 0) + amount;
+      return;
+    }
     case 'quicken':
-      encounter.quickened[caster.id] = { attack: amount, defense: amount };
+      bane(
+        { attack: -effect.attack, defense: -effect.defense },
+        alliesHit(ctx, encounter, caster, choice, foeSide),
+      );
       return;
-    case 'ward':
-      encounter.wards[caster.id] = (encounter.wards[caster.id] ?? 0) + amount;
+    case 'buff':
+      bane(scaleMods(effect.mods, -1), alliesHit(ctx, encounter, caster, choice, foeSide));
       return;
-    default:
-      // Buffs, debuffs and breath come with 0.5.0's step 5 (`castable`).
+    case 'debuff':
+      bane(
+        effect.mods,
+        spell.target === 'foes' ? partyIn(ctx, encounter, foeSide === 0 ? 1 : 0) : [caster],
+      );
       return;
   }
+}
+
+/** A spell's blow or bane on one foe; returns the damage it did (0.5.0). */
+function strike(
+  ctx: SimContext,
+  caster: Character,
+  encounter: Encounter,
+  spell: SpellDef,
+  slot: Slot,
+  amount: number,
+): number {
+  const effect = spell.effect;
+  const foe = combatantOf(encounter, slot);
+  if (effect.kind === 'debuff') {
+    if (!effect.only || effect.only.includes(familyOf(ctx.world, foe))) {
+      hex(ctx, caster, encounter, spell, slot, effect.mods, amount);
+    }
+    return 0;
+  }
+  if (effect.kind !== 'damage') return 0;
+  // The bane of some kinds strikes them harder (0.5.0).
+  const dealt = spellDamage(ctx.world, spell, foe, amount);
+  if (dealt <= 0) return 0;
+  const spellId = spell.id as SpellId;
+  if (slot.kind === 'creature') {
+    const creature = encounter.sides[slot.side].creatures[slot.index]!;
+    creature.fighter.hp = Math.max(0, creature.fighter.hp - dealt);
+    if (creature.fighter.hp === 0) {
+      creature.fighter.out = 'dead';
+      if (creature.tie) allyFell(ctx, encounter, creature, { kind: 'character', id: caster.id });
+      else slay(ctx, caster, encounter, slot.side, slot.index, spellId);
+      return dealt;
+    }
+  } else {
+    const victim = ctx.world.characters.get(slot.id)!;
+    victim.hp = Math.max(0, victim.hp - dealt);
+    if (victim.hp === 0) {
+      encounter.out[victim.id] = 'dead';
+      killCharacter(ctx, victim, caster, encounter, spellId);
+      return dealt;
+    }
+  }
+  if (effect.mods) hex(ctx, caster, encounter, spell, slot, effect.mods, amount);
+  return dealt;
+}
+
+/**
+ * A spell's bane on a foe for the fight (0.5.0): a character carries it as an
+ * effect; a creature as a hex, of which it bears one, the stronger winning. A
+ * share of health taken is taken from its hit points then and there.
+ */
+function hex(
+  ctx: SimContext,
+  caster: Character,
+  encounter: Encounter,
+  spell: SpellDef,
+  slot: Slot,
+  mods: Partial<Record<Aspect, number>>,
+  amount: number,
+): void {
+  const now = ctx.world.time;
+  if (slot.kind === 'character') {
+    const victim = ctx.world.characters.get(slot.id)!;
+    addEffect(victim, spellEffect('bane', spell, mods, amount, caster, now), now);
+    return;
+  }
+  const fighter = encounter.sides[slot.side].creatures[slot.index]!.fighter;
+  const scale = amount / 2;
+  const laid = {
+    attack: Math.round((mods.attack ?? 0) * scale) || 0,
+    defense: Math.round((mods.defense ?? 0) * scale) || 0,
+    flee: Math.max(0, -(mods.nerve ?? 0) * scale * HEX_FLEE),
+  };
+  const weight = (h: typeof laid) => Math.abs(h.attack) + Math.abs(h.defense) + 10 * h.flee;
+  if (fighter.hex && weight(fighter.hex) >= weight(laid)) return;
+  fighter.hex = laid;
+  const wasting = -(mods.health ?? 0) * scale;
+  if (wasting > 0) fighter.hp = Math.max(1, fighter.hp - Math.round(fighter.maxHp * wasting));
+}
+
+/** The characters of the caster's side a spell on them reaches (0.5.0). */
+function alliesHit(
+  ctx: SimContext,
+  encounter: Encounter,
+  caster: Character,
+  choice: SpellChoice,
+  foeSide: Side,
+): Character[] {
+  if (choice.on === 'party') return partyIn(ctx, encounter, foeSide === 0 ? 1 : 0);
+  const target = choice.target;
+  if (target?.kind === 'character' && !encounter.out[target.id]) {
+    return [ctx.world.characters.get(target.id)!];
+  }
+  return [caster];
+}
+
+/** The characters of a side still in the fight. */
+function partyIn(ctx: SimContext, encounter: Encounter, side: Side): Character[] {
+  return encounter.sides[side].characters
+    .filter((id) => !encounter.out[id])
+    .map((id) => ctx.world.characters.get(id)!);
+}
+
+/** The foes a spell at them reaches: the one aimed at, or all still standing (0.5.0). */
+function foesHit(encounter: Encounter, choice: SpellChoice, foeSide: Side): Slot[] {
+  const standing = enemySlots(encounter, foeSide === 0 ? 1 : 0);
+  if (choice.on === 'foes') return standing;
+  const target = choice.target;
+  if (!target) return [];
+  const slot = standing.find((s) =>
+    target.kind === 'character'
+      ? s.kind === 'character' && s.id === target.id
+      : s.kind === 'creature' &&
+        sameRef(encounter.sides[s.side].creatures[s.index]!.ref, target.ref),
+  );
+  return slot ? [slot] : [];
+}
+
+/** Whether one on either side is still in the fight. */
+function standingIn(encounter: Encounter, who: Combatant): boolean {
+  if (who.kind === 'character') return !encounter.out[who.id];
+  return encounter.sides.some((side) =>
+    side.creatures.some((c) => c.fighter.out === null && sameRef(c.ref, who.ref)),
+  );
+}
+
+/**
+ * A blow that gets through a caster's ward may break the spell they are
+ * casting (0.5.0), the less likely the better they have mastered it.
+ */
+function breakCastings(
+  ctx: SimContext,
+  encounter: Encounter,
+  slots: readonly Slot[],
+  fighters: readonly FighterState[],
+  hpBefore: readonly number[],
+  actions: readonly FightAction[],
+): void {
+  const casting = encounter.casting;
+  if (!casting) return;
+  slots.forEach((slot, i) => {
+    if (slot.kind !== 'character') return;
+    const going = casting[slot.id];
+    if (!going) return;
+    // Felled or fled, they cast nothing more.
+    if (fighters[i]!.out !== null) {
+      delete casting[slot.id];
+      return;
+    }
+    if (fighters[i]!.hp >= hpBefore[i]!) return;
+    const c = ctx.world.characters.get(slot.id)!;
+    const odds = Math.max(0, BREAK_CHANCE - (BREAK_MASTERY * masteryOf(c, going.spell)) / 100);
+    if (!ctx.rng.magic.chance(odds)) return;
+    delete casting[slot.id];
+    const blow = actions.find(
+      (a) => a.kind === 'attack' && a.target === i && a.damage > a.absorbed,
+    );
+    const by = blow?.kind === 'attack' ? combatantOf(encounter, slots[blow.attacker]!) : null;
+    ctx.emit(
+      {
+        type: 'magic.interrupt',
+        data: { characterId: c.id, locationId: encounter.locationId, spell: going.spell, by },
+      },
+      [c.id],
+      encounter.locationId,
+    );
+  });
 }
 
 /** The fight is over. `winner` is the side left standing, or null if nobody is. */
@@ -1090,6 +1373,39 @@ function enemySlots(encounter: Encounter, side: Side): Slot[] {
     if (c.fighter.out === null) slots.push({ kind: 'creature', side: enemy, index });
   });
   return slots;
+}
+
+/** A side's characters still in the fight, as a caster on it sees them (0.5.0). */
+function alliesOf(world: SimContext['world'], encounter: Encounter, side: Side): Ally[] {
+  return encounter.sides[side].characters
+    .filter((id) => !encounter.out[id])
+    .map((id) => {
+      const c = world.characters.get(id)!;
+      return {
+        id,
+        hp: c.hp,
+        maxHp: c.maxHp,
+        warded: (encounter.wards[id] ?? 0) > 0,
+        quickened: Boolean(encounter.quickened[id]),
+        boon: carries(c, 'boon', world.time),
+      };
+    });
+}
+
+/** The foes of a side still standing, as a caster on it sees them. */
+function foesOf(world: SimContext['world'], encounter: Encounter, side: Side): Foe[] {
+  const foes: Foe[] = [];
+  for (const slot of enemySlots(encounter, side)) {
+    const { hp, level } = vitals(world, encounter, slot);
+    if (hp <= 0) continue;
+    const target = combatantOf(encounter, slot);
+    const hexed =
+      slot.kind === 'creature'
+        ? Boolean(encounter.sides[slot.side].creatures[slot.index]!.fighter.hex)
+        : carries(world.characters.get(slot.id)!, 'bane', world.time);
+    foes.push({ target, hp, level, family: familyOf(world, target), hexed });
+  }
+  return foes;
 }
 
 /** Hit points, and a rough level comparable to a creature's, for spell choice. */

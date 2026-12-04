@@ -95,6 +95,8 @@ export function eventTone(event: SimEvent): Mark | null {
     case 'magic.learn':
     case 'magic.kill':
     case 'magic.backlash':
+    case 'magic.backfire':
+    case 'magic.interrupt':
       return 'magic';
     default:
       return null;

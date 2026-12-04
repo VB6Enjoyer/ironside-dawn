@@ -1393,24 +1393,34 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
       const c = h.c(e.data.characterId);
       const spell = spellName(e.data.spell);
       const target: Part = e.data.target ? h.who(e.data.target) : 'the foe';
-      const { outcome, amount, paid } = e.data;
+      const { outcome, amount, paid, on } = e.data;
       if (outcome === 'failure') return [c, `'s ${spell} fizzles out.`];
       // Before 0.3.2 a backlash was a cast with this outcome.
       if (outcome === 'backlash') return backlash(c, spell, paid.health);
       const weak = outcome === 'partial';
+      // On one of their side (0.5.0): named; on themselves, not.
+      const ally: Part[] = e.data.target ? [' on ', h.who(e.data.target)] : [];
       switch (e.data.spell) {
         case 'ember-bolt':
           return weak
             ? [c, "'s Ember Bolt sputters, singeing ", target, ` for ${amount} damage.`]
             : [c, ' hurls an Ember Bolt at ', target, ` for ${amount} damage.`];
         case 'mend-flesh':
-          return [c, ` casts Mend Flesh and heals ${amount}.`];
+          return e.data.target
+            ? [c, ' casts Mend Flesh on ', h.who(e.data.target), `, healing ${amount}.`]
+            : [c, ` casts Mend Flesh and heals ${amount}.`];
         case 'quickening':
+          if (e.data.target) return [c, ' casts Quickening', ...ally, weak ? ', weakly.' : '.'];
           return weak
             ? [c, ' casts Quickening, and moves a little faster.']
             : [c, ' casts Quickening and moves like the wind.'];
         case 'ward-of-ash':
-          return [c, ` raises a Ward of Ash${weak ? ', thin and flickering' : ''} (${amount}).`];
+          return [
+            c,
+            ' raises a Ward of Ash',
+            ...ally,
+            `${weak ? ', thin and flickering' : ''} (${amount}).`,
+          ];
         case 'foxfire':
           return weak
             ? [c, ' calls up a few wisps of Foxfire against ', target, ` for ${amount} damage.`]
@@ -1425,24 +1435,86 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
                 ` for ${amount} damage.`,
               ];
         case 'ofuda-ward':
+          return e.data.target
+            ? [
+                c,
+                ' presses an Ofuda Ward to ',
+                h.who(e.data.target),
+                `'s armor${weak ? ', its ink smudged' : ''} (${amount}).`,
+              ]
+            : [
+                c,
+                ` presses an Ofuda Ward to their armor${weak ? ', its ink smudged' : ''} (${amount}).`,
+              ];
+        case 'rune-of-warding':
           return [
             c,
-            ` presses an Ofuda Ward to their armor${weak ? ', its ink smudged' : ''} (${amount}).`,
+            ' carves a Rune of Warding',
+            ...(e.data.target ? [' for ', h.who(e.data.target)] : []),
+            `${weak ? ', crooked and faint' : ''} (${amount}).`,
           ];
-        case 'rune-of-warding':
-          return [c, ` carves a Rune of Warding${weak ? ', crooked and faint' : ''} (${amount}).`];
       }
-      // Spells from content packs, by what they do.
+      // Any other spell, by what it does and on whom (0.5.0).
+      const whom: Part[] =
+        on === 'party' ? [' over their companions'] : on === 'foes' ? [' at their foes'] : ally;
+      const each = on ? ' each' : '';
       switch (spellDef(e.data.spell).effect.kind) {
         case 'damage':
-          return [c, ` casts ${spell} at `, target, ` for ${amount} damage.`];
+          return on === 'foes'
+            ? [c, ` casts ${spell} at their foes, ${amount} damage to each it can hurt.`]
+            : [c, ` casts ${spell} at `, target, ` for ${amount} damage.`];
         case 'heal':
-          return [c, ` casts ${spell} and heals ${amount}.`];
+          return whom.length > 0
+            ? [c, ` casts ${spell}`, ...whom, `, healing ${amount}${each}.`]
+            : [c, ` casts ${spell} and heals ${amount}.`];
         case 'ward':
-          return [c, ` casts ${spell}${weak ? ', weakly' : ''} (${amount}).`];
+          return [c, ` casts ${spell}`, ...whom, `${weak ? ', weakly' : ''} (${amount}${each}).`];
+        case 'debuff':
+          return [
+            c,
+            ` casts ${spell}`,
+            ...(on === 'foes' ? [' at their foes'] : [' on ', target]),
+            weak ? ', and it barely takes.' : '.',
+          ];
         default:
-          return [c, ` casts ${spell}.`];
+          return [c, ` casts ${spell}`, ...whom, weak ? ', weakly.' : '.'];
       }
+    },
+  ],
+  'magic.backfire': [
+    (e, h) => {
+      const c = h.c(e.data.characterId);
+      const spell = spellName(e.data.spell);
+      const { amount, on } = e.data;
+      const whom: Part[] =
+        on === 'party'
+          ? ['their companions']
+          : e.data.target && e.data.target.kind === 'character'
+            ? [h.who(e.data.target)]
+            : ['them'];
+      switch (spellDef(e.data.spell).effect.kind) {
+        case 'damage':
+          return [c, `'s ${spell} turns back on them, for ${amount} damage.`];
+        case 'heal':
+          return [c, `'s ${spell} goes wrong, opening wounds on `, ...whom, ` (${amount}).`];
+        case 'ward':
+          return [c, `'s ${spell} goes astray, and settles on a foe instead.`];
+        case 'debuff':
+          return [c, `'s ${spell} rebounds on `, on === 'foes' ? 'their companions' : 'them', '.'];
+        case 'stamina':
+          return [c, `'s ${spell} draws the breath out of `, ...whom, '.'];
+        default:
+          return [c, `'s ${spell} sours, and weighs `, ...whom, ' down instead.'];
+      }
+    },
+  ],
+  'magic.interrupt': [
+    (e, h) => {
+      const c = h.c(e.data.characterId);
+      const spell = spellName(e.data.spell);
+      return e.data.by
+        ? [h.who(e.data.by), ' breaks ', c, `'s ${spell} with a blow.`]
+        : [c, ` loses the thread of ${spell} under a blow.`];
     },
   ],
   'social.meet': [

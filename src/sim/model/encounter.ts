@@ -1,4 +1,5 @@
-import type { AffixId, CreatureId } from '../../content';
+import type { AffixId, CreatureId, SpellId } from '../../content';
+import type { Combatant } from './events';
 import type { DelveProgress, LootItem } from './character';
 import type { CharacterId, EncounterId, LocationId } from './ids';
 
@@ -45,6 +46,25 @@ export interface FighterState {
   /** Magical protection that absorbs damage until spent. */
   ward: number;
   out: null | 'dead' | 'fled';
+  /** A spell's bane on a creature for the rest of the fight (0.5.0): characters carry theirs as effects. */
+  hex?: Hex;
+}
+
+/** What a bane does to a creature in a fight (0.5.0): to hit, to defend, and how soon it runs. */
+export interface Hex {
+  readonly attack: number;
+  readonly defense: number;
+  /** Added to the share of hit points below which it flees. */
+  readonly flee: number;
+}
+
+/** A spell being cast over several rounds (0.5.0): high magic takes time, and a blow can break it. */
+export interface Casting {
+  readonly spell: SpellId;
+  readonly target: Combatant | null;
+  readonly on?: 'party' | 'foes';
+  /** Rounds still to go, counting the one in which it goes off. */
+  rounds: number;
 }
 
 export interface EncounterSide {
@@ -85,6 +105,8 @@ export interface Encounter {
   /** Spells in effect for each character in this fight. */
   quickened: Partial<Record<CharacterId, { readonly attack: number; readonly defense: number }>>;
   wards: Partial<Record<CharacterId, number>>;
+  /** Spells being cast over several rounds (0.5.0; absent in fights saved before). */
+  casting?: Partial<Record<CharacterId, Casting>>;
   /** For a delve: whose delve to continue after a won fight. */
   readonly delve: { readonly leaderId: CharacterId; readonly progress: DelveProgress } | null;
   /** Coins and items dropped by slain creatures, claimed by the winners. */

@@ -22,10 +22,15 @@ import { refreshMaxima } from './progress';
  * (`effects-core.ts`) and dropped once over.
  */
 
+/** Aspects counted as a share (0.15 is 15%), weighed tenfold against points. */
+const SHARES = new Set(['health', 'stamina', 'recovery', 'nerve']);
+
 /** How much an effect does now, all its aspects together, for comparing two of a kind. */
 function weight(effect: Effect, now: number): number {
   let total = 0;
-  for (const mod of Object.values(effect.mods)) total += Math.abs(mod ?? 0);
+  for (const [aspect, mod] of Object.entries(effect.mods)) {
+    total += Math.abs(mod ?? 0) * (SHARES.has(aspect) ? 10 : 1);
+  }
   return total * strengthAt(effect, now);
 }
 

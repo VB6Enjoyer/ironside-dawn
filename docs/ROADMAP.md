@@ -1792,7 +1792,13 @@ and checked at release:
    end, from a moment set by mastery. Any spell may backfire, doing the
    opposite of what was meant (about 5%, never zero), besides today's
    backlash. High magic needs casting time and concentration, and a blow can
-   break it.
+   break it. _Done_ (`src/sim/systems/magic.ts`, `src/sim/systems/combat.ts`,
+   measured in `MAGIC-0.5.0.md` §10): every spell cast in a fight is learned
+   and cast, on the caster, an ally, the party, one foe or all foes. Boons and
+   banes are one of each at a time, the stronger winning, and fade from a
+   point set by mastery. A spell that works backfires 2–7% of the time, less
+   the better mastered. A spell with casting time takes rounds, and a wound
+   through the caster's ward may break it.
 
 6. **Casting in battle and in daily life.** Party heals and buffs, debuffs and
    area spells in fights; outside them, healing after a fight, easing fatigue
