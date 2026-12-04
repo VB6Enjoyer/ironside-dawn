@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 
+import { kindSkill, MAGIC_KINDS, spellDef, strongestKind } from '../content';
 import { readSaveFile } from '../host/saved-game';
 import { savedGame } from '../host/views';
 import { DAY } from './core/time';
@@ -14,6 +15,12 @@ import { createSimulation } from './simulation';
  */
 const FIXTURES = new URL('./fixtures/', import.meta.url);
 const fixtures = readdirSync(FIXTURES).filter((f: string) => /^save-.+\.json\.gz$/.test(f));
+
+/** A character as a 0.4.1 save holds them, before magic had kinds. */
+interface OldCharacter {
+  readonly gifted: boolean;
+  readonly skills: { readonly arcana: number };
+}
 
 const open = (name: string) =>
   readSaveFile(gunzipSync(readFileSync(new URL(name, FIXTURES))).toString('utf8'));
@@ -132,6 +139,64 @@ describe('save files from earlier releases', () => {
     }
     expect(sim.world.namedSouls).toEqual([]);
     expect(sim.world.kidnappings).toEqual([]);
+  });
+
+  it('carry the 0.4.1 gifted over as blessed in their culture’s kind, as skilled as before', () => {
+    const raw = JSON.parse(
+      gunzipSync(readFileSync(new URL('save-0.4.1.json.gz', FIXTURES))).toString('utf8'),
+    ) as { game: { world: { world: { characters: { $map: [string, OldCharacter][] } } } } };
+    const before = new Map(raw.game.world.world.characters.$map);
+    const game = open('save-0.4.1.json.gz');
+    const sim = createSimulation({ seed: game.seed, restore: game.world, watch: 'none' });
+    let blessed = 0;
+    for (const c of sim.world.characters.values()) {
+      const old = before.get(c.id)!;
+      expect('gifted' in c).toBe(false);
+      for (const kind of MAGIC_KINDS) expect(c.skills[kindSkill(kind)]).toBeGreaterThanOrEqual(0);
+      expect(c.skills.arcana).toBe(old.skills.arcana);
+      if (!old.gifted) {
+        expect(c.blessing).toBeNull();
+        continue;
+      }
+      blessed++;
+      expect(c.blessing).toBe(strongestKind(c.culture));
+      expect(c.skills[kindSkill(c.blessing!)]).toBeGreaterThanOrEqual(old.skills.arcana);
+      // Every spell they knew, they can still cast as well as they did.
+      for (const spell of c.spells) {
+        expect(c.skills[kindSkill(spellDef(spell).kind)]).toBeGreaterThanOrEqual(old.skills.arcana);
+        expect(c.mastery[spell]?.level).toBe(old.skills.arcana);
+      }
+    }
+    expect(blessed).toBeGreaterThan(0);
+  });
+
+  it('carry a 0.4.2 world on with its souls, its captive and its casters', () => {
+    const raw = JSON.parse(
+      gunzipSync(readFileSync(new URL('save-0.4.2.json.gz', FIXTURES))).toString('utf8'),
+    ) as { game: { world: { world: { characters: { $map: [string, OldCharacter][] } } } } };
+    const before = new Map(raw.game.world.world.characters.$map);
+    const game = open('save-0.4.2.json.gz');
+    expect(game.madeWith).toBe('0.4.2');
+    const sim = createSimulation({ seed: game.seed, restore: game.world, watch: 'none' });
+    const everyone = [...sim.world.characters.values()];
+    // What 0.4.2 carried comes along: the save was made with a place haunted and someone held.
+    expect([...sim.world.locations.values()].some((l) => l.haunted)).toBe(true);
+    expect(sim.world.kidnappings.length).toBeGreaterThan(0);
+    // The gifted are blessed, and every caster, gifted or not, keeps their spells, mastered.
+    const casters = everyone.filter((c) => c.spells.length > 0);
+    expect(casters.some((c) => before.get(c.id)!.gifted)).toBe(true);
+    expect(casters.some((c) => !before.get(c.id)!.gifted)).toBe(true);
+    for (const c of casters) {
+      expect(c.blessing === null).toBe(!before.get(c.id)!.gifted);
+      for (const spell of c.spells) expect(c.mastery[spell]).toBeDefined();
+    }
+    // And they carry on casting under this version's rules.
+    let cast = 0;
+    sim.events.subscribe((e) => {
+      if (e.type === 'magic.cast') cast++;
+    });
+    sim.advance(sim.world.time + 30 * DAY);
+    expect(cast).toBeGreaterThan(0);
   });
 
   it('refuse, saying why, what this version cannot load', () => {

@@ -1,5 +1,5 @@
 import type { RngState } from './core/rng';
-import { GOODS, type ContentPack } from '../content';
+import { GOODS, kindSkill, MAGIC_KINDS, SPELLS, strongestKind, type ContentPack } from '../content';
 import type { World, WorldSettings } from './model';
 
 /**
@@ -10,7 +10,7 @@ import type { World, WorldSettings } from './model';
 
 export const SAVE_FORMAT = 'ironside-dawn/world';
 /** Bump when the world's shape changes in a way old saves can't be read as. */
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 export interface WorldSave {
   readonly format: typeof SAVE_FORMAT;
@@ -91,6 +91,7 @@ const MIGRATIONS: Readonly<Record<number, (save: SaveData) => Record<string, unk
   7: toLastingEffects,
   8: toBeastsAndStorms,
   9: toSouls,
+  10: toFiveKinds,
 };
 
 type Encoded = Record<string, unknown>;
@@ -220,6 +221,41 @@ function toSouls(save: SaveData): Record<string, unknown> {
     l.haunted = false;
   }
   return { ...save, world: { ...world, namedSouls: [], kidnappings: [] } };
+}
+
+/**
+ * 0.5.0: magic comes in five kinds, each with its own skill; arcana is high
+ * magic's. The gifted become blessed in the kind their culture leans to most,
+ * as skilled in it as they were in arcana; anyone who knows a spell of another
+ * kind is as skilled in that kind as they were in arcana. Every spell known
+ * is mastered as far as arcana went. Old events keep telling of the gift as
+ * they did.
+ */
+function toFiveKinds(save: SaveData): Record<string, unknown> {
+  const world = save.world as Encoded;
+  const characters = (world.characters as { $map: [unknown, Encoded][] }).$map;
+  for (const [, c] of characters) {
+    const skills = c.skills as Record<string, number>;
+    const arcana = skills.arcana ?? 0;
+    for (const kind of MAGIC_KINDS) skills[kindSkill(kind)] ??= 0;
+    const blessing = c.gifted ? strongestKind(c.culture as string) : null;
+    c.blessing = blessing;
+    delete c.gifted;
+    if (blessing) {
+      const skill = kindSkill(blessing);
+      skills[skill] = Math.max(skills[skill]!, arcana);
+    }
+    // Mastery is per spell: each known as well as arcana was, cast just now.
+    const mastery: Record<string, { level: number; castAt: number }> = {};
+    for (const spell of SPELLS) {
+      if (!(c.spells as string[]).includes(spell.id)) continue;
+      const skill = kindSkill(spell.kind);
+      skills[skill] = Math.max(skills[skill]!, arcana);
+      mastery[spell.id] = { level: arcana, castAt: world.time as number };
+    }
+    c.mastery = mastery;
+  }
+  return save;
 }
 
 /**

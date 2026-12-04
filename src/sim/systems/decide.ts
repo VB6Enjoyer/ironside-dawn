@@ -1,4 +1,12 @@
-import { CURSES, PASTIMES, type PastimeId } from '../../content';
+import {
+  CURSES,
+  learnPace,
+  MAGIC,
+  PASTIMES,
+  spellDef,
+  type PastimeId,
+  type SpellId,
+} from '../../content';
 import { HOUR } from '../core/time';
 import type { SimContext } from '../context';
 import type {
@@ -19,9 +27,11 @@ import { bountyTowns, isHeld, needsPosse } from './justice';
 import { roleOf } from './progress';
 import { canTrade, wantsToShop } from './shopping';
 import { lairOdds } from './delve';
+import { kindByWay, studyKind } from './mastery';
 import { mustersOf } from './dread';
 import { mythFear } from './myths';
-import { CRUSADE_SIZE, willingRecruits } from './social';
+import { CRUSADE_SIZE, followersOf, willingRecruits } from './social';
+import { chooseDailySpell } from './daily-magic';
 import { findPath, nearbyPlaces } from './roads';
 import type { TravelReason } from './travel';
 
@@ -37,6 +47,13 @@ export type Action =
   | { readonly kind: 'convalesce' }
   | { readonly kind: 'pastime'; readonly pastime: PastimeId }
   | { readonly kind: 'delve' }
+  /** A spell on themselves or their companions: healing, breath, a boon (0.5.0). */
+  | {
+      readonly kind: 'cast';
+      readonly spell: SpellId;
+      readonly targetId: CharacterId | null;
+      readonly party: boolean;
+    }
   /** A crime by day in town, or making a nearby town's farms pay (0.3.0). */
   | { readonly kind: 'crime'; readonly crime: DayCrime | 'extortion' }
   | {
@@ -94,6 +111,8 @@ const RESTLESS = 0.3;
 const HUNTS_CONSIDERED = 2;
 /** Hours on the road that halve a destination's appeal. */
 const DISTANCE_HALVING_HOURS = 30;
+/** The plain appeal of mending by magic over waiting for rest to do it (0.5.0). */
+const CAST_APPEAL = 0.8;
 
 export function decideAt(ctx: SimContext, character: Character, here: Location): Decision | null {
   const options = optionsAt(ctx, character, here);
@@ -288,10 +307,47 @@ function optionsAt(ctx: SimContext, character: Character, here: Location): Optio
     }
   }
 
+  // A spell on themselves or their companions, if one is worth its cost (0.5.0).
+  const spell = castOption(ctx, character);
+  if (spell) options.push(spell);
+
   // The road: journeys and hunts, as planned a little while ago if nothing has changed.
   const road = roadOptions(ctx, character, here, recovering, loot, health);
   for (let i = 0; i < road.length; i++) options.push(road[i]!);
   return options;
+}
+
+/** A boon cast out of a fight that speeds mending or breath, worth something even at rest. */
+function restBoon(id: SpellId): boolean {
+  const spell = spellDef(id);
+  const effect = spell.effect;
+  return (
+    spell.used !== 'battle' &&
+    effect.kind === 'buff' &&
+    ('recovery' in effect.mods || 'stamina' in effect.mods)
+  );
+}
+
+/** Casting on themselves and their companions at hand, as one choice among the day's (0.5.0). */
+function castOption(ctx: SimContext, character: Character): Option | null {
+  if (!character.spells.some((id) => spellDef(id).used !== 'battle')) return null;
+  const atHand = followersOf(ctx, character);
+  // Nothing to cast at rest for the whole and rested, but a boon to mend or breathe faster.
+  const wanting = (p: Character) => p.hp < p.maxHp || p.stamina < p.maxStamina;
+  if (!wanting(character) && !atHand.some(wanting) && !character.spells.some(restBoon)) {
+    return null;
+  }
+  const choice = chooseDailySpell(ctx, character, atHand, 'rest');
+  if (!choice) return null;
+  return {
+    action: {
+      kind: 'cast',
+      spell: choice.spell,
+      targetId: choice.target?.id ?? null,
+      party: choice.party,
+    },
+    terms: [{ value: CAST_APPEAL + choice.value, motive: DRIVE.health }],
+  };
 }
 
 /** How long someone's weighing of the road holds while they stay in one place. */
@@ -639,14 +695,19 @@ function addPastimeTerms(terms: Term[], character: Character, pastime: PastimeId
           0.06 * traits.compassion +
           0.1 * character.faith +
           (shaken ? 0.1 : 0) +
-          (cursed ? 0.4 : 0),
+          (cursed ? 0.4 : 0) +
+          // Devotion is how divine magic grows (0.5.0).
+          (kindByWay(character, 'devotion') ? 0.1 : 0),
         motive: null,
       });
       return;
     }
     case 'study': {
-      // Books are hard going: worth it for the gifted, now and then for the clever.
-      const aptitude = character.gifted ? 0.3 : 0.15;
+      // Books are hard going: worth it for the blessed, now and then for the
+      // clever; a culture's leaning draws its people to their kind (0.5.0).
+      const kind = studyKind(character);
+      const pace = kind ? learnPace(character.culture, kind) / MAGIC[kind].ease : 0;
+      const aptitude = (character.blessing ? 0.3 : 0.15) * pace;
       terms.push({ value: aptitude * (0.5 + traits.curiosity) - STUDY_EFFORT, motive: null });
       return;
     }
@@ -675,9 +736,9 @@ function pastimesAt(location: Location, character: Character): readonly PastimeI
   return list;
 }
 
-/** Only the gifted, or the unusually clever or spiritual, take up the arcane. */
+/** Only the blessed, or the unusually clever or spiritual, take up the arcane. */
 function canStudy(character: Character): boolean {
-  return character.gifted || character.stats.wits >= 14 || character.stats.spirit >= 14;
+  return character.blessing !== null || character.stats.wits >= 14 || character.stats.spirit >= 14;
 }
 
 /** Everything in the pack except legendary items, which adventurers keep. */

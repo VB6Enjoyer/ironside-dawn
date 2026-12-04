@@ -8,6 +8,32 @@ The public notes players see under "What's new" are kept in `src/ui/releases.ts`
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-04
+
+### Added
+
+- The magic audit (`tools/magic-audit.ts`) reports what 0.5.0 changes: who holds magic by culture, casts by target and in or out of a fight, how many spells each caster knows, what casts cost, and how many casters of each kind each world has.
+- Five kinds of magic (`src/content/magic.ts`): high, divine, druidic, dark and low, each with its own skill, which the character card lists (`src/text/items.ts`). Each culture leans to its own kinds: the sylvan to druidic, the deephold to low and high, the grave and infernal to dark, and so on. Its people are likelier to be blessed in those kinds, to take them up, and to learn them quickly (`src/sim/systems/magic.ts`, `src/sim/systems/behavior.ts`, `src/sim/systems/decide.ts`). Each spell belongs to a kind and is learned and cast with that kind's skill. Divine magic needs a divine blessing, or strong faith and a spiritual nature. Nobody holds both holy and dark, and the grave and infernal never hold divine. The magic audit reports magic by kind.
+- Ways to learn magic, and mastery (`src/sim/systems/mastery.ts`). Each kind is learned its own way:
+  - high magic only by study at an academy, slowly, faster with wits and spirit;
+  - divine by devotion at a shrine, for the divinely blessed or the deeply faithful and spiritual, and only while clean of crime and sin;
+  - druidic by study or by a bond with nature, foraging and hunting in the wilds;
+  - dark by study;
+  - low by folk learning at the tavern.
+
+  Learning by nature or folk ways goes only so far without a blessing. A long-lived scholar deep in one kind turns to a second. Each spell now has its own mastery, which sets how well it is cast, what it costs and how strong it is. Study and devotion bring a spell up to half mastery; the rest comes only from casting it. Every spell known slows the mastery of all of them, and a spell left uncast for over a year slips. The magic audit reports mastery by caster's age.
+
+- The spell list (`src/content/spells.ts`, `docs/SPELLS-0.5.0.md`): 41 spells across the five kinds. Every kind has common spells, and cultures have their own: Song of Leaves and Heartwood for the sylvan, Harae for the japonic, Oath Rune for the norse, Forge-Luck for the deephold, Spirit of the Herd for the steppe, Bone Ward for the grave and Hellfire for the infernal. Every culture leaning to a kind has a first spell of it at skill 20 or below. Each spell says whom it is cast on, how long it lasts, what it costs, and, for high magic, how long it takes to cast. Divine, druidic and dark spells leave lasting costs on the caster: weary, sapped and withered (`src/content/effects.ts`). Smite the Unholy strikes the undead and demons twice as hard, and Drain Life heals its caster. Content packs' spells may use the new targets and effects.
+- Magic in daily life (`src/sim/systems/daily-magic.ts`). Spells cast out of a fight are learned and cast: a party's casters lay boons that last hours on them going into a delve, heal them after a won fight, and ease the weary at each stop on the road (`src/sim/systems/delve.ts`, `src/sim/systems/combat.ts`, `src/sim/systems/travel.ts`). Anyone hurt or spent may choose to cast on themselves and their companions rather than wait for rest (`src/sim/systems/decide.ts`). No spell cast out of a fight can kill its caster. The magic audit looks at a different hour each month, and reports casters carrying a cost and adventurers under a boon (`tools/magic-audit.ts`).
+- Spells on others (`src/sim/systems/magic.ts`, `src/sim/systems/combat.ts`). Casters heal, ward and quicken whichever of their side needs it most, cast over their whole party, lay banes on a foe, and strike all foes at once, and they strike a sturdy foe with a spell whenever it outdoes a swing of their weapon. Boons and banes are one of each at a time, the stronger winning, and fade before they end, later the better the spell is mastered (`src/content/effects.ts`). A creature under a bane hits and defends worse and flees sooner. Any spell that works may backfire, 2% to 7% of the time by mastery: a bolt strikes its caster, a heal wounds, a ward falls on a foe. High magic's casting time takes rounds, and a wound can break the spell. The log tells of backfires and broken spells (`src/text/describe.ts`), and the magic audit counts both and casts by target (`tools/magic-audit.ts`).
+- Magic seen and told. Each kind of magic has its own colour, and every spell and blessing is drawn in it in the log, the character card and life stories (`src/text/describe.ts`, `src/ui/components/Prose.tsx`, `src/ui/styles.css`). The character card lists each spell with its mastery (`src/ui/components/CharacterCard.tsx`). Life stories name the kinds a character casts, the spells they learned and those they mastered (`src/text/biography.ts`). Great spells and backfires that wound go to the chronicle (`src/sim/systems/magic.ts`), and a smite is told as dealt, doubled on the undead and demons.
+
+### Changed
+
+- The gift for magic becomes a blessing in one kind (`src/sim/gen/people.ts`): humans 7.5%, elves 20%, centaurs 4% and dwarves 3% are born blessed, in a kind drawn by their culture, and half the children of the blessed share their parent's blessing. The log, character card and life stories say which kind (`src/text/describe.ts`, `src/ui/components/CharacterCard.tsx`, `src/text/biography.ts`); old events still tell of the gift. Arcana becomes high magic's skill.
+- Saves move to version 11 for the five kinds and mastery (`src/sim/save.ts`): the gifted of older saves become blessed in their culture's strongest kind, and keep their skill and mastery for every spell they knew, and a 0.4.2 save is kept as a test fixture (`src/sim/fixtures/save-0.4.2.json.gz`).
+- Worlds turn out differently from their seed than in 0.4.2 (`src/host/version.ts`).
+
 ## [0.4.2] - 2026-12-03
 
 ### Added
@@ -187,7 +213,8 @@ The public notes players see under "What's new" are kept in `src/ui/releases.ts`
 
 - The first release: procedural worlds with their people, markets, generations, cultures and myths; the observatory to watch them; world settings, content packs, saves and links; and the desktop app. How it was built is told phase by phase in `docs/ROADMAP.md`.
 
-[Unreleased]: https://github.com/VB6Enjoyer/ironside-dawn/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/VB6Enjoyer/ironside-dawn/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/VB6Enjoyer/ironside-dawn/compare/v0.4.2...v0.5.0
 [0.4.2]: https://github.com/VB6Enjoyer/ironside-dawn/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/VB6Enjoyer/ironside-dawn/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/VB6Enjoyer/ironside-dawn/compare/v0.3.2...v0.4.0

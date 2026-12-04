@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { PASTIMES, STARTER_MAP } from '../content';
+import { PASTIMES, spellDef, STARTER_MAP, type SpellId } from '../content';
 import {
   createSimulation,
   DAY,
@@ -61,6 +61,22 @@ const RARE: Record<string, (a: CharacterId, b: CharacterId) => object> = {
     locationId: where,
     spell: 'ember-bolt',
     foe: { species: 'troll', affix: null, ordinal: 0 },
+  }),
+  'magic.backfire': (a) => ({
+    characterId: a,
+    locationId: where,
+    spell: 'mercy',
+    outcome: 'backfire',
+    target: null,
+    on: 'party',
+    amount: 4,
+    paid: { stamina: 3, health: 0, drained: null, dizzy: false },
+  }),
+  'magic.interrupt': (a) => ({
+    characterId: a,
+    locationId: where,
+    spell: 'starfire-lance',
+    by: { kind: 'creature', ref: { species: 'troll', affix: null, ordinal: 0 } },
   }),
   'social.rival': (a, b) => ({ characterId: a, locationId: where, otherId: b }),
   'party.leave': (a, b) => ({ characterId: a, locationId: where, leaderId: b, reason: 'quarrel' }),
@@ -410,23 +426,50 @@ describe('words', () => {
     expect(condition(5, 28)).toBe('badly wounded');
   });
 
-  it('tells of the gift for magic at a birth or an arrival, marked', () => {
+  it('colors each spell by its kind of magic', () => {
+    const casts = events.filter((e) => e.type.startsWith('magic.') && 'spell' in e.data);
+    expect(casts.length).toBeGreaterThan(0);
+    for (const e of casts) {
+      const spell = spellDef((e.data as { spell: SpellId }).spell);
+      const segments = describeEvent(e, names);
+      expect(
+        segments.some((s) => 'kind' in s && s.kind === spell.kind && s.text === spell.name),
+        toPlainText(segments),
+      ).toBe(true);
+    }
+  });
+
+  it('tells of a blessing in magic at a birth or an arrival, colored by its kind', () => {
     const [a, b] = [...sim.world.characters.keys()] as [CharacterId, CharacterId];
     const at = { id: 1, t: 0, importance: 0, actors: [a], locationId: null };
     const born = {
       ...at,
       type: 'family.birth',
-      data: { characterId: a, locationId: where, parentIds: [a, b], gifted: true },
+      data: { characterId: a, locationId: where, parentIds: [a, b], blessing: 'druidic' },
     } as SimEvent;
     const came = {
       ...at,
       type: 'character.introduced',
+      data: { characterId: a, homeId: where, newcomer: true, blessing: 'low' },
+    } as SimEvent;
+    // Events from before 0.5.0 tell of the gift as they did.
+    const old = {
+      ...came,
       data: { characterId: a, homeId: where, newcomer: true, gifted: true },
     } as SimEvent;
-    for (const event of [born, came]) {
+    // A blessing is colored by its kind; the old gift is marked as magic.
+    for (const [event, told, kind] of [
+      [born, /born blessed in druidic magic/, 'druidic'],
+      [came, /born blessed in low magic/, 'low'],
+      [old, /gift for magic/, null],
+    ] as const) {
       const segments = describeEvent(event, names);
       expect(
-        segments.some((s) => 'mark' in s && s.mark === 'magic' && /gift for magic/.test(s.text)),
+        segments.some((s) =>
+          kind
+            ? 'kind' in s && s.kind === kind && told.test(s.text)
+            : 'mark' in s && s.mark === 'magic' && told.test(s.text),
+        ),
       ).toBe(true);
       expect(toPlainText(segments)).toMatch(/^[A-Z][^]*[.]$/);
     }
@@ -434,7 +477,7 @@ describe('words', () => {
       ...born,
       data: { characterId: a, locationId: where, parentIds: [a, b] },
     } as SimEvent;
-    expect(text(plain)).not.toMatch(/gift/);
+    expect(text(plain)).not.toMatch(/gift|blessed/);
   });
 
   it('refers to characters by name in every fight line', () => {

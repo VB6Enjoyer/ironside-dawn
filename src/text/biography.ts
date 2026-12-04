@@ -1,4 +1,13 @@
-import { creatureDef, LANGUAGES, SICKNESSES, type CreatureId, type LanguageId } from '../content';
+import {
+  creatureDef,
+  LANGUAGES,
+  MAGIC,
+  MAGIC_KINDS,
+  SICKNESSES,
+  spellDef,
+  type CreatureId,
+  type LanguageId,
+} from '../content';
 import {
   toCalendar,
   type Character,
@@ -11,17 +20,22 @@ import {
   type SimEvent,
 } from '../sim';
 import { seasonName } from './calendar';
-import { GIFT_BORN, type Segment } from './describe';
-
-/** The gift, for one born to it in the world (0.3.2). */
-const GIFT_FAMILY: Segment = { text: 'family gift for magic', mark: 'magic' };
+import { blessedBorn, spellPart, type Segment } from './describe';
 import { faithWord, type FaithWord } from '../sim';
-import { spellName } from './items';
 import { chargesPhrase, EXECUTED, SENTENCED_TO, withMeans } from './justice';
 import { personalitySummary } from './mind';
 import { allyKind } from './beasts';
 import { SPECIES_NAMES, type NameResolver } from './names';
 import { aCreature, article, capitalize, countWord, listOf, TRAP_NAMES } from './words';
+
+/** Mastery at which a life story says a spell was mastered (0.5.0). */
+const MASTERED = 75;
+
+/** A blessing, for one born to it in the world (0.3.2, 0.5.0). */
+function familyBlessing(c: Character): Segment[] {
+  if (!c.blessing) return [];
+  return [{ text: ', blessed in ' }, { text: MAGIC[c.blessing].name, kind: c.blessing }];
+}
 
 /**
  * A life story in a few paragraphs, for the profile page (ROADMAP.md
@@ -80,7 +94,7 @@ export function causeOfDeath(cause: DeathCause, names: NameResolver): Segment[] 
     case 'trap':
       return [{ text: `killed by ${article(TRAP_NAMES[cause.trap])} ${TRAP_NAMES[cause.trap]}` }];
     case 'magic':
-      return [{ text: `killed by their own backfiring ${spellName(cause.spell)}` }];
+      return [{ text: 'killed by their own backfiring ' }, spellPart(cause.spell)];
     case 'age':
       return [{ text: `of old age, ${cause.age} years old` }];
     case 'illness':
@@ -167,7 +181,7 @@ export function biography(
       ...(legendary.length > 0
         ? [{ text: ', of whom ' }, ...people(legendary, names), { text: ' is remembered in song' }]
         : []),
-      ...(c.gifted ? [{ text: ', with the ' }, GIFT_FAMILY] : []),
+      ...familyBlessing(c),
       { text: `.${calledThem}` },
     ]);
   } else {
@@ -177,7 +191,7 @@ export function biography(
       {
         text: `, who took up the ${c.calling === 'merchant' ? "merchant's" : "adventurer's"} life in ${whenIn(c.arrivedAt)}`,
       },
-      ...(c.gifted ? [{ text: ', ' }, GIFT_BORN] : []),
+      ...(c.blessing ? [{ text: ', ' }, blessedBorn(c.blessing)!] : []),
       { text: `.${calledThem}` },
     ]);
   }
@@ -250,13 +264,26 @@ export function biography(
     });
   }
   if (c.spells.length > 0) {
-    sentence.push({ text: ' They learned to cast ' });
-    c.spells.forEach((spell, i) => {
+    // The kinds they cast, the spells they learned, and those they mastered (0.5.0).
+    const kinds = MAGIC_KINDS.filter((kind) => c.spells.some((id) => spellDef(id).kind === kind));
+    sentence.push({ text: ' A caster of ' });
+    kinds.forEach((kind, i) => {
       sentence.push(
-        { text: spellName(spell), mark: 'magic' },
-        { text: listGlue(i, c.spells.length) },
+        { text: MAGIC[kind].name.replace(/ magic$/, ''), kind },
+        { text: listGlue(i, kinds.length) },
       );
     });
+    sentence.push({ text: ' magic, they learned to cast ' });
+    c.spells.forEach((spell, i) => {
+      sentence.push(spellPart(spell), { text: listGlue(i, c.spells.length) });
+    });
+    const mastered = c.spells.filter((id) => (c.mastery[id]?.level ?? 0) >= MASTERED);
+    if (mastered.length > 0) {
+      sentence.push({ text: ', and mastered ' });
+      mastered.forEach((spell, i) => {
+        sentence.push(spellPart(spell), { text: listGlue(i, mastered.length) });
+      });
+    }
     sentence.push({ text: '.' });
   }
   if (c.calling !== 'merchant') paragraphs.push(sentence);

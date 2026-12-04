@@ -24,7 +24,7 @@ describe('world settings', () => {
   it('make the gift commoner or rarer', () => {
     const gifted = (magic: 'rare' | 'common') => {
       const sim = createSimulation({ seed: 'magic', characterCount: 200, settings: { magic } });
-      return [...sim.world.characters.values()].filter((c) => c.gifted).length;
+      return [...sim.world.characters.values()].filter((c) => c.blessing).length;
     };
     expect(gifted('common')).toBeGreaterThan(gifted('rare') * 2);
   });

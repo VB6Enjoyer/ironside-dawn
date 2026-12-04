@@ -849,6 +849,57 @@ taken"; decisions and the baseline in `BODY-AND-SOUL-0.4.md`):_
 - **Saves**: version 10 (`toSouls`): no souls anywhere, nothing haunted, no
   lich fed, nobody held. A 0.4.1 save is kept as a fixture.
 
+### 4.18 Magic of five kinds (0.5.0)
+
+_As built (0.5.0, ROADMAP.md "0.5.0 — The Magic Update: the five kinds";
+decisions, measurements and the baseline in `MAGIC-0.5.0.md`, the spell list
+in `SPELLS-0.5.0.md`):_
+
+- **Kinds** (`content/magic.ts`). `MAGIC_KINDS` (high, divine, druidic, dark,
+  low), each with its skill (`kindSkill`: arcana for high) and how it is come
+  by. `affinitiesOf` gives each culture's leaning to each kind, which weighs
+  blessings at birth, what is taken up and how fast it is learned
+  (`learnPace`). `opposed` keeps divine and dark apart. A character's
+  `blessing` is one kind or none, drawn from their culture at birth, and half
+  the children of the blessed share it.
+- **Spells** (`content/spells.ts`). Each has a kind, a culture (or generic), a
+  target (self, an ally, the party, a foe, all foes), an effect, how long it
+  lasts, its costs, including a lasting cost (`content/effects.ts`: weary,
+  sapped, withered), the skill it needs, its casting time, and whether it is
+  cast in battle, out of one or both. Content packs may add spells.
+- **Learning and mastery** (`systems/mastery.ts`). `learnByWay` turns hours of
+  study (an academy), devotion (a shrine, for the blessed or the faithful and
+  clean), nature (the wilds) or folk learning (the tavern) into skill in a
+  kind, and `learnSpells` (`systems/magic.ts`) teaches every spell the skill
+  allows. `Character.mastery` holds each spell's mastery, 0 to 100, and when
+  it was last cast: study brings it to `PASSIVE_CAP`, casting the rest
+  (`honeByCasting`), slower the more spells known, and `wearDisused` lets an
+  uncast spell slip after a year.
+- **Casting** (`systems/magic.ts`). `cast` rolls the outcome (success,
+  partial, failure, backlash; a working spell may backfire), pays the costs,
+  practises the kind and hones the spell, and emits the event, as Notable when
+  the spell is great or a backfire wounds (`SimContext.emit` takes an
+  importance beside the type's default). `chooseSpell` weighs each spell in a
+  fight by its odds and what it would do, against its costs (`spellCost`) and
+  a swing of the weapon; damage counts as many swings as it deals, or as
+  finishing a foe. In a fight (`systems/combat.ts`) a spell may be cast on an
+  ally, over the party or at all foes; boons and banes are `Effect`s, one of
+  each at a time (`systems/effects.ts`), a creature's bane is its
+  `FighterState.hex`, and a spell with casting time waits in
+  `Encounter.casting` until it goes off, unless a blow breaks it.
+- **Daily magic** (`systems/daily-magic.ts`). `tendParty` lets a party's
+  casters cast at the moments they share (going into a delve, after a won
+  fight, at a stop on the road), and the `cast` action (`systems/decide.ts`)
+  lets anyone hurt or spent cast instead of resting. `chooseDailySpell` never
+  picks a spell that might kill its caster.
+- **Told** (`text/describe.ts`, `text/biography.ts`). `spellPart` is a spell's
+  name as a segment coloured by its kind; the card lists spells with their
+  mastery.
+- **Saves**: version 11 (`toFiveKinds`): the gifted become blessed in their
+  culture's strongest kind, with their arcana as its skill; arcana becomes
+  high magic's skill; and every spell known is kept, mastered as well as
+  their arcana was. A 0.4.2 save is kept as a fixture.
+
 ---
 
 ## 5. UI ↔ simulation boundary

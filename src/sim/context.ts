@@ -1,5 +1,5 @@
 import type { Rng } from './core/rng';
-import type { EntityId, EventBody, LocationId, World } from './model';
+import type { EntityId, EventBody, Importance, LocationId, World } from './model';
 
 /** What a system gets to work with while handling a job. */
 export interface SimContext {
@@ -19,6 +19,14 @@ export interface SimContext {
     readonly outlaws: Rng;
     readonly markets: Rng;
   };
-  /** Reports an event. Detail events nobody is watching are skipped (see `Watch`). */
-  emit(body: EventBody, actors: readonly EntityId[], locationId: LocationId | null): void;
+  /**
+   * Reports an event. Detail events nobody is watching are skipped (see
+   * `Watch`). `importance` raises one above its type's (0.5.0): a great spell.
+   */
+  emit(
+    body: EventBody,
+    actors: readonly EntityId[],
+    locationId: LocationId | null,
+    importance?: Importance,
+  ): void;
 }

@@ -54,6 +54,7 @@ function storyCharacter(): Character {
     goldEarned: 0,
     deeds: [{ kind: 'cured', at: 2 * YEAR, since: YEAR, moons: 3, kills: 1 }],
     spells: [],
+    mastery: {},
     opinions: {},
     memories: [],
     allies: [grip],
@@ -66,7 +67,7 @@ function storyCharacter(): Character {
     languages: {},
     death: null,
     occupation: null,
-    gifted: false,
+    blessing: null,
     soulsFed: 0,
   } as unknown as Character;
 }

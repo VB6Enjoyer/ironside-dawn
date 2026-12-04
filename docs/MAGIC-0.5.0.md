@@ -1,10 +1,14 @@
 # Magic overhaul (0.5.0): working notes
 
-A temporary working document for 0.5.0, the magic update. It records how
-magic works today and what is wrong with it, and the design for what replaces
-it, in full. The plan in steps is in `ROADMAP.md` (0.5.0). When 0.5.0 ships,
-what was built moves into `WORLD.md` §4 and `ARCHITECTURE.md`, and this file
-is retired.
+> **0.5.0 shipped (2026-12-04).** What it built is in `ARCHITECTURE.md` §4.18
+> and `WORLD.md` §4. This file stays open for 0.5.1 and 0.5.2, and is retired
+> with 0.5.2.
+
+A temporary working document for the magic update, 0.5.0 to 0.5.2. It
+records how magic worked before and what was wrong with it, and the design
+for what replaces it, in full. The plan in steps is in `ROADMAP.md`. When
+0.5.2 ships, what was built moves into `WORLD.md` §4 and `ARCHITECTURE.md`,
+and this file is retired.
 
 **Scope.** Magic was first planned as 0.4.0. It moved to 0.5.0 so that the
 systems it rests on come first, each useful on its own: 0.3.2 makes today's
@@ -502,9 +506,64 @@ newcomers, or a closed-world setting), check this again.
   ordinary fighters, and a beast form swaps the caster's fighting numbers for
   a while. (The mechanisms are built in 0.4.1.)
 
+### Third round (2026-12-03)
+
+The last open questions, and seven that came up once 0.4 was built, settled
+with the split into three releases.
+
+- **Which kind a blessing is:** the chance of a blessing is by people, and its
+  kind is drawn from the culture's affinities (a blessed elf is most likely
+  druidic). The dread and bosses are apart from it.
+- **What an affinity does:** it makes someone likelier to take up a kind
+  (study it, seek it out), quicker to learn it, and likelier to be blessed in
+  it.
+- **How many blessings:** at most one at birth; any number of kinds may be
+  learned later, never both holy and dark.
+- **Backlash and backfire:** both kept, backfire the rarer.
+- **The spell list for each kind** is drafted in 0.5.0, with costs and
+  durations, and reviewed before it is built.
+- **Today's mages:** the gifted become blessed in the kind their culture leans
+  to; the arcana skill becomes high magic; the spells they know keep working
+  under their new kinds. Old saves load so.
+- **Dark magic and lingering souls (0.4.2):** a dark caster can feed on the
+  souls lingering at a place, emptying it, so haunted places become dark
+  mages' feeding grounds; they also take the souls of those they kill.
+  Feeding on a haunting is a dark act, counted toward shunning if known.
+- **Summoned beasts:** a temporary ally (0.4.1's allies), fighting for the
+  spell's duration, then gone; one at a time, beside a kept hound or hawk.
+- **Druids' weather:** calm, fog and downpour over one place (0.4.1's local
+  weather), local and costly; gloom stays the dread's, and storms stay
+  natural for now.
+- **Magic and the werewolf's curse (0.4.1):** divine magic can cure it as a
+  priest does, by the caster's power and the afflicted's faith, with the same
+  limits (harder after three moons, never after a year); low magic can try,
+  and seldom succeeds.
+- **Sacrifice through kidnapping (0.4.2):** a dark mage uses the same
+  machinery but asks no ransom: the captive is held a few days, then
+  sacrificed (a murder), unless rescued or escaped; the soul feeds them,
+  worth more for an adventurer, a mage, a divine mage.
+
+#### Three releases
+
+0.5.0 is split into three releases, each playable and released on its own,
+built on one branch and sent to `main` in one release pull request, as 0.4
+was; each keeps large worlds no more than about 10% slower than the release
+before.
+
+- **0.5.0, the five kinds:** who holds each kind, learning and mastery, the
+  spell list, effects and costs, and casting on others, in battle and in
+  daily life.
+- **0.5.1, magic in the world:** the townsfolk's low magic, curses laid and
+  lifted by magic, cures (sickness, the werewolf's curse), summoned beasts,
+  beast forms, druids' weather, and the trades' better magic.
+- **0.5.2, holy and dark:** shunning dark casters, dark magic fed by souls and
+  sacrifice, divine power and sin, holy and dark at odds, divine casters
+  against the dread, illusions and outlaws, and creatures that cast.
+
 ## 5. Open questions
 
-What is left, with how it was read until decided otherwise.
+All settled (§4, third round). The questions below are kept as they were read
+before they were settled.
 
 - **Which kind a blessing is.** Read as: the chance of a blessing is by people
   (second round), and its kind is drawn by the culture's affinities (so a
@@ -519,4 +578,290 @@ What is left, with how it was read until decided otherwise.
   and burns) and the new backfire (the opposite effect) are both kept, or
   backfire replaces backlash. Read as: both kept, backfire the rarer.
 - **The spell list for each kind.** To be drafted at step 4, with costs and
-  durations, and reviewed before it is built.
+  durations, and reviewed before it is built. (Settled: drafted in 0.5.0,
+  reviewed before it is built.)
+
+## 6. The baseline for 0.5.0
+
+Magic as 0.4.2 leaves it, before any of 0.5.0's systems:
+`npm run audit:magic` for eight 20-adventurer worlds over 30 years and four
+200-adventurer worlds over 10 years.
+
+|                                                            | 8 × 20, 30 years             | 4 × 200, 10 years           |
+| ---------------------------------------------------------- | ---------------------------- | --------------------------- |
+| Gifted, by people: human / elf / dwarf / centaur           | 6.0% / 18.0% / 3.9% / 9.6%   | 3.8% / 17.1% / 2.1% / 10.6% |
+| Casters, by culture: sylvan / norse                        | 27% / 16% of those who lived | 20% / 15%                   |
+| Casters, by culture: steppe / generic / deephold / japonic | 9% / 10% / 9% / 6%           | 9% / 6% / 2% / 5%           |
+| Casters among the living adventurers, at a look            | 2–7 of 20                    | 15–32 of 197                |
+| Casters who learned by study, not the gift                 | 31 of 89                     | 61 of 188                   |
+| Fights with a spell cast                                   | 5–24%                        | 6–8%                        |
+| Casts by the three busiest casters, in a world             | 54–92%                       | 22–77%                      |
+| Casts on a creature / on themselves / on a person          | 41,027 / 16,589 / 17         | 7,934 / 2,780 / 76          |
+| Casts outside a fight                                      | none                         | none                        |
+| Spells known: one / two / three / four or more             | 9 / 7 / 12 / 61 casters      | 32 / 29 / 16 / 111          |
+| Casts that drew blood / left the caster dizzy / drained    | 11% / 74% / 5%               |                             |
+| Ember Bolt's share of all casts                            | 63%                          | 61%                         |
+| Living casters' arcana at the end, median                  | 85                           | 64                          |
+
+What it means for 0.5.0:
+
+- **Magic belongs to a few.** In most small worlds three casters cast most of
+  the spells, and Ember Bolt is three casts in five: the kinds and the spell
+  list must spread magic over more people and more spells.
+- **Nobody casts on anyone else, or outside a fight:** both start at nothing.
+- **Mastery is already near the top:** half the living casters have arcana of
+  85 or more after thirty years, and most know four spells or more. Per-spell
+  mastery, and breadth costing depth, will pull that down on purpose.
+- **Costs are felt in the moment and gone in minutes:** three casts in four
+  leave the caster dizzy, but no caster is ever found carrying a cost at a
+  monthly look. Costs lasting as long as the effect will change that.
+- **The sylvan and the norse already lead** (elves by the gift, the norse by
+  their runes), close to the affinities settled for them.
+
+## 7. After the five kinds (0.5.0 step 2)
+
+The same eight 20-adventurer worlds over 30 years, once magic had its five
+kinds and the blessings were drawn by culture:
+
+|                                                          | Baseline                   | Step 2                                                                 |
+| -------------------------------------------------------- | -------------------------- | ---------------------------------------------------------------------- |
+| Blessed (gifted), by people: human / elf / dwarf / cent. | 6.0% / 18.0% / 3.9% / 9.6% | 9.2% / 20.4% / 3.9% / 3.6%                                             |
+| Casters who ever lived                                   | 89                         | 36                                                                     |
+| Blessed / holding any skill, by kind                     | (one kind)                 | high 11 / 35, divine 14 / 14, druidic 24 / 58, dark 3 / 3, low 13 / 27 |
+| Casts by kind: high / divine / druidic / low             | all high but a few         | 53% / 21% / 15% / 11%                                                  |
+| Ember Bolt's share of all casts                          | 63%                        | 43%                                                                    |
+| Living casters' best skill at the end, median            | 85                         | 74                                                                     |
+
+- **Fewer casters, for now.** Most of the blessed are blessed in a kind that
+  has no spell for their culture yet: a sylvan blessed in druidic magic has
+  nothing to learn until step 4's spell list, so sylvan casters fell from 27%
+  of those who lived to under 3%. A year of one world may now see no magic at
+  all, so the event-text test samples `magic.cast`, `magic.learn` and
+  `magic.backlash` (`src/text/describe.test.ts`) until step 4, which must
+  take those samples out again and bring casters back above the baseline.
+- **Already spread wider.** Casts are no longer nearly all high magic, and
+  Ember Bolt's share fell from 63% to 43%.
+
+## 8. Ways to learn, and mastery (0.5.0 step 3)
+
+The same eight worlds, with the ways to learn and per-spell mastery.
+
+**The first try let divine magic run wild.** With faith of 0.6 enough to
+hold it, devotion at the shrines made 506 people divine casters-to-be, and
+over half of the japonic and norse who ever lived cast: most people believe
+(median faith is about 0.9 everywhere but among the sylvan, the steppe and
+the dead). Unblessed divine magic now needs faith of 0.9 _and_ a spiritual
+nature (spirit 14 or more), and folk learning and a bond with nature take
+someone only so far (35 and 50 skill) unless they are blessed in the kind.
+
+|                                                  | Step 2                | Step 3                |
+| ------------------------------------------------ | --------------------- | --------------------- |
+| Casters who ever lived                           | 36                    | about 37              |
+| Holding any skill: high / divine / druidic / low | 35 / 14 / 58 / 27     | 16 / 30 / 234 / 185   |
+| ... of them not blessed in the kind              |                       | 9 / 12 / 210 / 164    |
+| Casts by kind: high / divine / druidic / low     | 53% / 21% / 15% / 11% | 27% / 25% / 22% / 26% |
+| Spells living casters know: mastery up to 50     |                       | 61%                   |
+| ... 51 to 74 / 75 and up                         |                       | 22% / 17%             |
+| Best spell's mastery, casters aged 60–120 / 120+ |                       | median 69 / 96        |
+
+- **Magic of each kind in fair shares.** Casts are now split nearly evenly
+  between the four kinds with spells; dark has no spell yet.
+- **Mastery comes down from the top.** Most spells sit at half mastery or
+  below: spells cast seldom slip back to the floor of 20 after a year. Only
+  long-lived casters, elves above all, reach the top in their best spell.
+- **Many hold a little, few cast.** Folk learning and nature give many
+  people a little low or druidic magic, short of any spell there is today.
+  Step 4's spell list decides how many of them become casters.
+
+## 9. The spell list (0.5.0 step 4)
+
+The same eight worlds with the 41 spells of `SPELLS-0.5.0.md`, of which the
+17 that today's fights can carry are learned and cast.
+
+**The first try overdid low magic.** Every deephold and norse adventurer who
+sat in a tavern picked up enough folk magic for Poultice Chant (skill 10): 79%
+of the deephold and 66% of the norse who ever lived became casters, and Rune
+of Warding, lowered to 30, was half of all casts. Now only the curious
+(curiosity 0.6 and up) take up folk or nature learning unprompted, unless
+blessed in the kind or already in it; folk learning is slower; and Rune of
+Warding needs 35.
+
+|                                                     | Baseline        | Step 2  | Step 4                                         |
+| --------------------------------------------------- | --------------- | ------- | ---------------------------------------------- |
+| Casters who ever lived                              | 89              | 36      | 132                                            |
+| Casters among 20 adventurers, at a look             | 2–7             |         | 2.5–9                                          |
+| Casters by culture: sylvan / norse                  | 27% / 16%       | 3% / 9% | 42% / 26%                                      |
+| ... deephold / japonic / generic / steppe           | 9 / 6 / 10 / 9% |         | 18 / 12 / 10 / 6%                              |
+| Casts by kind: high / divine / druidic / dark / low |                 |         | 15 / 28 / 8 / 21 / 28%                         |
+| Busiest spells' share of casts                      | Ember Bolt 63%  | 43%     | Smite 26%, Rune of Warding 25%, Ember Bolt 13% |
+
+- **Casters are back above the baseline,** in every culture but the steppe,
+  whose druidic spells are mostly party buffs and binding (step 5). A year of
+  one world sees magic again, so the event-text test no longer samples it.
+- **No spell above about a quarter of all casts.**
+- **Dark casts are the dread's:** 21% of all casts, by liches blessed in
+  dark magic; no living mortal yet holds it.
+- Casts on another person are still few (392); casting on allies and out of
+  fights is steps 5 and 6.
+
+## 10. Spells on others (0.5.0 step 5)
+
+The same eight worlds with every spell cast in a fight learned and cast (33
+of the 41), boons and banes, backfire and casting time.
+
+**The first try let Thornlash take 44% of all casts.** Druidic magic has the
+most holders, and Thornlash (skill 10, two stamina) is their first spell; with
+its lasting cost unweighed, druids cast it every round in place of a swing.
+Now a spell's lasting cost weighs on choosing it (0.25, and up to 1 more as
+the caster nears its cap), so a druid casts Thornlash once or twice a fight.
+That also made healing rare, Mend Flesh having gained a round of casting time;
+healing someone badly hurt is now worth more: 4 times the share of health they
+have lost, where it was 3 times that share to the power 1.25.
+
+|                                                     | Step 4                                         | Step 5                                        |
+| --------------------------------------------------- | ---------------------------------------------- | --------------------------------------------- |
+| Casters who ever lived                              | 132                                            | 167                                           |
+| Casters among 20 adventurers, at a look             | 2.5–9                                          | 2.8–12.5                                      |
+| Casters by culture: sylvan / norse                  | 42% / 26%                                      | 42% / 31%                                     |
+| ... deephold / japonic / generic / steppe           | 18 / 12 / 10 / 6%                              | 25 / 10 / 10 / 15%                            |
+| Casts by kind: high / divine / druidic / dark / low | 15 / 28 / 8 / 21 / 28%                         | 10 / 10 / 49 / 7 / 23%                        |
+| Busiest spells' share of casts                      | Smite 26%, Rune of Warding 25%, Ember Bolt 13% | Thornlash 34%, Rune of Warding 19%, Swarm 10% |
+| Casts at all foes / over the party / on an ally     |                                                | 5,964 / 31 / 74 of 58,396                     |
+| Backfires; spells broken off by a blow              |                                                | about 2,100 (3.6% of casts); 77               |
+
+- **Druids cast now.** With Thornlash and Swarm learnable, druidic casts go
+  from 8% to about half, and the steppe, whose druidic spells waited for this
+  step, are back above their 9% baseline. Per caster, Thornlash is cast less
+  often than Smite, Ember Bolt or Rune of Warding; its share is that of the
+  druids among casters. It stands at about a third, the roadmap's ceiling.
+- **Spells on all foes are a real share** (10% of casts, mostly Swarm).
+  Spells over the party and on an ally stay few: party spells are learned
+  late (Shield of Faith 40, Oath Rune 45), and the one a healer finds worst
+  hurt is most often themselves. Casting out of a fight (step 6) brings the
+  party's boons that last hours.
+- **No caster is yet found carrying a lasting cost** at a monthly look: a cost
+  "for the fight" lasts a quarter hour, less with mastery. The costs that last
+  hours come with the spells cast out of a fight (step 6).
+- Worlds of 200 adventurers run about 5% slower (9.6 s a world-year against
+  9.1 s), with more casting.
+
+## 11. Magic in daily life (0.5.0 step 6)
+
+The same eight worlds with all 41 spells learned and cast out of a fight
+where the party already decides something: going into a delve, after a won
+fight, at each stop on a journey, and as one of the day's choices. The
+audit's monthly looks now fall at a different hour each month, from 6 in the
+morning to 7 in the evening; always at dawn, they never saw anything that
+lasts hours.
+
+|                                                     | Step 5                                        | Step 6                                       |
+| --------------------------------------------------- | --------------------------------------------- | -------------------------------------------- |
+| Casters who ever lived                              | 167                                           | 160                                          |
+| Casters among 20 adventurers, at a look             | 2.8–12.5                                      | 2.9–10.1                                     |
+| Casts; of them out of a fight                       | 58,396; none                                  | 159,955; 97,362 (61%)                        |
+| Casts on an ally / over the party / at all foes     | 74 / 31 / 5,964                               | 1,817 / 5,554 / 8,428                        |
+| Casts by kind: high / divine / druidic / dark / low | 10 / 10 / 49 / 7 / 23%                        | 7 / 5 / 45 / 1 / 42%                         |
+| Busiest spells' share of casts                      | Thornlash 34%, Rune of Warding 19%, Swarm 10% | Barkskin 28%, Hedge Charm 26%, Thornlash 11% |
+| Casters carrying a cost / adventurers under a boon  | 0% / —                                        | 1% / 1%                                      |
+| Spells mastered 75 and up                           | 5%                                            | 9%                                           |
+
+- **Most magic is cast out of fights now,** and most of that going into a
+  delve: in one world's first eight years, Barkskin and Hedge Charm before a
+  delve were three casts in four out of a fight, then breath after a fight
+  (Knot of Breath), then healing and breath on the road and at rest. A
+  world's adventurers delve about two thousand times a year; a boon lasts a
+  few hours, so about one adventurer in a hundred carries one at a look.
+- **Casting on others is a real share at last:** 7,400 casts on an ally or
+  over the party, from about a hundred.
+- **No spell above about a third of all casts.** Low magic rises to 42% of
+  casts with Hedge Charm, cheap and cast by the many who know folk magic.
+- **Costs that last are still rarely seen** (1% of casters at a look): the
+  spells cast most out of a fight cost little that lasts (Hedge Charm none,
+  Barkskin two hours of being sapped, less with mastery). Benediction's six
+  hours of weariness is cast a few hundred times. Step 8 weighs whether costs
+  should last longer.
+- **Mastery climbs with use:** casting before every delve hones those spells,
+  and 9% of the spells casters know are mastered 75 and up, from 5%.
+- Worlds of 200 adventurers run as fast as after step 5 (9.5 s a world-year).
+
+## 12. Seen and told (0.5.0 step 7)
+
+Each kind of magic has a colour, in both themes: high blue, divine yellow,
+druidic green, dark purple and low teal (`src/ui/styles.css`). A spell's name
+and a blessing are drawn in it wherever they're told: the log
+(`src/text/describe.ts`, `spellPart`), the character card's skills and its new
+Spells list with each spell's mastery (`src/ui/components/CharacterCard.tsx`),
+and life stories, which name the kinds a character casts, the spells they
+learned and those mastered 75 and up (`src/text/biography.ts`).
+
+The chronicle gets a cast by its own importance: an event's importance may now
+be given where it is emitted, beside the default for its type
+(`SimContext.emit`). A success is told there if it is great: one of the
+mightiest spells cast in a fight (arcana 55 and up), or a blow or healing of 13
+or more by its caster's power, more than common spells can roll at all. Wards
+roll as high every time and don't count, and neither does the doubling of a
+smite on the undead. A backfire is told there if it wounds: a blow on the
+caster, healing that wounds, or one that falls on a whole side.
+
+Three worlds over five years:
+
+| World | Notable events | Of them casts | Great casts | Backfires that wound |
+| ----- | -------------- | ------------- | ----------- | -------------------- |
+| golf  | 292            | 43            | 3           | 40                   |
+| alpha | 362            | 65            | 21          | 44                   |
+| delta | 308            | 37            | 16          | 21                   |
+
+- **Casts are 12–18% of the chronicle**, besides the spells learned:
+  some eight to thirteen events a year, mostly backfires of spells cast at all
+  foes (Thornlash, Swarm) and of healing out of a fight (Poultice Chant).
+- **Great casts are rare**: the mightiest spells are learned by a handful in a
+  decade, and rolls of 13 or more come from the most skilled casters' bolts
+  and heals.
+- **A smite is told as dealt**: doubled on the undead and demons, as the log
+  said only half of before. A backfiring smite strikes its caster at its plain
+  strength and is told so.
+
+## 13. Balance and release (0.5.0 step 8)
+
+The same eight small worlds over 30 years for magic, two sets of eight over a
+century and four large worlds over 20 years against 0.4.2 for deaths and
+delves, and four large worlds over ten years for magic.
+
+**What the measurements found, and what changed:**
+
+- **Casters swung at anything sturdy.** A damage spell was worth the share of
+  a foe's health it took, against a fixed worth for a swing, so even a master
+  cast only to finish the weak. It is now worth as many swings as it deals,
+  with the caster's power counted, or a foe finished, whichever is more
+  (`chooseSpell`). Fights with a cast went from 5–25% to 11–30% of a small
+  world's fights.
+- **Starfire Lance was cast once in eight worlds.** At 4d6 over three rounds
+  it dealt less than three swings. It now rolls 6d6 in two rounds, and a
+  master chooses it against most foes. It is still rare in the worlds: only
+  long-studied scholars reach it, and they seldom fight.
+- **Weighing spells at rest** is skipped for the whole and rested with no boon
+  that speeds mending or breath; worlds run the same.
+
+**Against the targets:**
+
+| Target                                 | Measured                                                                                                                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Mages in every world, of every kind    | Every small world has three to five kinds: druidic and low in all, high and divine in seven of eight, dark in two (its peoples are the dread). Large: four or five |
+| Blessing rates                         | Humans 6–8%, elves 18–19%, dwarves 2–3%, centaurs 5–8% (targets 7.5, 20, 3, 4)                                                                                     |
+| A fair share of fights and daily life  | A cast in 11–30% of fights (large worlds 8–21%); half of all casts out of a fight (large worlds 82%)                                                               |
+| Costs that bite                        | 20% of casts draw blood, 10% leave the caster dizzy, 3–5% backfire; magic killed 0–3 people per 800 world-years in small worlds, 2 in 40 in large ones             |
+| A lifelong mage outclasses a young one | Best spell's median mastery: under 30, 32 (large worlds 20); over 120, 84 (large worlds 60)                                                                        |
+| No power creep in deaths and delves    | Adventurer deaths 425, 990, 848 against 0.4.2's 383, 792, 764; a death in 6,587 delves against 7,372                                                               |
+| No power creep in the healing trade    | Healing draughts 6–7 gold, as in 0.4.2                                                                                                                             |
+| Large worlds no more than 10% slower   | 10,386 ms a world-year against 0.4.2's 9,510 (9%); small worlds about 15%                                                                                          |
+
+- **Magic made the world no easier.** More adventurers die than in 0.4.2,
+  but more live too: over 50 years in three worlds, 59% died by violence
+  against 58%. What changed is who: in 0.4.2 the few gifted died less often
+  than others (47% against 60%); now casters are as mortal as anyone (60%).
+- **The dread** fall about as often as before; one set of worlds saw liches
+  fall sooner, the other later.
+- **Left for 0.5.1:** lasting costs are rarely carried at a look (they last
+  hours, and the spells cast most cost none or little); Hedge Charm is half
+  the casts in young large worlds, where most casters know only folk magic;
+  and the mightiest spells are reached by a handful in a lifetime.

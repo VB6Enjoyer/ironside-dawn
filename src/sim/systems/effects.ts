@@ -4,6 +4,7 @@ import {
   type EffectDef,
   type EffectId,
   type EffectSource,
+  type LastingCost,
   type StatId,
 } from '../../content';
 import type { SimContext } from '../context';
@@ -21,10 +22,15 @@ import { refreshMaxima } from './progress';
  * (`effects-core.ts`) and dropped once over.
  */
 
+/** Aspects counted as a share (0.15 is 15%), weighed tenfold against points. */
+const SHARES = new Set(['health', 'stamina', 'recovery', 'nerve']);
+
 /** How much an effect does now, all its aspects together, for comparing two of a kind. */
 function weight(effect: Effect, now: number): number {
   let total = 0;
-  for (const mod of Object.values(effect.mods)) total += Math.abs(mod ?? 0);
+  for (const [aspect, mod] of Object.entries(effect.mods)) {
+    total += Math.abs(mod ?? 0) * (SHARES.has(aspect) ? 10 : 1);
+  }
   return total * strengthAt(effect, now);
 }
 
@@ -70,6 +76,13 @@ export function dizziness(now: number, minutes: number): Effect {
     fadeFrom: until,
     until,
   };
+}
+
+/** A spell's lasting cost, by kind (0.5.0): full strength for its hours, as its effect lasts. */
+export function lastingCost(cost: LastingCost, now: number, hours: number): Effect {
+  const until = now + Math.round(hours * HOUR);
+  const mods = EFFECTS[cost].mods;
+  return { kind: cost, mods: { ...mods }, since: now, fadeFrom: until, until };
 }
 
 /** An attribute weakened for a while, a spell's cost: full strength to its end. */

@@ -10,6 +10,7 @@ import {
   type WeaponBase,
 } from './items';
 import { LOOT, type LootDef } from './loot';
+import { MAGIC_KINDS } from './magic';
 import { SKILLS } from './skills';
 import { SPECIES } from './species';
 import { SPELLS, type SpellDef } from './spells';
@@ -38,7 +39,10 @@ export interface ContentPack {
   readonly weapons?: readonly WeaponBase[];
   readonly armor?: readonly ArmorBase[];
   readonly trinkets?: readonly TrinketBase[];
-  readonly spells?: readonly SpellDef[];
+  /** A spell's kind may be left out: it is then high magic (0.5.0). */
+  /** Spells; kind, target, how long they last and when they are used have defaults (0.5.0). */
+  readonly spells?: readonly (Omit<SpellDef, 'kind' | 'target' | 'lasts' | 'used'> &
+    Partial<Pick<SpellDef, 'kind' | 'target' | 'lasts' | 'used'>>)[];
   readonly dungeons?: Readonly<Record<string, DungeonTemplate>>;
   readonly cultures?: Readonly<Record<string, CultureDef>>;
   /** More names for existing cultures, merged into their lists. */
@@ -83,7 +87,19 @@ export function installPack(raw: unknown): ContentPack {
   (WEAPONS as unknown as WeaponBase[]).push(...(pack.weapons ?? []));
   (ARMORS as unknown as ArmorBase[]).push(...(pack.armor ?? []));
   (TRINKETS as unknown as TrinketBase[]).push(...(pack.trinkets ?? []));
-  (SPELLS as unknown as SpellDef[]).push(...(pack.spells ?? []));
+  // A pack's spell without a kind is high magic, cast in a fight on a foe if it
+  // does damage and on its caster otherwise, as spells were before 0.5.0.
+  (SPELLS as unknown as SpellDef[]).push(
+    ...(pack.spells ?? []).map((spell): SpellDef => ({
+      ...spell,
+      kind: spell.kind ?? 'high',
+      target: spell.target ?? (spell.effect.kind === 'damage' ? 'foe' : 'self'),
+      lasts:
+        spell.lasts ??
+        (spell.effect.kind === 'damage' || spell.effect.kind === 'heal' ? 'now' : 'fight'),
+      used: spell.used ?? 'battle',
+    })),
+  );
   Object.assign(DUNGEON_TEMPLATES, pack.dungeons ?? {});
   Object.assign(CULTURES, pack.cultures ?? {});
   for (const [culture, lists] of Object.entries(pack.names ?? {})) {
@@ -227,10 +243,23 @@ export function checkPack(raw: unknown): ContentPack {
     const what = `spell "${String(o.id)}"`;
     culture(o, what);
     const effect = obj(o.effect, `${what} effect`);
-    if (!['damage', 'heal', 'quicken', 'ward'].includes(String(effect.kind))) {
-      fail(`${what} needs an effect of kind damage, heal, quicken or ward`);
+    const effects = ['damage', 'heal', 'quicken', 'ward', 'buff', 'debuff', 'stamina'];
+    if (!effects.includes(String(effect.kind))) {
+      fail(`${what} needs an effect of kind ${effects.join(', ')}`);
+    }
+    if (
+      o.target !== undefined &&
+      !['self', 'ally', 'party', 'foe', 'foes'].includes(String(o.target))
+    ) {
+      fail(`${what} needs a target of self, ally, party, foe or foes`);
+    }
+    if (o.used !== undefined && !['battle', 'daily', 'both'].includes(String(o.used))) {
+      fail(`${what} needs "used" of battle, daily or both`);
     }
     for (const key of ['difficulty', 'arcana']) num(o, key, what);
+    if (o.kind !== undefined && !(MAGIC_KINDS as readonly unknown[]).includes(o.kind)) {
+      fail(`${what} needs a kind of high, divine, druidic, dark or low`);
+    }
   }
 
   const templates = new Set(Object.keys(DUNGEON_TEMPLATES));

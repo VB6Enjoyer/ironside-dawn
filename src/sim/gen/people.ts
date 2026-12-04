@@ -1,4 +1,7 @@
 import {
+  affinitiesOf,
+  kindSkill,
+  MAGIC_KINDS,
   packOf,
   SKILLS,
   SPECIES,
@@ -9,6 +12,7 @@ import {
   type CultureId,
   type PeopleId,
   type LanguageId,
+  type MagicKind,
   type Traits,
   type SkillId,
   type SpeciesId,
@@ -36,8 +40,8 @@ const STAT_MIN = 3;
 const STAT_MAX = 18;
 /** Enough for gear and a few nights, so nobody starts out broke (0.3.0). */
 const STARTING_GOLD = '3d10+37';
-/** Chance of the gift for a child with a gifted parent. */
-const GIFT_IN_FAMILY = 0.35;
+/** Chance a child of someone blessed is born with the same blessing (0.5.0). */
+const GIFT_IN_FAMILY = 0.5;
 /** How far a child's traits may stray from their parents' average. */
 const TRAIT_MUTATION = 0.1;
 
@@ -107,14 +111,20 @@ export function createCharacter(ctx: SimContext, home: Location, arrival: Arriva
     }),
   ) as Stats;
 
-  // The gift runs in families.
-  // The gift runs in families, and is rarer or commoner as the world was made.
+  // A blessing runs in families, and is rarer or commoner as the world was
+  // made; its kind is the blessed parent's, or drawn by the culture (0.5.0).
   const magic = MAGIC[world.settings.magic];
-  const gifted = parents
-    ? rng.chance(
-        Math.min(1, (parents.some((p) => p.gifted) ? GIFT_IN_FAMILY : def.giftChance) * magic),
-      )
-    : rng.chance(Math.min(1, def.giftChance * magic));
+  const blessedParents = (parents ?? []).filter((p) => p.blessing !== null);
+  const leanings = affinitiesOf(culture);
+  let blessing: MagicKind | null = null;
+  if (blessedParents.length > 0) {
+    if (rng.chance(Math.min(1, GIFT_IN_FAMILY * magic))) {
+      const kind = rng.pick(blessedParents).blessing!;
+      if (leanings[kind] > 0) blessing = kind;
+    }
+  } else if (rng.chance(Math.min(1, def.giftChance * magic))) {
+    blessing = rng.weighted(MAGIC_KINDS.map((kind) => [kind, leanings[kind]] as const));
+  }
   const weaponId = parents
     ? (rng.pick(parents).equipment.weapon.base as WeaponId)
     : rng.weighted(Object.entries(pack?.weapons ?? def.weapons) as [WeaponId, number][]);
@@ -137,7 +147,7 @@ export function createCharacter(ctx: SimContext, home: Location, arrival: Arriva
   for (const skill of ['stealth', 'lockpicking', 'awareness'] as const) {
     skills[skill] = Math.max(0, rng.int(0, 12) + (stats.agility - 10));
   }
-  skills.arcana = gifted ? rng.int(15, 30) : 0;
+  if (blessing) skills[kindSkill(blessing)] = rng.int(15, 30);
 
   const name = parents
     ? generateChildName(rng, culture, rng.pick(parents).familyName, world.takenNames)
@@ -167,12 +177,13 @@ export function createCharacter(ctx: SimContext, home: Location, arrival: Arriva
     arrivedAt: world.time,
     stats,
     traits: parents ? inheritTraits(rng, parents) : rollTraits(rng, species),
-    gifted,
+    blessing,
     level: 1,
     xp: 0,
     skills,
     equipment: { weapon, armor, trinket: null },
     spells: [],
+    mastery: {},
     deeds: [],
     hp: 0,
     maxHp: 0,
@@ -257,7 +268,7 @@ export function createCharacter(ctx: SimContext, home: Location, arrival: Arriva
           characterId: character.id,
           locationId: home.id,
           parentIds: parents.map((p) => p.id),
-          ...(gifted ? { gifted } : {}),
+          ...(blessing ? { blessing } : {}),
         },
       },
       [character.id, ...parents.map((p) => p.id)],
@@ -274,14 +285,14 @@ export function createCharacter(ctx: SimContext, home: Location, arrival: Arriva
         characterId: character.id,
         homeId: home.id,
         newcomer: arrival.newcomer,
-        ...(gifted ? { gifted } : {}),
+        ...(blessing ? { blessing } : {}),
       },
     },
     [character.id],
     home.id,
   );
-  // The gifted arrive already knowing a spell or two.
-  if (gifted) learnSpells(ctx, character, home.id, true);
+  // The blessed arrive already knowing a spell or two.
+  if (blessing) learnSpells(ctx, character, home.id, true);
   wakeAt(ctx, character, world.time + rng.int(0, arrival.firstWakeWithin));
   return character;
 }

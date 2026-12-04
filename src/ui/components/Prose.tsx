@@ -30,6 +30,14 @@ export function Prose({
         </span>
       );
     }
+    if ('kind' in segment) {
+      // A spell or a kind of magic, in its kind's colour (0.5.0).
+      return (
+        <span key={i} className={`mark magic-${segment.kind}`}>
+          {segment.text}
+        </span>
+      );
+    }
     if (!('ref' in segment)) return segment.text;
     const ref = segment.ref;
     if (ref.kind === 'character' && onCharacter) {

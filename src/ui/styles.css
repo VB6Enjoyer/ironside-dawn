@@ -27,6 +27,12 @@
   --mark-crime: #f09a52;
   --mark-magic: #82b4ec;
   --mark-living: #86c27a;
+  /* The five kinds of magic (0.5.0). */
+  --magic-high: #82b4ec;
+  --magic-divine: #f2d14b;
+  --magic-druidic: #9fd16e;
+  --magic-dark: #d58ad6;
+  --magic-low: #6cc4b8;
 
   /* Chart series, in fixed order: the dark steps of the categorical palette,
      validated against --panel (worst adjacent CVD ΔE 8.4, all ≥ 3:1). */
@@ -83,6 +89,11 @@
   --mark-crime: #a85410;
   --mark-magic: #2a66ad;
   --mark-living: #3a7529;
+  --magic-high: #2a66ad;
+  --magic-divine: #8f6a00;
+  --magic-druidic: #4d7a14;
+  --magic-dark: #8f2e8a;
+  --magic-low: #1d7069;
 
   --series-1: #2f6fc4;
   --series-2: #c4501f;
@@ -566,7 +577,8 @@ button.ref-dead {
   display: contents;
 }
 
-.skills dt {
+/* Muted, but for magic skills and spells, which keep their kind's colour (0.5.0). */
+.skills dt:not([class*='magic-']) {
   color: var(--muted);
 }
 
@@ -591,6 +603,11 @@ button.ref-dead {
   display: block;
   height: 100%;
   background: var(--accent);
+}
+
+.card-note {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
 }
 
 .aside {
@@ -656,12 +673,6 @@ button.ref-dead {
 
 .memories li + li {
   margin-top: 3px;
-}
-
-.spells {
-  margin: 8px 0 0;
-  font-size: 0.9rem;
-  color: var(--xp);
 }
 
 .chips {
@@ -2019,6 +2030,26 @@ button.link-button {
 
 .mark-living {
   color: var(--mark-living);
+}
+
+.magic-high {
+  color: var(--magic-high);
+}
+
+.magic-divine {
+  color: var(--magic-divine);
+}
+
+.magic-druidic {
+  color: var(--magic-druidic);
+}
+
+.magic-dark {
+  color: var(--magic-dark);
+}
+
+.magic-low {
+  color: var(--magic-low);
 }
 
 :root[data-colours='off'] .mark {

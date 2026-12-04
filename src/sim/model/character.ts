@@ -6,6 +6,7 @@ import type {
   Goods,
   LanguageId,
   LootId,
+  MagicKind,
   PastimeId,
   SkillId,
   SpeciesId,
@@ -65,8 +66,11 @@ export interface Character {
   stats: Stats;
   /** Personality, 0 to 1 each. Mostly fixed; bravery drifts with experience. */
   traits: Traits;
-  /** Born with the gift for magic (WORLD.md §4). */
-  readonly gifted: boolean;
+  /**
+   * Born blessed in a kind of magic (0.5.0; before, a plain gift), or null.
+   * At most one; it may pass to their children.
+   */
+  readonly blessing: MagicKind | null;
 
   level: number;
   xp: number;
@@ -74,6 +78,8 @@ export interface Character {
   skills: Record<SkillId, number>;
   equipment: Equipment;
   spells: SpellId[];
+  /** Mastery of each spell known, and when it was last cast (0.5.0; see `systems/mastery.ts`). */
+  mastery: Partial<Record<SpellId, SpellMastery>>;
   /** Memorable moments, newest last, for the character card. Capped. */
   deeds: Deed[];
 
@@ -216,6 +222,9 @@ export interface Effect {
   readonly until: number;
   /** A curse that comes from wearing this item, and goes with it (0.4.0). */
   readonly itemId?: ItemId;
+  /** The spell a boon or bane is from, and who cast it (0.5.0). */
+  readonly spell?: SpellId;
+  readonly by?: CharacterId;
 }
 
 /**
@@ -397,4 +406,12 @@ export interface TravelLeg {
   readonly to: LocationId;
   readonly departedAt: number;
   readonly arrivesAt: number;
+}
+
+/** How well someone has mastered a spell (0.5.0). */
+export interface SpellMastery {
+  /** 0 to 100: up to half from study and devotion, the rest from casting it. */
+  level: number;
+  /** When they last cast it (or learned it); a year uncast and it starts to slip. */
+  castAt: number;
 }

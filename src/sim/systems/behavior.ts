@@ -1,17 +1,18 @@
 import { PASTIMES, type PastimeId } from '../../content';
-import { DAY, HOUR, nextTimeOfDay, timeOfDay } from '../core/time';
+import { DAY, HOUR, MINUTE, nextTimeOfDay, timeOfDay } from '../core/time';
 import type { SimContext } from '../context';
 import type { Character, Goal, Location, LocationId, Motive } from '../model';
 import { tryTame } from './allies';
 import { convalescenceHours, needsRecovery, recover, type RecoveryPlace } from './condition';
 import { decideAt, type Action } from './decide';
 import { DAILY_AT } from './ecology';
+import { CASTING_MINUTES, castDaily } from './daily-magic';
 import { delveStep, enterDelve } from './delve';
 import { expireEffects, grant } from './effects';
 import { pray } from './faith';
 import { weaponSkillOf } from './items';
 import { townsfolkAt } from './lifecycle';
-import { learnSpells } from './magic';
+import { learnByWay } from './mastery';
 import { payHouse } from './market';
 import { markVisited, satisfy, updateDrives } from './mind';
 import { practice } from './progress';
@@ -48,8 +49,6 @@ const TRAINING_PER_HOUR = 0.25;
 const TRAINING_CAP = 45;
 /** How much further a weapons master in town can take training. */
 const MASTER_EXTRA = 10;
-/** Arcana per hour of study; the gifted learn twice as fast. */
-const STUDY_PER_HOUR = 0.25;
 /** Companionship eased per hour at a tavern. */
 const COMPANY_PER_HOUR = 0.15;
 
@@ -294,6 +293,17 @@ function act(
       wakeAt(ctx, character, now + HOUR + ctx.rng.behavior.int(0, HOUR));
       return true;
     }
+    case 'cast': {
+      // A spell on themselves or their companions, then back to deciding (0.5.0).
+      character.goal = { kind: 'heal', locationId: location.id, why };
+      const atHand = [character, ...followersOf(ctx, character)];
+      const target = action.targetId ? (ctx.world.characters.get(action.targetId) ?? null) : null;
+      const choice = { spell: action.spell, target, party: action.party, value: 0 };
+      castDaily(ctx, character, choice, atHand, location.id);
+      character.activity = { kind: 'idle' };
+      wakeAt(ctx, character, ctx.world.time + CASTING_MINUTES * MINUTE);
+      return true;
+    }
     case 'delve':
       character.goal = { kind: 'delve', locationId: location.id, why };
       enterDelve(ctx, character, location, why, gatherParty(ctx, character, location));
@@ -463,6 +473,8 @@ function learnFromPastime(
   switch (pastime) {
     case 'tavern':
       satisfy(character, 'companionship', COMPANY_PER_HOUR * hours);
+      // Folk magic is picked up from the townsfolk, by those who lean to it (0.5.0).
+      learnByWay(ctx, character, 'folk', hours, locationId);
       return;
     case 'training': {
       // Sparring teaches the basics; mastery only comes from real fights.
@@ -474,22 +486,27 @@ function learnFromPastime(
       }
       return;
     }
-    case 'study': {
-      const rate = STUDY_PER_HOUR * (character.gifted ? 2 : 1);
-      practice(ctx, character, 'arcana', rate * hours, locationId);
-      learnSpells(ctx, character, locationId);
+    case 'study':
+      // At an academy, the kind they lean to most (0.5.0).
+      learnByWay(ctx, character, 'study', hours, locationId);
       return;
-    }
     case 'shrine': {
       // Prayer to the gods of their culture: faith, and a blessing (0.4.0).
       const here = ctx.world.locations.get(locationId);
       if (here?.kind === 'town') pray(ctx, character, here);
+      // Devotion grows divine magic in the blessed and the deeply faithful (0.5.0).
+      learnByWay(ctx, character, 'devotion', hours, locationId);
       return;
     }
+    case 'forage':
+      // Time in the wilds is a bond with nature (0.5.0).
+      learnByWay(ctx, character, 'nature', hours, locationId);
+      return;
     case 'hunt': {
       // One with a keen eye may win over a beast roaming the place (0.4.1).
       const here = ctx.world.locations.get(locationId);
       if (here) tryTame(ctx, character, here, hours);
+      learnByWay(ctx, character, 'nature', hours, locationId);
       return;
     }
     case 'lurk': {

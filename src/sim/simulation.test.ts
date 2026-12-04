@@ -106,7 +106,10 @@ describe('a simulated season', () => {
       e.type === 'character.introduced'
         ? sim.world.characters.get(e.data.characterId)!.calling
         : null;
-    expect(founders.filter((e) => calling(e) === 'adventurer')).toHaveLength(20);
+    // Founding adventurers may have retired to the townsfolk since.
+    expect(
+      founders.filter((e) => calling(e) === 'adventurer' || calling(e) === 'townsfolk'),
+    ).toHaveLength(20);
     expect(founders.filter((e) => calling(e) === 'merchant')).toHaveLength(merchantsFor(20));
     expect(founders.every((e) => e.t === WORLD_START)).toBe(true);
   });

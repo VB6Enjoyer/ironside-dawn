@@ -66,7 +66,11 @@ export const SKILL_PHRASES: Record<SkillId, string> = {
   stealth: 'at moving unseen',
   lockpicking: 'at picking locks',
   awareness: 'at spotting danger',
-  arcana: 'in the arcane arts',
+  arcana: 'in high magic',
+  divine: 'in divine magic',
+  druidic: 'in druidic magic',
+  dark: 'in dark magic',
+  low: 'in low magic',
 };
 
 export const SKILL_NAMES: Record<SkillId, string> = {
@@ -78,5 +82,9 @@ export const SKILL_NAMES: Record<SkillId, string> = {
   stealth: 'Stealth',
   lockpicking: 'Lockpicking',
   awareness: 'Awareness',
-  arcana: 'Arcana',
+  arcana: 'High magic',
+  divine: 'Divine magic',
+  druidic: 'Druidic magic',
+  dark: 'Dark magic',
+  low: 'Low magic',
 };

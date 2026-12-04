@@ -12,6 +12,7 @@ import { waylay } from './wilds';
 import { captiveOf, tryEscape } from './justice';
 import { moveTo } from './whereabouts';
 import { faithfulPass } from './souls';
+import { tendParty } from './daily-magic';
 
 export type TravelReason = EventOfType<'travel.depart'>['data']['reason'];
 
@@ -79,6 +80,8 @@ export function finishLeg(
   // Each stretch of road gives a captive a chance to get away.
   if (captive) tryEscape(ctx, character, place);
   if (ambush(ctx, character, place) || waylay(ctx, character, place)) return 'ambushed';
+  // A stop on the road: casters ease the weary and tend the hurt (0.5.0).
+  tendParty(ctx, [character, ...companions], 'road', here);
 
   const [nextStop, ...remaining] = activity.remaining;
   if (nextStop === undefined) {

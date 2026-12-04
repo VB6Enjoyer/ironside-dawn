@@ -7,6 +7,7 @@ import type {
   Goods,
   LanguageId,
   LocalWeatherId,
+  MagicKind,
   PastimeId,
   ShockId,
   SicknessId,
@@ -50,6 +51,24 @@ interface CharacterAt {
 
 type Body<T extends string, D> = { readonly type: T; readonly data: D };
 
+/** A spell cast, however it went: `magic.cast`, `magic.backlash`, `magic.backfire`. */
+interface CastData extends CharacterAt {
+  readonly spell: SpellId;
+  readonly outcome: 'success' | 'partial' | 'failure' | 'backlash' | 'backfire';
+  /** The one it was cast on; null for the caster, or with `on`. */
+  readonly target: Combatant | null;
+  /** Cast over the caster's whole side, or at all their foes (0.5.0). */
+  readonly on?: 'party' | 'foes';
+  /** Damage dealt, hit points healed, or ward strength. 0 if nothing happened. */
+  readonly amount: number;
+  readonly paid: {
+    readonly stamina: number;
+    readonly health: number;
+    readonly drained: StatId | null;
+    readonly dizzy: boolean;
+  };
+}
+
 interface WithOther {
   readonly otherId: CharacterId;
 }
@@ -71,8 +90,10 @@ export type EventBody =
         readonly homeId: LocationId;
         /** True for adventurers who arrive after the world began. */
         readonly newcomer: boolean;
-        /** Born with the gift for magic (0.3.2; absent before). */
+        /** Born with the gift for magic (0.3.2 to 0.4.2; kept for old saves' logs). */
         readonly gifted?: boolean;
+        /** Born blessed in a kind of magic (0.5.0). */
+        readonly blessing?: MagicKind;
       }
     >
   | Body<'character.pastime', CharacterAt & Decided & { readonly pastime: PastimeId }>
@@ -370,41 +391,21 @@ export type EventBody =
     >
   // Magic
   | Body<'magic.learn', CharacterAt & { readonly spell: SpellId }>
-  | Body<
-      'magic.cast',
-      CharacterAt & {
-        readonly spell: SpellId;
-        readonly outcome: 'success' | 'partial' | 'failure' | 'backlash';
-        readonly target: Combatant | null;
-        /** Damage dealt, hit points healed, or ward strength. 0 if nothing happened. */
-        readonly amount: number;
-        readonly paid: {
-          readonly stamina: number;
-          readonly health: number;
-          readonly drained: StatId | null;
-          readonly dizzy: boolean;
-        };
-      }
-    >
+  | Body<'magic.cast', CastData>
   /**
    * A spell that went badly wrong (0.3.2): no effect, the costs doubled and a
    * burn on top. Before 0.3.2 a backlash was a `magic.cast` with that outcome.
    */
+  | Body<'magic.backlash', CastData>
+  /**
+   * A spell that worked, but the wrong way round (0.5.0): a bolt that strikes
+   * its caster, healing that wounds, a ward laid on a foe.
+   */
+  | Body<'magic.backfire', CastData>
+  /** A spell being cast over several rounds broken off by a blow (0.5.0). */
   | Body<
-      'magic.backlash',
-      CharacterAt & {
-        readonly spell: SpellId;
-        readonly outcome: 'success' | 'partial' | 'failure' | 'backlash';
-        readonly target: Combatant | null;
-        /** Damage dealt, hit points healed, or ward strength. 0 if nothing happened. */
-        readonly amount: number;
-        readonly paid: {
-          readonly stamina: number;
-          readonly health: number;
-          readonly drained: StatId | null;
-          readonly dizzy: boolean;
-        };
-      }
+      'magic.interrupt',
+      CharacterAt & { readonly spell: SpellId; readonly by: Combatant | null }
     >
   /**
    * A spell fells a strong creature (0.3.2), one of level 4 or more. Lesser
@@ -626,8 +627,10 @@ export type EventBody =
       'family.birth',
       CharacterAt & {
         readonly parentIds: readonly CharacterId[];
-        /** Born with the gift for magic (0.3.2; absent before). */
+        /** Born with the gift for magic (0.3.2 to 0.4.2; kept for old saves' logs). */
         readonly gifted?: boolean;
+        /** Born blessed in a kind of magic (0.5.0). */
+        readonly blessing?: MagicKind;
       }
     >
   /** Two people fall in love and become lovers (0.3.0). */
@@ -849,6 +852,8 @@ export const EVENT_IMPORTANCE: Record<EventType, Importance> = {
   'magic.learn': Importance.Notable,
   'magic.cast': Importance.Normal,
   'magic.backlash': Importance.Normal,
+  'magic.backfire': Importance.Normal,
+  'magic.interrupt': Importance.Normal,
   'magic.kill': Importance.Notable,
   'social.meet': Importance.Trivial,
   'social.friend': Importance.Normal,

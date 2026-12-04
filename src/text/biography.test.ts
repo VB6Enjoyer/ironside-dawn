@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { spellDef, type SpellId } from '../content';
 import { createSimulation, DAY, type SimEvent } from '../sim';
 import { biography } from './biography';
 import { toPlainText } from './describe';
@@ -116,20 +117,38 @@ describe('biography', () => {
     });
   });
 
-  it('marks the gift for magic, so it catches the eye', () => {
-    const gifted = [...sim.world.characters.values()].filter((c) => c.gifted);
+  it('colors a blessing in magic by its kind, so it catches the eye', () => {
+    const gifted = [...sim.world.characters.values()].filter((c) => c.blessing);
     expect(gifted.length).toBeGreaterThan(0);
     for (const c of gifted) {
       const origins = biography(c, [], names)[0]!;
-      expect(origins.some((s) => 'mark' in s && s.mark === 'magic' && /gift/.test(s.text))).toBe(
-        true,
-      );
+      expect(
+        origins.some((s) => 'kind' in s && s.kind === c.blessing && /magic/.test(s.text)),
+      ).toBe(true);
     }
     for (const c of sim.world.characters.values()) {
-      if (c.gifted) continue;
+      if (c.blessing) continue;
       const origins = biography(c, [], names)[0]!;
-      expect(origins.some((s) => 'mark' in s && s.mark === 'magic')).toBe(false);
+      expect(origins.some((s) => 'kind' in s || ('mark' in s && s.mark === 'magic'))).toBe(false);
     }
+  });
+
+  it('tells the kinds a caster casts, their spells, and those they mastered', () => {
+    const caster = [...sim.world.characters.values()].find(
+      (c) => c.spells.length >= 2 && c.calling !== 'merchant',
+    )!;
+    const [first, second] = caster.spells as [SpellId, SpellId];
+    const before = structuredClone(caster.mastery);
+    caster.mastery = { ...caster.mastery, [first]: { level: 80, castAt: 0 } };
+    caster.mastery[second] = { level: 40, castAt: 0 };
+    const segments = biography(caster, [], names).flat();
+    const told = segments.map((s) => s.text).join('');
+    caster.mastery = before;
+    const kind = spellDef(first).kind;
+    expect(segments.some((s) => 'kind' in s && s.kind === kind)).toBe(true);
+    expect(told).toContain(`learned to cast ${spellDef(first).name}`);
+    expect(told).toMatch(new RegExp(`mastered [^.]*${spellDef(first).name}`));
+    expect(told).not.toMatch(new RegExp(`mastered [^.]*${spellDef(second).name}`));
   });
 
   it('ends with how the dead died', () => {

@@ -5,7 +5,7 @@ export {
   SEASON_NAMES,
   seasonName,
 } from './calendar';
-export { describeEvent, toPlainText } from './describe';
+export { describeEvent, spellPart, toPlainText } from './describe';
 export type { Mark, Segment } from './describe';
 export { peopleName, roleTitle, SPECIES_NAMES, worldNames } from './names';
 export type { NameResolver } from './names';

@@ -21,6 +21,7 @@ import { followersOf, releaseFollowers, shareSpoils } from './social';
 import { gainXp, practice, skillBonus } from './progress';
 import { wakeAt } from './wake';
 import { moveTo } from './whereabouts';
+import { tendParty } from './daily-magic';
 
 /**
  * Delves: a dungeon explored one chamber at a time. Each chamber may hold a
@@ -72,6 +73,8 @@ export function enterDelve(
 ): void {
   if (!location.dungeon) throw new Error(`${location.id} is not a dungeon`);
   drinkDraughts(ctx, character, location);
+  // The party's casters lay boons on them that last the delve (0.5.0).
+  tendParty(ctx, [character, ...companions], 'delve', location.id);
   // A hound may be left at the inn before a place that frightens its owner (0.4.1).
   leaveAtInn(ctx, [character, ...companions], location);
   // A place with dark tales told of it, or haunted by its dead (0.4.2), may leave its mark (0.4.0).

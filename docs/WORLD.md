@@ -163,17 +163,29 @@ Magic acts through all of it in 0.5.0.
 **Magic is a high-risk, high-reward tool.** It can turn a fight, and it can
 also wreck the caster.
 
-### Who can cast
+### Who can cast (0.5.0)
 
-Casting requires the **Arcana** skill, which comes from one of two sources:
+Magic comes in **five kinds**, each with its own skill, its own way in, and
+its own spells (`MAGIC-0.5.0.md`, `SPELLS-0.5.0.md`):
 
-1. **Study**: slow learning from mentors, tomes, or academies found only in
-   certain places (in the starter world, Concordale and Saltmere). Only the
-   clever or spiritual bother, and it takes years.
-2. **The gift**: an innate aptitude rolled at birth. It is rare, and the rate
-   varies by species (elves and demons more often, humans less). Gifted
-   characters learn faster, can cast earlier, and are sometimes dangerous to
-   themselves.
+| Kind    | Learned by                                                                      | Leaned to by                        |
+| ------- | ------------------------------------------------------------------------------- | ----------------------------------- |
+| High    | Study at an academy only: slow, for the clever and strong-willed                | Deepholders, the steppe, the cities |
+| Divine  | Devotion at a shrine, for the divinely blessed or the deeply faithful and clean | The north and the islands           |
+| Druidic | Study, or a bond with nature from time spent in the wilds                       | Elves, the steppe, the islands      |
+| Dark    | Study                                                                           | The grave and infernal              |
+| Low     | Folk learning at the tavern: easy, but shallow without an affinity              | Deepholders and the north           |
+
+- **A blessing** in one kind is rolled at birth (humans 7.5%, elves 20%,
+  centaurs 4%, dwarves 3%), drawn by the culture's leanings, and half the
+  children of the blessed share it. The blessed learn their kind faster and
+  further.
+- **Holy and dark** are never held together, and the grave and infernal never
+  hold divine.
+- **Mastery** is per spell, from 0 to 100. Learning brings a spell to half;
+  the rest comes only from casting it, slower the more spells one knows, and
+  a spell left unused for a year slips. A lifelong mage far outclasses a
+  young one.
 
 ### The cost
 
@@ -186,9 +198,10 @@ Every spell has a **cost profile**: one or more prices paid on casting.
 | **Stat drain** | Temporary loss of an attribute (e.g. −Dexterity for hours: shaking hands, clumsy blade). |
 | **Dizziness**  | A status effect: penalties to accuracy, defense, and further casting.                    |
 
-Possible later additions: _exhaustion_ that lasts days, _madness_ or
-_corruption_ from forbidden arts, and _permanent scars_ from catastrophic
-backlash.
+Divine, druidic and dark spells also leave a **lasting cost** for some hours
+(0.5.0): the caster is weary, sapped or withered, and each casting adds to it.
+Possible later additions: _madness_ or _corruption_ from forbidden arts, and
+_permanent scars_ from catastrophic backlash.
 
 Cost scales up with the spell's power and down with the caster's mastery. A
 novice pays dearly for a spark, while an archmage shrugs off the same spark
@@ -196,25 +209,29 @@ but still bleeds for the big spells.
 
 ### Casting
 
-A casting roll (Arcana vs. spell difficulty, modified by current condition)
-gives one of these outcomes:
+A casting roll (the kind's skill and the spell's mastery vs. its difficulty,
+modified by current condition) gives one of these outcomes:
 
 - **Success**: the effect lands and the cost is paid.
 - **Partial**: a weaker effect, full cost.
 - **Failure**: no effect, cost paid anyway.
 - **Backlash**: no effect, and an extra cost is paid on top.
+- **Backfire** (0.5.0): a spell that works may turn the wrong way: a bolt
+  strikes its caster, a heal wounds, a ward falls on a foe. The better
+  mastered, the rarer.
 
 Casting while already dizzy or drained makes backlash more likely, which is
 where the gamble gets interesting.
 
-### Example spells (first pass)
+### Spells (0.5.0)
 
-| Spell       | Effect                              | Cost                      |
-| ----------- | ----------------------------------- | ------------------------- |
-| Ember Bolt  | Fire damage to one foe              | Stamina + Dizziness       |
-| Mend Flesh  | Heals a target                      | Stamina, a little Health  |
-| Quickening  | Big speed/agility boost for a fight | Dexterity drain afterward |
-| Ward of Ash | Absorbs incoming damage             | Stamina, heavy            |
+Forty-one spells, common to a kind or of one culture's tradition
+(`SPELLS-0.5.0.md`): bolts, heals, wards and quickening; boons over a whole
+party and banes on foes; spells that strike all foes at once; and boons cast
+out of a fight that last hours. Casters use them in battle and in daily life:
+a party's casters lay boons going into a delve, heal after a fight and ease
+the weary on the road. High magic takes rounds to cast, and a blow can break
+it.
 
 ### Why this works for the simulation
 

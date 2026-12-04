@@ -185,8 +185,8 @@ export function createSimulation(options: SimulationOptions): Simulation {
   const ctx: SimContext = {
     world,
     rng,
-    emit(body, actors, locationId) {
-      if (!reported(body.type, actors, locationId)) {
+    emit(body, actors, locationId, importance) {
+      if (importance === undefined && !reported(body.type, actors, locationId)) {
         world.nextEventId++;
         return;
       }
@@ -194,7 +194,7 @@ export function createSimulation(options: SimulationOptions): Simulation {
         ...body,
         id: world.nextEventId++,
         t: world.time,
-        importance: EVENT_IMPORTANCE[body.type],
+        importance: importance ?? EVENT_IMPORTANCE[body.type],
         actors,
         locationId,
       } as SimEvent;

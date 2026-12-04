@@ -66,7 +66,9 @@ export function fightRound(
     const enemies = enemiesOf(fighters, self.side);
     if (enemies.length === 0) break;
 
-    if (self.hp < self.maxHp * self.fleeBelow) {
+    // A bane's dread (0.5.0) hastens the flight of any that would ever flee.
+    const fleeBelow = self.fleeBelow > 0 ? self.fleeBelow + (self.hex?.flee ?? 0) : 0;
+    if (self.hp < self.maxHp * fleeBelow) {
       const fastest = Math.max(...enemies.map((i) => fighters[i]!.agility));
       const difficulty = FLEE_DIFFICULTY + (self.side === cornered ? CORNERED_PENALTY : 0) - cover;
       const success = rng.int(1, 20) + self.agility >= difficulty + fastest;
@@ -111,14 +113,14 @@ function attack(
   targetIndex: number,
   target: FighterState,
 ): FightAction {
-  let toHit = attacker.attack;
+  let toHit = attacker.attack + (attacker.hex?.attack ?? 0);
   if (attacker.stamina !== null) {
     if (attacker.stamina > 0) attacker.stamina = Math.max(0, attacker.stamina - 1);
     else toHit -= EXHAUSTED_ATTACK_PENALTY;
   }
   if (attacker.hp < attacker.maxHp * WOUNDED_BELOW) toHit -= WOUNDED_PENALTY;
 
-  let defense = target.defense;
+  let defense = target.defense + (target.hex?.defense ?? 0);
   if (target.stamina !== null && target.stamina <= 0) defense -= EXHAUSTED_DEFENSE_PENALTY;
 
   const die = rng.int(1, 20);
