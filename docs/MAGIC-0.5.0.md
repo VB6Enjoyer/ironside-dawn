@@ -1,10 +1,14 @@
 # Magic overhaul (0.5.0): working notes
 
-A temporary working document for 0.5.0, the magic update. It records how
-magic works today and what is wrong with it, and the design for what replaces
-it, in full. The plan in steps is in `ROADMAP.md` (0.5.0). When 0.5.0 ships,
-what was built moves into `WORLD.md` §4 and `ARCHITECTURE.md`, and this file
-is retired.
+> **0.5.0 shipped (2026-12-04).** What it built is in `ARCHITECTURE.md` §4.18
+> and `WORLD.md` §4. This file stays open for 0.5.1 and 0.5.2, and is retired
+> with 0.5.2.
+
+A temporary working document for the magic update, 0.5.0 to 0.5.2. It
+records how magic worked before and what was wrong with it, and the design
+for what replaces it, in full. The plan in steps is in `ROADMAP.md`. When
+0.5.2 ships, what was built moves into `WORLD.md` §4 and `ARCHITECTURE.md`,
+and this file is retired.
 
 **Scope.** Magic was first planned as 0.4.0. It moved to 0.5.0 so that the
 systems it rests on come first, each useful on its own: 0.3.2 makes today's
@@ -816,3 +820,48 @@ Three worlds over five years:
 - **A smite is told as dealt**: doubled on the undead and demons, as the log
   said only half of before. A backfiring smite strikes its caster at its plain
   strength and is told so.
+
+## 13. Balance and release (0.5.0 step 8)
+
+The same eight small worlds over 30 years for magic, two sets of eight over a
+century and four large worlds over 20 years against 0.4.2 for deaths and
+delves, and four large worlds over ten years for magic.
+
+**What the measurements found, and what changed:**
+
+- **Casters swung at anything sturdy.** A damage spell was worth the share of
+  a foe's health it took, against a fixed worth for a swing, so even a master
+  cast only to finish the weak. It is now worth as many swings as it deals,
+  with the caster's power counted, or a foe finished, whichever is more
+  (`chooseSpell`). Fights with a cast went from 5–25% to 11–30% of a small
+  world's fights.
+- **Starfire Lance was cast once in eight worlds.** At 4d6 over three rounds
+  it dealt less than three swings. It now rolls 6d6 in two rounds, and a
+  master chooses it against most foes. It is still rare in the worlds: only
+  long-studied scholars reach it, and they seldom fight.
+- **Weighing spells at rest** is skipped for the whole and rested with no boon
+  that speeds mending or breath; worlds run the same.
+
+**Against the targets:**
+
+| Target                                 | Measured                                                                                                                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Mages in every world, of every kind    | Every small world has three to five kinds: druidic and low in all, high and divine in seven of eight, dark in two (its peoples are the dread). Large: four or five |
+| Blessing rates                         | Humans 6–8%, elves 18–19%, dwarves 2–3%, centaurs 5–8% (targets 7.5, 20, 3, 4)                                                                                     |
+| A fair share of fights and daily life  | A cast in 11–30% of fights (large worlds 8–21%); half of all casts out of a fight (large worlds 82%)                                                               |
+| Costs that bite                        | 20% of casts draw blood, 10% leave the caster dizzy, 3–5% backfire; magic killed 0–3 people per 800 world-years in small worlds, 2 in 40 in large ones             |
+| A lifelong mage outclasses a young one | Best spell's median mastery: under 30, 32 (large worlds 20); over 120, 84 (large worlds 60)                                                                        |
+| No power creep in deaths and delves    | Adventurer deaths 425, 990, 848 against 0.4.2's 383, 792, 764; a death in 6,587 delves against 7,372                                                               |
+| No power creep in the healing trade    | Healing draughts 6–7 gold, as in 0.4.2                                                                                                                             |
+| Large worlds no more than 10% slower   | 10,386 ms a world-year against 0.4.2's 9,510 (9%); small worlds about 15%                                                                                          |
+
+- **Magic made the world no easier.** More adventurers die than in 0.4.2,
+  but more live too: over 50 years in three worlds, 59% died by violence
+  against 58%. What changed is who: in 0.4.2 the few gifted died less often
+  than others (47% against 60%); now casters are as mortal as anyone (60%).
+- **The dread** fall about as often as before; one set of worlds saw liches
+  fall sooner, the other later.
+- **Left for 0.5.1:** lasting costs are rarely carried at a look (they last
+  hours, and the spells cast most cost none or little); Hedge Charm is half
+  the casts in young large worlds, where most casters know only folk magic;
+  and the mightiest spells are reached by a handful in a lifetime.
