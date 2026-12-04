@@ -170,6 +170,35 @@ describe('save files from earlier releases', () => {
     expect(blessed).toBeGreaterThan(0);
   });
 
+  it('carry a 0.4.2 world on with its souls, its captive and its casters', () => {
+    const raw = JSON.parse(
+      gunzipSync(readFileSync(new URL('save-0.4.2.json.gz', FIXTURES))).toString('utf8'),
+    ) as { game: { world: { world: { characters: { $map: [string, OldCharacter][] } } } } };
+    const before = new Map(raw.game.world.world.characters.$map);
+    const game = open('save-0.4.2.json.gz');
+    expect(game.madeWith).toBe('0.4.2');
+    const sim = createSimulation({ seed: game.seed, restore: game.world, watch: 'none' });
+    const everyone = [...sim.world.characters.values()];
+    // What 0.4.2 carried comes along: the save was made with a place haunted and someone held.
+    expect([...sim.world.locations.values()].some((l) => l.haunted)).toBe(true);
+    expect(sim.world.kidnappings.length).toBeGreaterThan(0);
+    // The gifted are blessed, and every caster, gifted or not, keeps their spells, mastered.
+    const casters = everyone.filter((c) => c.spells.length > 0);
+    expect(casters.some((c) => before.get(c.id)!.gifted)).toBe(true);
+    expect(casters.some((c) => !before.get(c.id)!.gifted)).toBe(true);
+    for (const c of casters) {
+      expect(c.blessing === null).toBe(!before.get(c.id)!.gifted);
+      for (const spell of c.spells) expect(c.mastery[spell]).toBeDefined();
+    }
+    // And they carry on casting under this version's rules.
+    let cast = 0;
+    sim.events.subscribe((e) => {
+      if (e.type === 'magic.cast') cast++;
+    });
+    sim.advance(sim.world.time + 30 * DAY);
+    expect(cast).toBeGreaterThan(0);
+  });
+
   it('refuse, saying why, what this version cannot load', () => {
     const game = open('save-0.1.0.json.gz');
     const file = (world: object) =>
