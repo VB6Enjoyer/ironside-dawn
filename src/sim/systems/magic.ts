@@ -18,6 +18,7 @@ import {
 import { addEffect, dizziness, drain, lastingCost } from './effects';
 import type { SimContext } from '../context';
 import { HOUR } from '../core/time';
+import { Importance } from '../model';
 import type {
   Character,
   CharacterId,
@@ -65,6 +66,13 @@ const BACKFIRE_HEXED = 0.02;
 const BACKFIRE_ILL_STARRED = 0.03;
 const BACKFIRE_MIN = 0.02;
 const BACKFIRE_MAX = 0.15;
+/**
+ * A great spell, told in the chronicle (0.5.0): one of the mightiest cast in a
+ * fight, or a blow or healing greater, by its caster's power, than the common
+ * spells can roll at all (doubling on the undead and demons doesn't count).
+ */
+const GREAT_ARCANA = 55;
+const GREAT_AMOUNT = 13;
 /** A boon or bane cast for a fight lasts this many hours (0.5.0). */
 const FIGHT_HOURS = 1 / 6;
 
@@ -138,6 +146,18 @@ export function backfireChance(character: Character, spell: SpellId, now: number
     (carries(character, 'bane', now) ? BACKFIRE_HEXED : 0) +
     (carries(character, 'ill-luck', now) ? BACKFIRE_ILL_STARRED : 0);
   return Math.min(BACKFIRE_MAX, Math.max(BACKFIRE_MIN, chance));
+}
+
+/** One of the mightiest spells cast in a fight, or a blow or healing great at once (0.5.0). */
+export function isGreat(spell: SpellDef, amount: number): boolean {
+  if (spell.used !== 'daily' && spell.arcana >= GREAT_ARCANA) return true;
+  const told = spell.effect.kind === 'damage' || spell.effect.kind === 'heal';
+  return told && amount >= GREAT_AMOUNT;
+}
+
+/** A backfire that wounds: a blow on the caster, healing that wounds, or one that falls on a whole side. */
+export function hurtsByBackfire(spell: SpellDef, on: 'party' | 'foes' | undefined): boolean {
+  return spell.effect.kind === 'damage' || spell.effect.kind === 'heal' || on !== undefined;
 }
 
 export interface CastResult {
@@ -221,6 +241,12 @@ export function cast(
     if (rng.chance(backfireChance(character, spellId, now))) outcome = 'backfire';
   }
 
+  // What it does as told: a blow on one foe as dealt, doubled against the families it is the
+  // bane of; a backfire strikes the caster at its plain strength.
+  const shown =
+    spell.effect.kind === 'damage' && target && !on && outcome !== 'backfire'
+      ? spellDamage(ctx.world, spell, target, amount)
+      : amount;
   practice(ctx, character, kindSkill(spell.kind), ARCANA_PER_CAST, locationId);
   honeByCasting(character, spellId, now);
   if (outcome === 'success') gainXp(ctx, character, 2, locationId);
@@ -241,12 +267,17 @@ export function cast(
         outcome,
         target,
         ...(on ? { on } : {}),
-        amount,
+        amount: shown,
         paid: { stamina, health, drained: costs.drain?.stat ?? null, dizzy },
       },
     },
     [character.id],
     locationId,
+    // Great spells and backfires that hurt are told in the chronicle (0.5.0).
+    (outcome === 'success' && isGreat(spell, amount)) ||
+      (outcome === 'backfire' && hurtsByBackfire(spell, on))
+      ? Importance.Notable
+      : undefined,
   );
 
   if (outcome === 'backlash') {

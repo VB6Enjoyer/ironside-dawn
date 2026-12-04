@@ -1812,7 +1812,14 @@ and checked at release:
 
 7. **Seen and told.** Each kind of magic in the live feed, colored by kind;
    great spells and backfires in the chronicle; the character card and life
-   stories show each character's kinds, spells and mastery.
+   stories show each character's kinds, spells and mastery. _Done_
+   (measured in `MAGIC-0.5.0.md` §12): every spell and blessing is drawn in
+   its kind's colour in the log, the card and life stories. The card lists
+   each spell with its mastery, and life stories name the kinds a character
+   casts, the spells they learned and those they mastered. The mightiest
+   spells, blows or healing greater than common spells can roll, and
+   backfires that wound go to the chronicle, 12–18% of a world's notable
+   events. A smite is told as dealt, doubled on the undead.
 
 8. **Balance and release.** Targets across world sizes: mages in every world,
    of every kind where its peoples live; blessing rates confirmed; magic in a

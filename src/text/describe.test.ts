@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { PASTIMES, STARTER_MAP } from '../content';
+import { PASTIMES, spellDef, STARTER_MAP, type SpellId } from '../content';
 import {
   createSimulation,
   DAY,
@@ -426,7 +426,20 @@ describe('words', () => {
     expect(condition(5, 28)).toBe('badly wounded');
   });
 
-  it('tells of a blessing in magic at a birth or an arrival, marked', () => {
+  it('colors each spell by its kind of magic', () => {
+    const casts = events.filter((e) => e.type.startsWith('magic.') && 'spell' in e.data);
+    expect(casts.length).toBeGreaterThan(0);
+    for (const e of casts) {
+      const spell = spellDef((e.data as { spell: SpellId }).spell);
+      const segments = describeEvent(e, names);
+      expect(
+        segments.some((s) => 'kind' in s && s.kind === spell.kind && s.text === spell.name),
+        toPlainText(segments),
+      ).toBe(true);
+    }
+  });
+
+  it('tells of a blessing in magic at a birth or an arrival, colored by its kind', () => {
     const [a, b] = [...sim.world.characters.keys()] as [CharacterId, CharacterId];
     const at = { id: 1, t: 0, importance: 0, actors: [a], locationId: null };
     const born = {
@@ -444,15 +457,20 @@ describe('words', () => {
       ...came,
       data: { characterId: a, homeId: where, newcomer: true, gifted: true },
     } as SimEvent;
-    for (const [event, told] of [
-      [born, /born blessed in druidic magic/],
-      [came, /born blessed in low magic/],
-      [old, /gift for magic/],
+    // A blessing is colored by its kind; the old gift is marked as magic.
+    for (const [event, told, kind] of [
+      [born, /born blessed in druidic magic/, 'druidic'],
+      [came, /born blessed in low magic/, 'low'],
+      [old, /gift for magic/, null],
     ] as const) {
       const segments = describeEvent(event, names);
-      expect(segments.some((s) => 'mark' in s && s.mark === 'magic' && told.test(s.text))).toBe(
-        true,
-      );
+      expect(
+        segments.some((s) =>
+          kind
+            ? 'kind' in s && s.kind === kind && told.test(s.text)
+            : 'mark' in s && s.mark === 'magic' && told.test(s.text),
+        ),
+      ).toBe(true);
       expect(toPlainText(segments)).toMatch(/^[A-Z][^]*[.]$/);
     }
     const plain = {

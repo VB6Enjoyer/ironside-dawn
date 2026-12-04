@@ -11,6 +11,7 @@ import {
   type ItemBaseId,
   type LocationKind,
   type MagicKind,
+  type SpellId,
   type PastimeId,
   type WeaponId,
 } from '../content';
@@ -26,7 +27,7 @@ import type {
   SimEvent,
 } from '../sim';
 import { describeDuration, seasonName } from './calendar';
-import { anItem, itemName, legendTitle, SKILL_PHRASES, spellName } from './items';
+import { anItem, itemName, legendTitle, SKILL_PHRASES } from './items';
 import { goodsList } from './goods';
 import { chargesPhrase, EXECUTED, withMeans } from './justice';
 import { describeWhy } from './mind';
@@ -66,6 +67,8 @@ export type Segment =
   | { readonly text: string; readonly aside: true }
   /** A figure or phrase worth catching the eye: "120 foes", "4,200 gold". */
   | { readonly text: string; readonly mark: Mark }
+  /** A spell or a kind of magic, coloured by its kind (0.5.0). */
+  | { readonly text: string; readonly kind: MagicKind }
   | {
       readonly text: string;
       readonly ref: { readonly kind: 'character'; readonly id: CharacterId };
@@ -93,7 +96,7 @@ export function blessedBorn(
   blessing: MagicKind | null | undefined,
   gifted?: boolean,
 ): Segment | null {
-  if (blessing) return { text: `born blessed in ${MAGIC[blessing].name}`, mark: 'magic' };
+  if (blessing) return { text: `born blessed in ${MAGIC[blessing].name}`, kind: blessing };
   return gifted ? GIFT_BORN : null;
 }
 
@@ -360,8 +363,14 @@ function allyKill(ally: CreatureRef, foe: CreatureRef, owner: Part): Part[] {
     : [capitalize(theCreature(ally)), ' riding with ', owner, ` cuts down ${theCreature(foe)}.`];
 }
 
-function backlash(c: Part, spell: string, health: number): Part[] {
-  return [`The ${spell} backlashes on `, c, `, who loses ${health} health and reels.`];
+function backlash(c: Part, spell: Segment, health: number): Part[] {
+  return ['The ', spell, ' backlashes on ', c, `, who loses ${health} health and reels.`];
+}
+
+/** A spell's name, coloured by its kind of magic (0.5.0). */
+export function spellPart(id: SpellId): Segment {
+  const spell = spellDef(id);
+  return { text: spell.name, kind: spell.kind };
 }
 
 function prisonTerm(seconds: number): string {
@@ -903,7 +912,14 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
         ];
       }
       if (cause.kind === 'magic') {
-        return [c, ` is consumed by a backfiring ${spellName(cause.spell)} in `, l, `${legacy}.`];
+        return [
+          c,
+          ' is consumed by a backfiring ',
+          spellPart(cause.spell),
+          ' in ',
+          l,
+          `${legacy}.`,
+        ];
       }
       if (cause.kind === 'character' && cause.form) {
         return [
@@ -924,7 +940,9 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
               c,
               ' falls to ',
               h.c(cause.characterId),
-              `'s ${spellName(cause.spell)} in `,
+              "'s ",
+              spellPart(cause.spell),
+              ' in ',
               l,
               `${legacy}.`,
             ],
@@ -1269,7 +1287,9 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
       e.data.spell
         ? [
             h.c(e.data.characterId),
-            `'s ${spellName(e.data.spell)} kills ${theCreature(e.data.foe)}.`,
+            "'s ",
+            spellPart(e.data.spell),
+            ` kills ${theCreature(e.data.foe)}.`,
           ]
         : e.data.ally
           ? allyKill(e.data.ally, e.data.foe, h.c(e.data.characterId))
@@ -1370,86 +1390,93 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
     },
   ],
   'magic.learn': [
-    (e, h) => [h.c(e.data.characterId), ` learns to cast ${spellName(e.data.spell)}.`],
-    (e, h) => [h.c(e.data.characterId), ` masters the ${spellName(e.data.spell)}.`],
+    (e, h) => [h.c(e.data.characterId), ' learns to cast ', spellPart(e.data.spell), '.'],
+    (e, h) => [h.c(e.data.characterId), ' adds ', spellPart(e.data.spell), ' to their spells.'],
   ],
   'magic.backlash': [
-    (e, h) => backlash(h.c(e.data.characterId), spellName(e.data.spell), e.data.paid.health),
+    (e, h) => backlash(h.c(e.data.characterId), spellPart(e.data.spell), e.data.paid.health),
   ],
   'magic.kill': [
     (e, h) => [
       h.c(e.data.characterId),
-      `'s ${spellName(e.data.spell)} fells ${theCreature(e.data.foe)}.`,
+      "'s ",
+      spellPart(e.data.spell),
+      ` fells ${theCreature(e.data.foe)}.`,
     ],
     (e, h) => [
       capitalize(theCreature(e.data.foe)),
       ' falls to ',
       h.c(e.data.characterId),
-      `'s ${spellName(e.data.spell)}.`,
+      "'s ",
+      spellPart(e.data.spell),
+      '.',
     ],
   ],
   'magic.cast': [
     (e, h) => {
       const c = h.c(e.data.characterId);
-      const spell = spellName(e.data.spell);
+      const spell = spellPart(e.data.spell);
       const target: Part = e.data.target ? h.who(e.data.target) : 'the foe';
       const { outcome, amount, paid, on } = e.data;
-      if (outcome === 'failure') return [c, `'s ${spell} fizzles out.`];
+      if (outcome === 'failure') return [c, "'s ", spell, ' fizzles out.'];
       // Before 0.3.2 a backlash was a cast with this outcome.
       if (outcome === 'backlash') return backlash(c, spell, paid.health);
       const weak = outcome === 'partial';
       // On one of their side (0.5.0): named; on themselves, not.
       const ally: Part[] = e.data.target ? [' on ', h.who(e.data.target)] : [];
+      // The name as it reads with an article: "an Ember Bolt", "a Ward of Ash".
+      const a = (word: 'a' | 'an'): Part[] => [`${word} `, spell];
       switch (e.data.spell) {
         case 'ember-bolt':
           return weak
-            ? [c, "'s Ember Bolt sputters, singeing ", target, ` for ${amount} damage.`]
-            : [c, ' hurls an Ember Bolt at ', target, ` for ${amount} damage.`];
+            ? [c, "'s ", spell, ' sputters, singeing ', target, ` for ${amount} damage.`]
+            : [c, ' hurls ', ...a('an'), ' at ', target, ` for ${amount} damage.`];
         case 'mend-flesh':
           return e.data.target
-            ? [c, ' casts Mend Flesh on ', h.who(e.data.target), `, healing ${amount}.`]
-            : [c, ` casts Mend Flesh and heals ${amount}.`];
+            ? [c, ' casts ', spell, ' on ', h.who(e.data.target), `, healing ${amount}.`]
+            : [c, ' casts ', spell, ` and heals ${amount}.`];
         case 'quickening':
-          if (e.data.target) return [c, ' casts Quickening', ...ally, weak ? ', weakly.' : '.'];
+          if (e.data.target) return [c, ' casts ', spell, ...ally, weak ? ', weakly.' : '.'];
           return weak
-            ? [c, ' casts Quickening, and moves a little faster.']
-            : [c, ' casts Quickening and moves like the wind.'];
+            ? [c, ' casts ', spell, ', and moves a little faster.']
+            : [c, ' casts ', spell, ' and moves like the wind.'];
         case 'ward-of-ash':
           return [
             c,
-            ' raises a Ward of Ash',
+            ' raises ',
+            ...a('a'),
             ...ally,
             `${weak ? ', thin and flickering' : ''} (${amount}).`,
           ];
         case 'foxfire':
           return weak
-            ? [c, ' calls up a few wisps of Foxfire against ', target, ` for ${amount} damage.`]
-            : [c, ' sends Foxfire streaming at ', target, ` for ${amount} damage.`];
+            ? [c, ' calls up a few wisps of ', spell, ' against ', target, ` for ${amount} damage.`]
+            : [c, ' sends ', spell, ' streaming at ', target, ` for ${amount} damage.`];
         case 'thunder-rune':
           return weak
-            ? [c, ' carves a Thunder Rune that only rumbles, jolting ', target, ` for ${amount}.`]
+            ? [c, ' carves ', ...a('a'), ' that only rumbles, jolting ', target, ` for ${amount}.`]
             : [
                 c,
-                ' carves a Thunder Rune, and lightning strikes ',
+                ' carves ',
+                ...a('a'),
+                ', and lightning strikes ',
                 target,
                 ` for ${amount} damage.`,
               ];
         case 'ofuda-ward':
-          return e.data.target
-            ? [
-                c,
-                ' presses an Ofuda Ward to ',
-                h.who(e.data.target),
-                `'s armor${weak ? ', its ink smudged' : ''} (${amount}).`,
-              ]
-            : [
-                c,
-                ` presses an Ofuda Ward to their armor${weak ? ', its ink smudged' : ''} (${amount}).`,
-              ];
+          return [
+            c,
+            ' presses ',
+            ...a('an'),
+            ' to ',
+            ...(e.data.target ? [h.who(e.data.target), "'s"] : ['their']),
+            ` armor${weak ? ', its ink smudged' : ''} (${amount}).`,
+          ];
         case 'rune-of-warding':
           return [
             c,
-            ' carves a Rune of Warding',
+            ' carves ',
+            ...a('a'),
             ...(e.data.target ? [' for ', h.who(e.data.target)] : []),
             `${weak ? ', crooked and faint' : ''} (${amount}).`,
           ];
@@ -1461,32 +1488,33 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
       switch (spellDef(e.data.spell).effect.kind) {
         case 'damage':
           return on === 'foes'
-            ? [c, ` casts ${spell} at their foes, ${amount} damage to each it can hurt.`]
-            : [c, ` casts ${spell} at `, target, ` for ${amount} damage.`];
+            ? [c, ' casts ', spell, ` at their foes, ${amount} damage to each it can hurt.`]
+            : [c, ' casts ', spell, ' at ', target, ` for ${amount} damage.`];
         case 'heal':
           return whom.length > 0
-            ? [c, ` casts ${spell}`, ...whom, `, healing ${amount}${each}.`]
-            : [c, ` casts ${spell} and heals ${amount}.`];
+            ? [c, ' casts ', spell, ...whom, `, healing ${amount}${each}.`]
+            : [c, ' casts ', spell, ` and heals ${amount}.`];
         case 'ward':
-          return [c, ` casts ${spell}`, ...whom, `${weak ? ', weakly' : ''} (${amount}${each}).`];
+          return [c, ' casts ', spell, ...whom, `${weak ? ', weakly' : ''} (${amount}${each}).`];
         case 'stamina':
-          return [c, ` casts ${spell}`, ...whom, `, easing weariness (${amount}${each}).`];
+          return [c, ' casts ', spell, ...whom, `, easing weariness (${amount}${each}).`];
         case 'debuff':
           return [
             c,
-            ` casts ${spell}`,
+            ' casts ',
+            spell,
             ...(on === 'foes' ? [' at their foes'] : [' on ', target]),
             weak ? ', and it barely takes.' : '.',
           ];
         default:
-          return [c, ` casts ${spell}`, ...whom, weak ? ', weakly.' : '.'];
+          return [c, ' casts ', spell, ...whom, weak ? ', weakly.' : '.'];
       }
     },
   ],
   'magic.backfire': [
     (e, h) => {
       const c = h.c(e.data.characterId);
-      const spell = spellName(e.data.spell);
+      const spell = spellPart(e.data.spell);
       const { amount, on } = e.data;
       const whom: Part[] =
         on === 'party'
@@ -1496,27 +1524,34 @@ const PHRASINGS: { readonly [T in EventType]: Phrasings<T> } = {
             : ['them'];
       switch (spellDef(e.data.spell).effect.kind) {
         case 'damage':
-          return [c, `'s ${spell} turns back on them, for ${amount} damage.`];
+          return [c, "'s ", spell, ` turns back on them, for ${amount} damage.`];
         case 'heal':
-          return [c, `'s ${spell} goes wrong, opening wounds on `, ...whom, ` (${amount}).`];
+          return [c, "'s ", spell, ' goes wrong, opening wounds on ', ...whom, ` (${amount}).`];
         case 'ward':
-          return [c, `'s ${spell} goes astray, and settles on a foe instead.`];
+          return [c, "'s ", spell, ' goes astray, and settles on a foe instead.'];
         case 'debuff':
-          return [c, `'s ${spell} rebounds on `, on === 'foes' ? 'their companions' : 'them', '.'];
+          return [
+            c,
+            "'s ",
+            spell,
+            ' rebounds on ',
+            on === 'foes' ? 'their companions' : 'them',
+            '.',
+          ];
         case 'stamina':
-          return [c, `'s ${spell} draws the breath out of `, ...whom, '.'];
+          return [c, "'s ", spell, ' draws the breath out of ', ...whom, '.'];
         default:
-          return [c, `'s ${spell} sours, and weighs `, ...whom, ' down instead.'];
+          return [c, "'s ", spell, ' sours, and weighs ', ...whom, ' down instead.'];
       }
     },
   ],
   'magic.interrupt': [
     (e, h) => {
       const c = h.c(e.data.characterId);
-      const spell = spellName(e.data.spell);
+      const spell = spellPart(e.data.spell);
       return e.data.by
-        ? [h.who(e.data.by), ' breaks ', c, `'s ${spell} with a blow.`]
-        : [c, ` loses the thread of ${spell} under a blow.`];
+        ? [h.who(e.data.by), ' breaks ', c, "'s ", spell, ' with a blow.']
+        : [c, ' loses the thread of ', spell, ' under a blow.'];
     },
   ],
   'social.meet': [

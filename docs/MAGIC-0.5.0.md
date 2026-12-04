@@ -779,3 +779,40 @@ lasts hours.
 - **Mastery climbs with use:** casting before every delve hones those spells,
   and 9% of the spells casters know are mastered 75 and up, from 5%.
 - Worlds of 200 adventurers run as fast as after step 5 (9.5 s a world-year).
+
+## 12. Seen and told (0.5.0 step 7)
+
+Each kind of magic has a colour, in both themes: high blue, divine yellow,
+druidic green, dark purple and low teal (`src/ui/styles.css`). A spell's name
+and a blessing are drawn in it wherever they're told: the log
+(`src/text/describe.ts`, `spellPart`), the character card's skills and its new
+Spells list with each spell's mastery (`src/ui/components/CharacterCard.tsx`),
+and life stories, which name the kinds a character casts, the spells they
+learned and those mastered 75 and up (`src/text/biography.ts`).
+
+The chronicle gets a cast by its own importance: an event's importance may now
+be given where it is emitted, beside the default for its type
+(`SimContext.emit`). A success is told there if it is great: one of the
+mightiest spells cast in a fight (arcana 55 and up), or a blow or healing of 13
+or more by its caster's power, more than common spells can roll at all. Wards
+roll as high every time and don't count, and neither does the doubling of a
+smite on the undead. A backfire is told there if it wounds: a blow on the
+caster, healing that wounds, or one that falls on a whole side.
+
+Three worlds over five years:
+
+| World | Notable events | Of them casts | Great casts | Backfires that wound |
+| ----- | -------------- | ------------- | ----------- | -------------------- |
+| golf  | 292            | 43            | 3           | 40                   |
+| alpha | 362            | 65            | 21          | 44                   |
+| delta | 308            | 37            | 16          | 21                   |
+
+- **Casts are 12–18% of the chronicle**, besides the spells learned:
+  some eight to thirteen events a year, mostly backfires of spells cast at all
+  foes (Thornlash, Swarm) and of healing out of a fight (Poultice Chant).
+- **Great casts are rare**: the mightiest spells are learned by a handful in a
+  decade, and rolls of 13 or more come from the most skilled casters' bolts
+  and heals.
+- **A smite is told as dealt**: doubled on the undead and demons, as the log
+  said only half of before. A backfiring smite strikes its caster at its plain
+  strength and is told so.

@@ -9,6 +9,7 @@ import {
   chooseSpell,
   costsFor,
   DIVINE_FAITH,
+  isGreat,
   DIVINE_SPIRIT,
   learnSpells,
   mayHold,
@@ -17,7 +18,7 @@ import {
   successChance,
   type Foe,
 } from './magic';
-import type { Combatant, Location } from '../model';
+import { Importance, type Combatant, type Location } from '../model';
 import { HOUR } from '../core/time';
 import { strengthAt } from './effects-core';
 import { runRound, startCreatureFight } from './combat';
@@ -377,3 +378,62 @@ function foeOf(species: string, hp: number, level: number): Foe {
     hexed: false,
   };
 }
+
+describe('magic told (0.5.0, step 7)', () => {
+  it('tells a smite as dealt, doubled on the undead, but a backfire at its plain strength', () => {
+    const { ctx, c, rested } = mage();
+    c.skills.divine = 40;
+    c.spells.push('smite-the-unholy');
+    c.mastery['smite-the-unholy'] = { level: 30, castAt: ctx.world.time };
+    const skeleton = {
+      kind: 'creature',
+      ref: { species: 'skeleton', n: 1 },
+    } as unknown as Combatant;
+    const seen = new Set<string>();
+    for (let i = 0; i < 400; i++) {
+      rested();
+      const result = cast(ctx, c, 'smite-the-unholy', c.homeId, skeleton);
+      const told = ctx.events.at(-1)!;
+      if ((told.type !== 'magic.cast' && told.type !== 'magic.backfire') || result.amount <= 0) {
+        continue;
+      }
+      seen.add(result.outcome);
+      expect(told.data.amount).toBe(
+        result.outcome === 'backfire' ? result.amount : 2 * result.amount,
+      );
+    }
+    expect(seen).toContain('success');
+    expect(seen).toContain('backfire');
+  });
+
+  it('chronicles great spells and backfires that hurt, and nothing else cast', () => {
+    const { ctx, c, rested } = mage();
+    c.spells.push('starfire-lance', 'arcane-bulwark');
+    c.mastery['starfire-lance'] = { level: 30, castAt: ctx.world.time };
+    c.mastery['arcane-bulwark'] = { level: 30, castAt: ctx.world.time };
+    const wolf = { kind: 'creature', ref: { species: 'wolf', n: 1 } } as unknown as Combatant;
+    const counts = { great: 0, backfire: 0, plain: 0 };
+    for (const id of ['ember-bolt', 'starfire-lance', 'arcane-bulwark'] as const) {
+      const spell = spellDef(id);
+      for (let i = 0; i < 300; i++) {
+        rested();
+        cast(ctx, c, id, c.homeId, spell.target === 'foe' ? wolf : null);
+        const told = ctx.events.at(-1)!;
+        if (told.type !== 'magic.cast' && told.type !== 'magic.backfire') continue;
+        const { outcome, amount } = told.data;
+        // Against a wolf, the amount told is the amount rolled.
+        const great = outcome === 'success' && isGreat(spell, amount);
+        const hurts = outcome === 'backfire' && spell.effect.kind === 'damage';
+        expect(told.importance, `${id} ${outcome} ${amount}`).toBe(
+          great || hurts ? Importance.Notable : 1,
+        );
+        if (great) counts.great++;
+        else if (hurts) counts.backfire++;
+        else if (outcome === 'success') counts.plain++;
+      }
+    }
+    expect(counts.great).toBeGreaterThan(0);
+    expect(counts.backfire).toBeGreaterThan(0);
+    expect(counts.plain).toBeGreaterThan(0);
+  });
+});

@@ -6,12 +6,16 @@ import {
   creatureDef,
   LANGUAGES,
   MAGIC,
+  MAGIC_KINDS,
   SKILLS,
+  spellDef,
   STATS,
   TRAIT_POLES,
   TRAITS,
   type CreatureId,
   type LanguageId,
+  type MagicKind,
+  type SkillId,
   type StatId,
 } from '../../content';
 import {
@@ -54,6 +58,20 @@ import {
 import { callingTitle, formatCount } from '../format';
 import { useQuery } from '../useHost';
 import { Prose, type LinkClick, type ProseLinks } from './Prose';
+
+/** The kind of magic a skill is, if it is one (0.5.0). */
+function kindOfSkill(skill: SkillId): MagicKind | undefined {
+  return MAGIC_KINDS.find((kind) => MAGIC[kind].skill === skill);
+}
+
+/** A character's spells, by kind in the kinds' order, the best mastered first within each. */
+function spellsByKind(character: Character) {
+  return character.spells
+    .map((id) => ({ id, kind: spellDef(id).kind, mastery: character.mastery[id]?.level ?? 0 }))
+    .sort(
+      (a, b) => MAGIC_KINDS.indexOf(a.kind) - MAGIC_KINDS.indexOf(b.kind) || b.mastery - a.mastery,
+    );
+}
 
 const STAT_LABELS: Record<StatId, string> = {
   might: 'Might',
@@ -130,7 +148,9 @@ export function CharacterCard({
             {character.blessing && (
               <>
                 {' · '}
-                <span className="mark mark-magic">blessed in {MAGIC[character.blessing].name}</span>
+                <span className={`mark magic-${character.blessing}`}>
+                  blessed in {MAGIC[character.blessing].name}
+                </span>
               </>
             )}
           </p>
@@ -279,7 +299,9 @@ export function CharacterCard({
         <dl className="skills">
           {SKILLS.filter((skill) => character.skills[skill] >= 1).map((skill) => (
             <div key={skill}>
-              <dt>{SKILL_NAMES[skill]}</dt>
+              <dt className={kindOfSkill(skill) ? `magic-${kindOfSkill(skill)}` : undefined}>
+                {SKILL_NAMES[skill]}
+              </dt>
               <dd>
                 <span className="skill-track">
                   <span className="skill-fill" style={{ width: `${character.skills[skill]}%` }} />
@@ -289,10 +311,31 @@ export function CharacterCard({
             </div>
           ))}
         </dl>
-        {character.spells.length > 0 && (
-          <p className="spells">Spells: {character.spells.map(spellName).join(', ')}</p>
-        )}
       </section>
+
+      {character.spells.length > 0 && (
+        <section className="card-section">
+          <h3>Spells</h3>
+          {/* Each spell in its kind's colour, with its mastery out of 100 (0.5.0). */}
+          <dl className="skills">
+            {spellsByKind(character).map(({ id, kind, mastery }) => (
+              <div key={id}>
+                <dt className={`magic-${kind}`}>{spellName(id)}</dt>
+                <dd>
+                  <span className="skill-track">
+                    <span
+                      className="skill-fill"
+                      style={{ width: `${mastery}%`, background: `var(--magic-${kind})` }}
+                    />
+                  </span>
+                  {Math.floor(mastery)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="muted card-note">Mastery of each, out of 100.</p>
+        </section>
+      )}
 
       <section className="card-section">
         <dl className="facts">

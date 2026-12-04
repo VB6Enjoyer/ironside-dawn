@@ -34,12 +34,12 @@ export function testContext(
       outlaws: fork('outlaws'),
       markets: fork('markets'),
     },
-    emit(body, actors, locationId) {
+    emit(body, actors, locationId, importance) {
       const event = {
         ...body,
         id: world.nextEventId++,
         t: world.time,
-        importance: 1,
+        importance: importance ?? 1,
         actors,
         locationId,
       } as SimEvent;
