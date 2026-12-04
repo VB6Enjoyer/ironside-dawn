@@ -1780,7 +1780,10 @@ and checked at release:
    learn, so that casters come back above the baseline (step 2 left the
    blessed of most kinds with nothing to learn), and the samples of
    `magic.cast`, `magic.learn` and `magic.backlash` in
-   `src/text/describe.test.ts` go again.
+   `src/text/describe.test.ts` go again. _Done_ (`src/content/spells.ts`, settled in
+   `SPELLS-0.5.0.md`, measured in `MAGIC-0.5.0.md` §9): 41 spells, of which
+   the 17 today's fights can carry are learned and cast; the rest wait for
+   steps 5 and 6.
 
 5. **Spells, effects and costs.** On top of 0.4's lasting effects: healing and
    buffing others and the whole party, debuffs, and spells on all foes. One

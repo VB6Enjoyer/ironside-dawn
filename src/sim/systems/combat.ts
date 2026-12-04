@@ -47,7 +47,7 @@ import { exitDelve, resumeDelve } from './delve';
 import { weaponSkillOf } from './items';
 import { mint } from './ledger';
 import { rollLootItem } from './loot';
-import { cast, chooseSpell, type SpellChoice } from './magic';
+import { cast, chooseSpell, spellDamage, type SpellChoice } from './magic';
 import { nudgeTrait, remember, satisfy } from './mind';
 import { onCharacterKilled } from './outlaws';
 import { bystanders } from './notoriety';
@@ -765,11 +765,16 @@ function applySpell(
   casterSide: Side,
 ): void {
   if (amount <= 0) return;
-  const effect = spellDef(choice.spell).effect;
+  const spell = spellDef(choice.spell);
+  const effect = spell.effect;
   switch (effect.kind) {
     case 'damage': {
       const target = choice.target;
       if (!target) return;
+      // The bane of some kinds strikes them harder; drawing life heals (0.5.0).
+      amount = spellDamage(ctx.world, spell, target, amount);
+      if (amount <= 0) return;
+      if (effect.leech) caster.hp = Math.min(caster.maxHp, caster.hp + amount);
       if (target.kind === 'creature') {
         const enemySide = encounter.sides[casterSide === 0 ? 1 : 0];
         const index = enemySide.creatures.findIndex((c) => sameRef(c.ref, target.ref));
@@ -799,6 +804,9 @@ function applySpell(
       return;
     case 'ward':
       encounter.wards[caster.id] = (encounter.wards[caster.id] ?? 0) + amount;
+      return;
+    default:
+      // Buffs, debuffs and breath come with 0.5.0's step 5 (`castable`).
       return;
   }
 }

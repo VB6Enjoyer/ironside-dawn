@@ -37,7 +37,7 @@ const WAY_PER_HOUR: Readonly<Record<LearnWay, number>> = {
   study: 0.25,
   devotion: 0.12,
   nature: 0.05,
-  folk: 0.06,
+  folk: 0.04,
 };
 /**
  * Skill in a kind folk learning and a bond with nature reach at most, short of
@@ -48,6 +48,8 @@ const WAY_CAP: Readonly<Partial<Record<LearnWay, number>>> = { folk: 35, nature:
 const BLESSED_PACE = 2;
 /** A leaning this strong lets someone take up a kind by nature or folk learning unblessed. */
 const NATURAL_LEANING = 0.5;
+/** ... and only the curious among them take it up unprompted (0.5.0, step 4). */
+const CURIOUS = 0.6;
 /** How much a kind already begun draws a scholar on, and the skill past which it draws them less. */
 const BEGUN = 1.5;
 const DEEP = 60;
@@ -146,13 +148,14 @@ export function studyKind(character: Character): MagicKind | null {
   return best;
 }
 
-/** Whether someone takes up a kind by nature or folk learning: blessed in it, already in it, or leaning to it. */
+/** Whether someone takes up a kind by nature or folk learning: blessed in it, already in it, or curious and leaning to it. */
 function drawnTo(character: Character, kind: MagicKind): boolean {
   if (!mayHold(character, kind)) return false;
   return (
     character.blessing === kind ||
     character.skills[kindSkill(kind)] > 0 ||
-    affinitiesOf(character.culture)[kind] >= NATURAL_LEANING
+    (affinitiesOf(character.culture)[kind] >= NATURAL_LEANING &&
+      character.traits.curiosity >= CURIOUS)
   );
 }
 

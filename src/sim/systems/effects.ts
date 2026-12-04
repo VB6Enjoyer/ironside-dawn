@@ -4,6 +4,7 @@ import {
   type EffectDef,
   type EffectId,
   type EffectSource,
+  type LastingCost,
   type StatId,
 } from '../../content';
 import type { SimContext } from '../context';
@@ -70,6 +71,13 @@ export function dizziness(now: number, minutes: number): Effect {
     fadeFrom: until,
     until,
   };
+}
+
+/** A spell's lasting cost, by kind (0.5.0): full strength for its hours, as its effect lasts. */
+export function lastingCost(cost: LastingCost, now: number, hours: number): Effect {
+  const until = now + Math.round(hours * HOUR);
+  const mods = EFFECTS[cost].mods;
+  return { kind: cost, mods: { ...mods }, since: now, fadeFrom: until, until };
 }
 
 /** An attribute weakened for a while, a spell's cost: full strength to its end. */

@@ -35,6 +35,12 @@ export const EFFECTS = {
   dizzy: { name: 'dizzy', cost: true, cap: 2 },
   /** An attribute weakened, usually by a spell's cost. */
   drained: { name: 'drained', cost: true, cap: 9 },
+  /** Spent in prayer, a divine spell's cost (0.5.0): less stamina. */
+  weary: { name: 'weary from prayer', cost: true, cap: 0.3, mods: { stamina: -0.1 } },
+  /** Drawn on by nature, a druidic spell's cost (0.5.0): slower to mend. */
+  sapped: { name: 'sapped', cost: true, cap: 0.6, mods: { recovery: -0.2 } },
+  /** Bled for power, a dark spell's cost (0.5.0): less health. */
+  withered: { name: 'withered', cost: true, cap: 0.3, mods: { health: -0.1 } },
   /** A night in the best room of a good inn: quicker to mend, more in reserve. */
   rested: { name: 'well rested', cost: false, mods: { recovery: 0.4, stamina: 0.1 }, hours: [10, 14] },
   /** A night at home with their family: at ease, and steadier for it. */

@@ -268,27 +268,6 @@ const RARE: Record<string, (a: CharacterId, b: CharacterId) => object> = {
     forId: b,
     againstId: b,
   }),
-  // Until 0.5.0's spell list (ROADMAP step 4) gives every kind its spells, most
-  // of the blessed have none to learn, and a year of one world may see no magic.
-  'magic.learn': (a) => ({ characterId: a, locationId: 'saltmere', spell: 'foxfire' }),
-  'magic.cast': (a) => ({
-    characterId: a,
-    locationId: where,
-    spell: 'thunder-rune',
-    outcome: 'success',
-    target: null,
-    amount: 7,
-    paid: { stamina: 4, health: 0, drained: null, dizzy: true },
-  }),
-  'magic.backlash': (a) => ({
-    characterId: a,
-    locationId: where,
-    spell: 'rune-of-warding',
-    outcome: 'backlash',
-    target: null,
-    amount: 0,
-    paid: { stamina: 10, health: 3, drained: null, dizzy: true },
-  }),
 };
 
 describe('describeEvent', () => {

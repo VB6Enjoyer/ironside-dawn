@@ -5,13 +5,16 @@ import { testCharacter, testContext } from '../test-support';
 import { dizziness } from './effects';
 import {
   cast,
+  castable,
   costsFor,
   DIVINE_FAITH,
   DIVINE_SPIRIT,
   learnSpells,
   mayHold,
+  spellDamage,
   successChance,
 } from './magic';
+import type { Combatant } from '../model';
 import { studyKind } from './mastery';
 import { refreshMaxima, xpForLevel } from './progress';
 
@@ -193,5 +196,47 @@ describe('the five kinds (0.5.0)', () => {
     expect(studyKind(c)).toBe('druidic');
     (c as { culture: string }).culture = 'norse';
     expect(studyKind(c)).toBe('low');
+  });
+});
+
+describe('the spell list (0.5.0)', () => {
+  it('teaches only what can be cast so far: no party, all-foe, debuff or daily spells', () => {
+    expect(castable(spellDef('ember-bolt'))).toBe(true);
+    expect(castable(spellDef('smite-the-unholy'))).toBe(true);
+    expect(castable(spellDef('drain-life'))).toBe(true);
+    expect(castable(spellDef('thornlash'))).toBe(false);
+    expect(castable(spellDef('chain-of-sparks'))).toBe(false);
+    expect(castable(spellDef('benediction'))).toBe(false);
+    expect(castable(spellDef('hedge-charm'))).toBe(false);
+    const ctx = testContext();
+    const c = testCharacter(ctx);
+    (c as { culture: string }).culture = 'generic';
+    c.spells = [];
+    c.skills.arcana = 100;
+    learnSpells(ctx, c, c.homeId);
+    expect(c.spells).toContain('starfire-lance');
+    expect(c.spells).not.toContain('arcane-bulwark');
+  });
+
+  it('smites the undead and demons twice as hard, and nobody else', () => {
+    const { ctx } = mage();
+    const spell = spellDef('smite-the-unholy');
+    const skeleton = {
+      kind: 'creature',
+      ref: { species: 'skeleton', n: 1 },
+    } as unknown as Combatant;
+    const wolf = { kind: 'creature', ref: { species: 'wolf', n: 1 } } as unknown as Combatant;
+    expect(spellDamage(ctx.world, spell, skeleton, 7)).toBe(14);
+    expect(spellDamage(ctx.world, spell, wolf, 7)).toBe(7);
+  });
+
+  it('leaves its kind’s lasting cost on the caster', () => {
+    const { ctx, c, rested } = mage();
+    c.skills.druidic = 40;
+    c.spells.push('verdant-mending');
+    c.mastery['verdant-mending'] = { level: 30, castAt: ctx.world.time };
+    rested();
+    cast(ctx, c, 'verdant-mending', c.homeId, null);
+    expect(c.effects.some((e) => e.kind === 'sapped')).toBe(true);
   });
 });

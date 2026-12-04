@@ -1,8 +1,9 @@
-# The spell list for 0.5.0 (draft for review)
+# The spell list for 0.5.0
 
 ROADMAP.md 0.5.0, step 4: spells for each kind of magic, flavored by
-culture, with their effects, targets, costs and durations, drafted here and
-reviewed before any is built. Step 5 builds the effects and costs, step 6 the
+culture, with their effects, targets, costs and durations, drafted here,
+reviewed and settled on 2026-12-04 (answers at the end), and built in
+`src/content/spells.ts`. Step 5 builds the effects and costs, step 6 the
 choices to cast them in battle and in daily life.
 
 Spells that need what 0.5.1 and 0.5.2 bring (curses and cures, summoned
@@ -69,7 +70,7 @@ Studied, powerful, costly and slow. The only kind with casting time.
 | Quickening      | generic | 35    | ally     | +2 attack, +2 defense       | the fight | 1 stamina, agility drained 3                    | 13    | 1         | battle |
 | Ward of Ash     | generic | 45    | ally     | a ward soaking 2d6+2 damage | the fight | 6 stamina                                       | 12    | 1         | battle |
 | Chain of Sparks | generic | 50    | all foes | 1d6 damage to each          | now       | 6 stamina, dizzy 20 min, wits drained 2 for 1 h | 14    | 1         | battle |
-| Arcane Bulwark  | generic | 60    | party    | +1 defense, +10% health     | 4 h       | 4 stamina, wits and spirit drained 2 for 4 h    | 15    | 2         | daily  |
+| Arcane Bulwark  | generic | 60    | party    | +1 defense, +10% health     | 4 h       | 4 stamina, wits drained 3 for 4 h               | 15    | 2         | daily  |
 | Starfire Lance  | generic | 70    | foe      | 4d6 damage                  | now       | 8 stamina, 2 health, dizzy 30 min               | 16    | 2         | battle |
 
 Ember Bolt keeps no casting time, so a young mage has one quick spell. The
@@ -82,9 +83,8 @@ share of curses (0.5.1).
 ## Divine magic
 
 By blessing or deep faith, grown by devotion. Healing and protection, and
-holy force against the undead and demons. The cheapest kind, but its power
-is scaled by the caster's faith: at faith 1 it is full, at 0.5 three quarters
-(proposed for step 5; sin's toll waits for 0.5.2).
+holy force against the undead and demons. The cheapest kind. How faith and
+sin sway its power waits for 0.5.2's divine power and sin.
 
 | Spell              | Culture | Skill | Target   | Effect                                             | Lasts     | Cost                     | Diff. | Used   |
 | ------------------ | ------- | ----- | -------- | -------------------------------------------------- | --------- | ------------------------ | ----- | ------ |
@@ -169,7 +169,8 @@ does, so few ever cast it well.
 | Rune of Warding | norse    | 30    | ally   | a ward soaking 2d6+3 damage | the fight | 5 stamina | 12    | battle |
 
 Rune of Warding keeps its name and numbers, but its skill drops from 40 to
-30, inside folk learning's reach, and it may now be cast on an ally.
+35, at the very top of folk learning's reach (30 was tried, and made it half
+of all casts), and it may now be cast on an ally.
 
 **Later:** voodoo on someone far away, lifting curses, curing sickness and
 the werewolf's curse (seldom), severing a bond, and the townsfolk's wise folk
@@ -187,17 +188,24 @@ the werewolf's curse (seldom), severing a bond, and the townsfolk's wise folk
 - **Damage spread over kinds,** so Ember Bolt should no longer be a third of
   all casts (the baseline asks for no spell above about a third).
 
-## Questions before it is built
+## Answers (2026-12-04)
 
-1. **Divine power by faith:** scale divine spells by the caster's faith now
-   (full at 1, three quarters at 0.5), or wait for 0.5.2's divine power and
-   sin?
-2. **Rune of Warding at 30:** lower it from 40 so norse folk learners can
-   reach it, or keep it at 40 and let them have only the generic low spells?
-3. **Party buffs before a delve:** 2 to 6 hours as above, so one cast covers
-   a delve, with the cost carried as long; or shorter?
-4. **The lasting costs:** weary (divine), sapped (druidic) and withered
-   (dark) as new costs beside today's drains and dizziness, or should every
-   kind use drains?
-5. **Dark magic outside fights:** none until 0.5.2, as above, or a daily-life
-   spell now (for example one that eases pain at the cost of blood)?
+1. **Divine power by faith** waits for 0.5.2, for a clearer picture with sin.
+2. **Rune of Warding** comes within folk learning's reach, as long as it
+   doesn't overdo it: at 30 it did, so it is at 35.
+3. **Party buffs** last 2 to 6 hours, as drafted, the cost carried as long.
+4. **The lasting costs** weary, sapped and withered are kept, to be tried.
+5. **Dark magic outside fights** waits for 0.5.2.
+
+## What step 4 builds
+
+Every spell above is content. Only those today's fights can carry are learned
+and cast so far: in a fight, on one foe or on the caster (spells meant for an
+ally are cast on oneself for now), doing damage (with Smite the Unholy's
+double damage against the undead and demons and Drain Life's healing),
+healing, a ward or quickening. That is 17 of the 41. The rest come with step 5
+(debuffs, spells on the party or all foes, lasting buffs, casting time) and
+step 6 (casting out of a fight); until then nobody learns them, so they cost
+nobody breadth. The lasting costs are built, and paid by the spells cast now.
+Arcane Bulwark drains wits by 3, not wits and spirit by 2 each, so that every
+spell has at most one drain.

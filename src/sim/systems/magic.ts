@@ -1,17 +1,20 @@
 import {
   affinitiesOf,
+  creatureDef,
   kindSkill,
   MAGIC_KINDS,
   opposed,
   SPELLS,
   spellDef,
+  type CreatureFamily,
   type MagicKind,
+  type SpellCosts,
   type SpellDef,
   type SpellId,
 } from '../../content';
-import { addEffect, dizziness, drain } from './effects';
+import { addEffect, dizziness, drain, lastingCost } from './effects';
 import type { SimContext } from '../context';
-import type { Character, Combatant, EventOfType, LocationId } from '../model';
+import type { Character, Combatant, EventOfType, LocationId, World } from '../model';
 import { WOUNDED_BELOW } from './combat-core';
 import { isDizzy, isDrained, modifier } from './condition';
 import { die } from './death';
@@ -90,12 +93,15 @@ export function successChance(character: Character, spell: SpellDef, now: number
 /** What casting costs this character now: skilled mages pay less. */
 export function costsFor(character: Character, spell: SpellDef) {
   const factor = Math.max(MIN_COST_FACTOR, 1 - spellPower(character, spell) / 150);
-  const { stamina = 0, health = 0, drain, dizzy = 0 } = spell.costs;
+  const { stamina = 0, health = 0, drain, dizzy = 0 } = spell.costs as SpellCosts;
   return {
     stamina: Math.ceil(stamina * factor),
     health: Math.ceil(health * factor),
     drain: drain ? { ...drain, hours: drain.hours * factor } : null,
     dizzyMinutes: Math.round(dizzy * factor),
+    lasting: spell.costs.lasting
+      ? { cost: spell.costs.lasting.cost, hours: spell.costs.lasting.hours * factor }
+      : null,
   };
 }
 
@@ -151,6 +157,12 @@ export function cast(
       now,
     );
   }
+  // A kind's lasting cost (0.5.0), carried as long as the effect; twice over on a backlash.
+  if (costs.lasting) {
+    for (let i = 0; i < multiplier; i++) {
+      addEffect(character, lastingCost(costs.lasting.cost, now, costs.lasting.hours), now);
+    }
+  }
   const dizzy = costs.dizzyMinutes > 0 || outcome === 'backlash';
   if (dizzy) {
     const minutes = Math.max(costs.dizzyMinutes, 10) * multiplier;
@@ -161,10 +173,11 @@ export function cast(
   if (outcome === 'success' || outcome === 'partial') {
     const effect = spell.effect;
     const bonus = Math.floor(spellPower(character, spell) / 15);
-    if (effect.kind !== 'quicken') {
+    if ('dice' in effect) {
       amount = rng.roll(effect.dice) + bonus;
       if (outcome === 'partial') amount = Math.ceil(amount / 2);
     } else {
+      // Quickening, buffs and debuffs: in full, or half as strong.
       amount = outcome === 'partial' ? 1 : 2;
     }
   }
@@ -200,6 +213,45 @@ export function cast(
 }
 
 /**
+ * Whether anyone can cast a spell yet (0.5.0, step 4): in a fight, on one foe
+ * or on themselves, with an effect today's fights carry (damage, healing, a
+ * ward, quickening). Spells on the party or all foes, debuffs, lasting buffs
+ * and spells cast out of a fight come with steps 5 and 6; until then nobody
+ * learns them, so they cost nobody breadth.
+ */
+export function castable(spell: SpellDef): boolean {
+  if (spell.used === 'daily') return false;
+  if (spell.target !== 'self' && spell.target !== 'ally' && spell.target !== 'foe') return false;
+  const effect = spell.effect;
+  switch (effect.kind) {
+    case 'damage':
+      return !effect.mods && !effect.only;
+    case 'heal':
+    case 'ward':
+    case 'quicken':
+      return true;
+    default:
+      return false;
+  }
+}
+
+/** What a foe is, for spells that strike some kinds harder: the dread are undead or demons too. */
+export function familyOf(world: World, target: Combatant): CreatureFamily {
+  if (target.kind === 'creature') return creatureDef(target.ref.species).family;
+  const culture = world.characters.get(target.id)?.culture;
+  return culture === 'grave' ? 'undead' : culture === 'infernal' ? 'demon' : 'mortal';
+}
+
+/** Damage a spell does to a foe: doubled against the families it is the bane of. */
+export function spellDamage(world: World, spell: SpellDef, target: Combatant, amount: number) {
+  const effect = spell.effect;
+  if (effect.kind !== 'damage') return 0;
+  const family = familyOf(world, target);
+  if (effect.only && !effect.only.includes(family)) return 0;
+  return effect.vs?.includes(family) ? amount * 2 : amount;
+}
+
+/**
  * Learns any spell the character's skill in its kind now allows, of a kind
  * they may hold (0.5.0). Only the blessed or the studied learn. Spells someone already knows as they enter the world are
  * learned `quietly` (0.3.2): no news, though their life story lists them.
@@ -212,6 +264,7 @@ export function learnSpells(
 ): void {
   for (const spell of SPELLS) {
     if (character.spells.includes(spell.id)) continue;
+    if (!castable(spell)) continue;
     // Common lore, or the tradition they were raised in.
     if (spell.culture !== 'generic' && spell.culture !== character.culture) continue;
     if (character.skills[kindSkill(spell.kind)] < spell.arcana) continue;
@@ -272,24 +325,31 @@ export function chooseSpell(
 
   let best: { choice: SpellChoice; value: number } | null = null;
   for (const spell of character.spells.map(spellDef)) {
-    if (!affordable(character, spell)) continue;
+    if (!castable(spell) || !affordable(character, spell)) continue;
     const odds = successChance(character, spell, now);
-    let benefit = 0;
+    let benefit: number;
     let target: Combatant | null = null;
     switch (spell.effect.kind) {
       case 'heal':
         benefit = 3 * (1 - hpFraction) ** 1.25;
         break;
-      case 'damage':
-        benefit = Math.min(1, averageRoll(spell.effect.dice) / Math.max(1, weakest.hp));
+      case 'damage': {
+        const dealt = spellDamage(ctx.world, spell, weakest.target, averageRoll(spell.effect.dice));
+        benefit = Math.min(1, dealt / Math.max(1, weakest.hp));
+        // Drawing the foe's life heals the caster too (0.5.0).
+        if (spell.effect.leech) benefit += 1.5 * (1 - hpFraction) * Math.min(1, dealt / 10);
         target = weakest.target;
         break;
+      }
       case 'ward':
         benefit = fight.warded ? 0 : 0.25 * threat * (early ? 1 : 0.5);
         break;
       case 'quicken':
         benefit = fight.quickened ? 0 : 0.2 * threat * (early ? 1 : 0.4);
         break;
+      default:
+        // Not cast in a fight yet (0.5.0, steps 5 and 6).
+        continue;
     }
     const costs = costsFor(character, spell);
     const cost =

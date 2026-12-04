@@ -668,3 +668,34 @@ someone only so far (35 and 50 skill) unless they are blessed in the kind.
 - **Many hold a little, few cast.** Folk learning and nature give many
   people a little low or druidic magic, short of any spell there is today.
   Step 4's spell list decides how many of them become casters.
+
+## 9. The spell list (0.5.0 step 4)
+
+The same eight worlds with the 41 spells of `SPELLS-0.5.0.md`, of which the
+17 that today's fights can carry are learned and cast.
+
+**The first try overdid low magic.** Every deephold and norse adventurer who
+sat in a tavern picked up enough folk magic for Poultice Chant (skill 10): 79%
+of the deephold and 66% of the norse who ever lived became casters, and Rune
+of Warding, lowered to 30, was half of all casts. Now only the curious
+(curiosity 0.6 and up) take up folk or nature learning unprompted, unless
+blessed in the kind or already in it; folk learning is slower; and Rune of
+Warding needs 35.
+
+|                                                     | Baseline        | Step 2  | Step 4                                         |
+| --------------------------------------------------- | --------------- | ------- | ---------------------------------------------- |
+| Casters who ever lived                              | 89              | 36      | 132                                            |
+| Casters among 20 adventurers, at a look             | 2–7             |         | 2.5–9                                          |
+| Casters by culture: sylvan / norse                  | 27% / 16%       | 3% / 9% | 42% / 26%                                      |
+| ... deephold / japonic / generic / steppe           | 9 / 6 / 10 / 9% |         | 18 / 12 / 10 / 6%                              |
+| Casts by kind: high / divine / druidic / dark / low |                 |         | 15 / 28 / 8 / 21 / 28%                         |
+| Busiest spells' share of casts                      | Ember Bolt 63%  | 43%     | Smite 26%, Rune of Warding 25%, Ember Bolt 13% |
+
+- **Casters are back above the baseline,** in every culture but the steppe,
+  whose druidic spells are mostly party buffs and binding (step 5). A year of
+  one world sees magic again, so the event-text test no longer samples it.
+- **No spell above about a quarter of all casts.**
+- **Dark casts are the dread's:** 21% of all casts, by liches blessed in
+  dark magic; no living mortal yet holds it.
+- Casts on another person are still few (392); casting on allies and out of
+  fights is steps 5 and 6.

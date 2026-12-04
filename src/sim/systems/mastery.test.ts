@@ -25,6 +25,7 @@ function scholar(seed = 'mastery') {
   c.spells = [];
   c.mastery = {};
   c.skills.arcana = 20;
+  c.traits = { ...c.traits, curiosity: 0.8 };
   c.level = 50;
   c.xp = xpForLevel(50);
   refreshMaxima(c);
@@ -102,6 +103,9 @@ describe('ways to learn (0.5.0)', () => {
     expect(kindByWay(c, 'nature')).toBe('druidic');
     (c as { culture: string }).culture = 'deephold';
     expect(kindByWay(c, 'folk')).toBe('low');
+    // Only the curious take it up unprompted.
+    c.traits = { ...c.traits, curiosity: 0.3 };
+    expect(kindByWay(c, 'folk')).toBeNull();
   });
 
   it('grow divine magic by devotion, only in the devout and the clean', () => {
